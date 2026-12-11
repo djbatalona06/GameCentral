@@ -39,6 +39,21 @@
 .tc-stick.fixed.active { opacity: 1; }
 .tc-btn.tc-hidden { display: none; }
 .tc-aimFire { border-color: rgba(255, 120, 100, 0.8); font-size: calc(10px * var(--text-scale)); }
+/* Tap to aim, press to fire: peeking (held aim) and armed (aim locked; the button now fires). */
+.tc-aimFire.tc-peek { border-color: var(--accent); opacity: 1; }
+.tc-aimFire.tc-armed {
+  border-width: 3px;
+  border-color: var(--danger);
+  background: rgba(255, 90, 78, 0.35);
+  box-shadow: 0 0 0 4px rgba(255, 90, 78, 0.25);
+  opacity: 1;
+}
+/* The small Lower chip shown next to the button while aim is locked. */
+.tc-aimLower { border-style: dashed; font-size: calc(9px * var(--text-scale)); opacity: 1; }
+.high-contrast .tc-aimFire.tc-armed { background: #000; border-color: #ff3b30; box-shadow: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .tc-aimFire.tc-armed { transition: box-shadow 0.12s ease-out, background 0.12s ease-out; }
+}
 .tc-knob {
   position: absolute;
   left: 50%;

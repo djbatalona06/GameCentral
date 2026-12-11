@@ -294,4 +294,9 @@ export interface LevelData {
   /** Scenery that streams past (the train level); purely visual, metres per second along -Z. */
   scroll?: { speed: number };
   killY: number;
+  /**
+   * Let the hero walk on the Blender terrain heightfield (hills between floors). Off for the current
+   * chapters, whose terrain sits just under the floors and would fill in their pits.
+   */
+  terrainCollision?: boolean;
 }

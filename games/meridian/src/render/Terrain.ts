@@ -1,8 +1,9 @@
 // The land around each chapter's playable area, made in Blender (assets-src/blender/
 // render_backgrounds.py --terrain) and shipped as public/assets/terrain/chNN.glb.
 //
-// It is only scenery: nothing collides with it. Inside the playable area it sits just under the
-// level's floors; outside the low rock edges it carries on as open ground, hills and coast that
+// The mesh itself is only scenery. A baked height map of it (loadHeightfield) keeps the camera
+// out of the hills and lets thrown things bounce off them. Inside the playable area it sits just
+// under the level's floors; outside the low rock edges it carries on as open ground, hills and coast that
 // fade into the fog and meet the chapter's panorama on the horizon.
 //
 // The Blender script writes vertices already in game coordinates (x right, y up, z forward),
@@ -16,11 +17,30 @@ import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import type { LevelData } from "../sim/world/types";
+import { Heightfield } from "../sim/world/Heightfield";
+import { TerrainMaterialPlugin } from "./materials/TerrainMaterialPlugin";
 
 /** Chapters that have Blender terrain. The train (ch06) has moving scenery instead. */
 export const TERRAIN_CHAPTERS = ["ch01", "ch02", "ch03", "ch04", "ch05", "ch07"] as const;
 
 export const terrainUrl = (chapterId: string, low: boolean): string => `${import.meta.env.BASE_URL}assets/terrain/${chapterId}${low ? "-lo" : ""}.glb`;
+
+export const heightfieldUrl = (chapterId: string): string => `${import.meta.env.BASE_URL}assets/terrain/${chapterId}.height.bin`;
+
+/**
+ * Loads the chapter's baked ground height map (scripts/bake-heightfields.mjs). Returns null when
+ * the chapter has none or it fails to load: the game then simply works without it.
+ */
+export async function loadHeightfield(chapterId: string): Promise<Heightfield | null> {
+  if (!(TERRAIN_CHAPTERS as readonly string[]).includes(chapterId)) return null;
+  try {
+    const res = await fetch(heightfieldUrl(chapterId));
+    if (!res.ok) return null;
+    return Heightfield.decode(await res.arrayBuffer());
+  } catch {
+    return null;
+  }
+}
 
 /** The glTF stores linear colours; this material shows vertex colours as they look in Blender. */
 function toGamma(mesh: Mesh): void {
@@ -31,8 +51,10 @@ function toGamma(mesh: Mesh): void {
   mesh.setVerticesData(VertexBuffer.ColorKind, out, false, 4);
 }
 
-function terrainMaterial(scene: Scene, night: boolean): StandardMaterial {
+function terrainMaterial(scene: Scene, night: boolean, low: boolean): StandardMaterial {
   const m = new StandardMaterial("terrain", scene);
+  // Terrain3D-style look: rock on steep slopes, large soft tints, and (not on the low tier) detail.
+  new TerrainMaterialPlugin(m, { detail: !low });
   m.diffuseColor = Color3.White();
   m.specularColor = Color3.Black();
   // A little self-light so the far hills keep their colour against the fog at night.
@@ -55,7 +77,7 @@ export function fallbackGroundY(level: LevelData): number {
  */
 export async function loadTerrain(scene: Scene, chapterId: string, level: LevelData, opts: { low: boolean; night: boolean; fogHex: string }): Promise<AbstractMesh | null> {
   if (level.scroll) return null; // the train: its scenery scrolls past (SetPieces)
-  const mat = terrainMaterial(scene, opts.night);
+  const mat = terrainMaterial(scene, opts.night, opts.low);
   if ((TERRAIN_CHAPTERS as readonly string[]).includes(chapterId)) {
     try {
       const [{ LoadAssetContainerAsync }] = await Promise.all([import("@babylonjs/core/Loading/sceneLoader"), import("@babylonjs/loaders/glTF/2.0")]);

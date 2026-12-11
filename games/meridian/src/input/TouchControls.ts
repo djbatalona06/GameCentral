@@ -9,6 +9,7 @@ import type { Settings, TouchLayout } from "../core/Settings";
 import type { ButtonAction } from "./actions";
 import type { InputSource } from "./InputManager";
 import { vibrate } from "../platform/native";
+import { OneThumbAim } from "./OneThumbAim";
 
 export interface ButtonDef {
   id: string;
@@ -46,9 +47,12 @@ export const BUTTONS: ButtonDef[] = [
   { id: "throw", action: "throw", label: "Throw", size: 52, looks: true },
   { id: "crouch", action: "crouch", label: "Crouch", size: 52 },
   { id: "pause", action: "pause", label: "II", size: 46 },
-  // Optional (Settings, Touch screen): aims on touch and fires a moment later; dragging it looks.
-  // It sits inward from the screen edge so the thumb still has room to swipe outward.
+  // Optional (Settings, Touch screen). Two styles: "aim then fire" aims on touch and fires a moment
+  // later; "tap to aim, press to fire" locks aim with a tap, then fires on each press (OneThumbAim).
+  // Dragging it looks. It sits inward from the screen edge so the thumb still has room to swipe.
   { id: "aimFire", action: "aim", label: "Aim+Fire", size: 70, looks: true },
+  // Shown next to the one-thumb button while aim is locked: tap it to lower the gun.
+  { id: "aimLower", action: null, label: "Lower", size: 40 },
   // Left side: status widgets. The cards replace the old Swap and Goal buttons.
   { id: "walk", action: null, label: "Run", size: 52 },
   { id: "gun", action: "swapWeapon", label: "", size: 52, w: 150, h: 52 },
@@ -87,6 +91,7 @@ const LAYOUTS: Record<TouchLayout, Record<string, { x: number; y: number }>> = {
     crouch: { x: 54, y: 88 },
     pause: { x: 95, y: 8 },
     aimFire: { x: 56, y: 64 },
+    aimLower: { x: 61, y: 46 }, // above-right of Aim+Fire, clear of the crosshair at the centre
     goal: { x: 14, y: 12 },
     gun: { x: 14, y: 33 },
     walk: { x: 8, y: 53 },
@@ -103,6 +108,7 @@ const LAYOUTS: Record<TouchLayout, Record<string, { x: number; y: number }>> = {
     crouch: { x: 92, y: 32 },
     pause: { x: 95, y: 8 },
     aimFire: { x: 50, y: 80 },
+    aimLower: { x: 41, y: 70 },
     goal: { x: 14, y: 12 },
     gun: { x: 14, y: 33 },
     walk: { x: 55, y: 56 },
@@ -119,6 +125,7 @@ const LAYOUTS: Record<TouchLayout, Record<string, { x: number; y: number }>> = {
     crouch: { x: 8, y: 32 },
     pause: { x: 5, y: 8 },
     aimFire: { x: 50, y: 80 },
+    aimLower: { x: 59, y: 70 },
     goal: { x: 86, y: 12 },
     gun: { x: 86, y: 33 },
     walk: { x: 45, y: 56 },
@@ -166,6 +173,9 @@ export class TouchControls {
   visible = false;
   /** Walk mode: the stick moves slowly and never sprints (for sneaking). Lasts for the session. */
   walk = false;
+  /** The "tap to aim, press to fire" rules for the one-thumb button. */
+  readonly oneThumb = new OneThumbAim();
+  private oneThumbLook = "";
   private gunKey = "";
   private goalKey = "";
   onLayoutChanged: (() => void) | null = null;
@@ -241,7 +251,11 @@ export class TouchControls {
       b.style.width = `${w}px`;
       b.style.height = `${h}px`;
     }
-    this.buttons.get("aimFire")!.classList.toggle("tc-hidden", !c.touchAimFire);
+    const style = c.touchAimFireStyle ?? "off";
+    this.buttons.get("aimFire")!.classList.toggle("tc-hidden", style === "off");
+    this.oneThumb.lowerAfterS = c.touchAimLowerAfter ?? 0;
+    if (style !== "tapAimPressFire") this.setOneThumb(false);
+    this.paintOneThumb();
     // A fixed stick is always shown at its spot; a floating one appears under the thumb.
     const fixed = c.touchStick === "fixed";
     this.stickBase.classList.toggle("fixed", fixed);
@@ -306,8 +320,49 @@ export class TouchControls {
     this.buttons.get("melee")!.classList.toggle("tc-glow", action === "melee");
   }
 
+  /** Called every frame with whether the game is aiming: lights the Aim button and keeps the
+   *  one-thumb button in step (if the game drops the aim, the locked aim lowers too). */
   setAiming(on: boolean): void {
     this.buttons.get("aim")!.classList.toggle("tc-on", on);
+    if (this.oneThumbOn()) {
+      this.oneThumb.update(performance.now(), on);
+      this.applyOneThumb();
+    }
+  }
+
+  private oneThumbOn(): boolean {
+    return this.settings().controls.touchAimFireStyle === "tapAimPressFire";
+  }
+
+  /** Copies the one-thumb button's aim and fire into the input source and repaints it. */
+  private applyOneThumb(): void {
+    const out = this.oneThumb.output();
+    this.setOneThumb(out.aim);
+    const otherFire = [...this.owners.values()].some((x) => x.kind === "button" && x.def.action === "fire");
+    if (out.fire) this.src.held.add("fire");
+    else if (!otherFire) this.src.held.delete("fire");
+    if (this.oneThumb.justArmed && this.settings().controls.vibration) vibrate(12);
+    this.paintOneThumb();
+  }
+
+  /** Aim from the one-thumb button is a latch: it skips the "toggle aim" setting (it already is one). */
+  private setOneThumb(aim: boolean): void {
+    const latched = (this.src.latched ??= new Set());
+    if (aim) latched.add("aim");
+    else latched.delete("aim");
+  }
+
+  private paintOneThumb(): void {
+    const on = this.oneThumbOn();
+    const st = on ? this.oneThumb.state : "idle";
+    const key = `${on}|${st}`;
+    if (key === this.oneThumbLook) return;
+    this.oneThumbLook = key;
+    const b = this.buttons.get("aimFire")!;
+    b.classList.toggle("tc-armed", st === "armed");
+    b.classList.toggle("tc-peek", st === "peek");
+    b.textContent = !on ? "Aim+Fire" : st === "armed" ? "Fire" : "Aim";
+    this.buttons.get("aimLower")!.classList.toggle("tc-hidden", st !== "armed");
   }
 
   private zone(): { x0: number; x1: number; y0: number } {
@@ -330,6 +385,19 @@ export class TouchControls {
       this.owners.set(e.pointerId, owner);
       target.classList.add("tc-pressed");
       if (!this.editing) {
+        if (def.id === "aimFire" && this.oneThumbOn()) {
+          // Tap to aim, press to fire: OneThumbAim decides; a press while armed fires at once.
+          this.oneThumb.press(e.timeStamp);
+          if (this.oneThumb.armed) this.src.tapped.add("fire");
+          this.applyOneThumb();
+          if (this.settings().controls.vibration) vibrate(8);
+          return;
+        }
+        if (def.id === "aimLower") {
+          this.oneThumb.lower();
+          this.applyOneThumb();
+          return;
+        }
         if (def.action) {
           this.src.held.add(def.action);
           this.src.tapped.add(def.action);
@@ -402,8 +470,13 @@ export class TouchControls {
         btn.style.top = `${e.clientY - h / 2}px`;
         o.lx = e.clientX;
         o.ly = e.clientY;
-      } else if (o.def.looks) this.swipe(o, e, sens);
-      else {
+      } else if (o.def.looks) {
+        if (o.def.id === "aimFire" && this.oneThumbOn()) {
+          this.oneThumb.drag(Math.hypot(e.clientX - o.lx, e.clientY - o.ly), e.timeStamp);
+          this.applyOneThumb();
+        }
+        this.swipe(o, e, sens);
+      } else {
         o.lx = e.clientX;
         o.ly = e.clientY;
       }
@@ -439,6 +512,9 @@ export class TouchControls {
         c.touchLayout = "standard";
         c.touchPositions[o.def.id] = { x: (e.clientX / window.innerWidth) * 100, y: (e.clientY / window.innerHeight) * 100 };
         this.onLayoutChanged?.();
+      } else if (o.def.id === "aimFire" && this.oneThumbOn()) {
+        this.oneThumb.release(e.timeStamp);
+        this.applyOneThumb();
       } else if (o.def.action) {
         const action = o.def.action;
         const stillHeld = [...this.owners.values()].some((x) => x.kind === "button" && x.def.action === action);
@@ -454,6 +530,9 @@ export class TouchControls {
   releaseAll(): void {
     this.owners.clear();
     this.src.held.clear();
+    this.src.latched?.clear();
+    this.oneThumb.reset();
+    this.paintOneThumb();
     this.src.move = { x: 0, y: 0 };
     this.stickBase.classList.remove("active");
     if (this.settings().controls.touchStick === "fixed") this.placeFixedStick();

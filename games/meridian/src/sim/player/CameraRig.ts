@@ -119,14 +119,14 @@ export function updateCamera(cam: CameraState, inp: CameraInput, world: World, d
   // sit inside the wall (and the camera behind it), so pull it in toward her head first.
   if (shoulder !== 0) {
     const side = scale(right, Math.sign(shoulder));
-    const sideHit = world.raycast(pivotBase, side, Math.abs(shoulder) + c.collisionRadius, { ignoreCrates: false });
+    const sideHit = world.raycast(pivotBase, side, Math.abs(shoulder) + c.collisionRadius, { ignoreCrates: false, terrain: true });
     if (sideHit) shoulder = Math.sign(shoulder) * Math.max(0, sideHit.t - c.collisionRadius);
   }
   cam.pivot = add(pivotBase, scale(right, shoulder));
 
-  // Pull the camera in when a wall is between it and the player.
+  // Pull the camera in when a wall (or a hill) is between it and the player.
   const back = scale(lookDir(cam.yaw, cam.pitch), -1);
-  const hit = world.raycast(cam.pivot, back, wantDist + c.collisionRadius, { ignoreCrates: false });
+  const hit = world.raycast(cam.pivot, back, wantDist + c.collisionRadius, { ignoreCrates: false, terrain: true });
   const allowed = hit ? Math.max(0.35, hit.t - c.collisionRadius) : wantDist;
   cam.distance = allowed < cam.distance ? allowed : cam.distance + (allowed - cam.distance) * damp(6, dt);
   cam.position = add(cam.pivot, scale(back, cam.distance));

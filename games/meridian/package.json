@@ -23,6 +23,7 @@
     "desktop:build": "npm run build && electron-builder --publish never",
     "backgrounds": "npm run export-levels && python -I assets-src/blender/render_backgrounds.py",
     "export-levels": "node scripts/export-levels.mjs",
+    "heightfields": "node scripts/bake-heightfields.mjs",
     "terrain": "npm run export-levels && python -I assets-src/blender/render_backgrounds.py --terrain-only && node scripts/optimize-assets.mjs --terrain"
   },
   "dependencies": {
@@ -40,6 +41,8 @@
     "@capacitor/assets": "^4.0.0",
     "@capacitor/cli": "^8.6.0",
     "@gltf-transform/cli": "^4.5.1",
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
     "electron": "^45.2.2",
     "electron-builder": "^26.18.0",
     "typescript": "^7.0.2",

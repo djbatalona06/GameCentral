@@ -4,6 +4,7 @@
 import { TUNING } from "../../config/tuning";
 import { type V3, v3, clamp } from "../math";
 import type { BoxDef, LedgeDef, LevelData, RampDef, VolumeDef } from "./types";
+import type { Heightfield } from "./Heightfield";
 
 export interface Aabb {
   min: V3;
@@ -95,6 +96,13 @@ export class World {
   /** Changes whenever geometry is added or removed, so the renderer and nav grid can resync. */
   revision = 0;
   readonly events: string[] = [];
+  /**
+   * The chapter's terrain heights, once loaded (Game attaches it). Used for the camera and thrown
+   * things; the hero only stands on it where the level sets `terrainCollision`.
+   */
+  heightfield: Heightfield | null = null;
+  /** How fast each moving-platform group moved this tick (m/s), set by GameSim.updateMovers. */
+  readonly groupVelocity = new Map<string, V3>();
 
   constructor(data: LevelData) {
     this.data = data;
@@ -206,7 +214,12 @@ export class World {
     return best;
   }
 
-  raycast(origin: V3, dir: V3, maxT: number, opts: { ignoreCrates?: boolean } = {}): RayHit | null {
+  /**
+   * First solid thing along a ray. `terrain: true` also tests the baked ground height map (the hills
+   * around the level). Only the camera and thrown objects ask for it: inside the level the terrain
+   * sits under the floors, so it never changes what shots, sight or sound can reach.
+   */
+  raycast(origin: V3, dir: V3, maxT: number, opts: { ignoreCrates?: boolean; terrain?: boolean } = {}): RayHit | null {
     let best: RayHit | null = null;
     for (const b of this.boxes) {
       // The map edge is invisible: shots, sight, sound and the camera all pass straight through.
@@ -219,6 +232,10 @@ export class World {
         const h = rayAabb(origin, dir, c, best ? best.t : maxT);
         if (h && (!best || h.t < best.t)) best = { t: h.t, normal: h.normal, point: v3(), crate: c };
       }
+    }
+    if (opts.terrain && this.heightfield) {
+      const h = this.heightfield.raycast(origin, dir, best ? best.t : maxT);
+      if (h && (!best || h.t < best.t)) best = { t: h.t, normal: h.normal, point: v3() };
     }
     if (best) {
       best.point = { x: origin.x + dir.x * best.t, y: origin.y + dir.y * best.t, z: origin.z + dir.z * best.t };
@@ -237,6 +254,16 @@ export class World {
 
   inVolume(list: VolumeDef[], p: V3): VolumeDef | undefined {
     return list.find((v) => inside(p, v));
+  }
+
+  /** Boxes and crates whose bounds come within `pad` of a region (the motor's broad phase). */
+  solidsNear(min: V3, max: V3, pad: number): Array<RuntimeBox | RuntimeCrate> {
+    const out: Array<RuntimeBox | RuntimeCrate> = [];
+    const near = (b: Aabb) =>
+      b.max.x > min.x - pad && b.min.x < max.x + pad && b.max.y > min.y - pad && b.min.y < max.y + pad && b.max.z > min.z - pad && b.min.z < max.z + pad;
+    for (const b of this.boxes) if (!b.removed && near(b)) out.push(b);
+    for (const c of this.crates) if (near(c)) out.push(c);
+    return out;
   }
 
   activeLedges(): RuntimeLedge[] {

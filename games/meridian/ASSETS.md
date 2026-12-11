@@ -11,6 +11,17 @@ The background images in `public/backgrounds/` are original renders made for thi
 | `public/backgrounds/chNN-card.webp` | Chapter-select card for each chapter | same | Same as this repository |
 | `public/assets/terrain/chNN(-lo).glb` | Open land around each chapter's level (vertex colours, no textures) | same script, `--terrain` | Same as this repository |
 
+`public/assets/terrain/chNN.height.bin` are height maps baked from those terrain files by `scripts/bake-heightfields.mjs` (same licence).
+
+## Code ideas from other projects
+
+Some game code is our own TypeScript rewrite of ideas from these open-source projects. No files from them are shipped.
+
+| Our code | Based on | Authors | Licence |
+|---|---|---|---|
+| `src/sim/physics/CharacterMotor.ts`, `src/sim/physics/Shapes.ts` | [Jolt Physics](https://github.com/jrouwe/JoltPhysics) `CharacterVirtual` | Jorrit Rouwe and contributors | MIT |
+| `src/sim/world/Heightfield.ts`, `scripts/bake-heightfields.mjs`, `src/render/materials/TerrainMaterialPlugin.ts` | [Terrain3D](https://github.com/TokisanGames/Terrain3D) data and shaders | Cory Petkovsek, Roope Palmroos and contributors | MIT |
+
 Drop-in models added later through the asset pipeline are listed below.
 
 When you add a model through the asset pipeline (`docs/art-pipeline.md`), list it here:
