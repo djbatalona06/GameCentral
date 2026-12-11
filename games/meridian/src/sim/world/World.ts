@@ -266,12 +266,6 @@ export class World {
     return out;
   }
 
-  /** Height of the terrain at (x, z) if it is loaded, else null. */
-  terrainHeight(x: number, z: number): number | null {
-    const h = this.heightfield?.height(x, z);
-    return h === undefined || Number.isNaN(h) ? null : h;
-  }
-
   activeLedges(): RuntimeLedge[] {
     return this.ledges.filter((l) => !l.removed);
   }
