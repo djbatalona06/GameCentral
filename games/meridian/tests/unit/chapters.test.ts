@@ -269,7 +269,8 @@ describe("chapter 3 route", () => {
     let reached = false;
     let heading = 1; // which wall we're travelling toward (+z or -z)
     for (let i = 0; i < 600 && !reached; i++) {
-      const touching = p.mode === "air" && p.lastWall !== null && p.lastWall.time < 0.05 && Math.sign(p.lastWall.normal.z) === -heading;
+      // Only the flat chimney walls count (the rounded body also reports corners, at a slant).
+      const touching = p.mode === "air" && p.lastWall !== null && p.lastWall.time < 0.05 && Math.abs(p.lastWall.normal.z) > 0.9 && Math.sign(p.lastWall.normal.z) === -heading;
       if (touching) heading = -heading;
       const f = i === 0 || touching ? frame({ pressed: ["jump"], move: [0, heading] }) : frame({ move: [0, heading] });
       run(p, world, 1, f);
@@ -277,6 +278,8 @@ describe("chapter 3 route", () => {
         climbToTop(p, world, p.yaw);
         reached = p.pos.y > 5;
       }
+      // Walls no longer slow her down, so a good wall jump can carry her straight onto the top.
+      if (p.grounded && p.pos.y > 5) reached = true;
     }
     expect(reached).toBe(true);
   });

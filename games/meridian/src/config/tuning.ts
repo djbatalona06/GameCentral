@@ -29,6 +29,12 @@ export const TUNING = {
     coyoteTime: 0.12,
     jumpBuffer: 0.15,
     stepHeight: 0.4,
+    /** Steepest slope she can walk up; steeper ones act like walls (Jolt's max slope angle). */
+    maxSlopeDeg: 50,
+    /** How fast she slows to a stop when you let go of the stick (m/s²). */
+    groundDecel: 52,
+    /** How fast she turns around when you push the stick the other way (m/s²). */
+    groundTurnAccel: 64,
     hardLandingSpeed: 13,
     hardLandingRecovery: 0.35,
     fatalFallSpeed: 26,

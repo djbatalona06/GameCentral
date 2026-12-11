@@ -1408,7 +1408,7 @@ export class GameSim {
         const d = scale(pr.vel, dt);
         const l = len(d);
         if (l > 1e-6) {
-          const hit = this.world.raycast(pr.pos, scale(d, 1 / l), l);
+          const hit = this.world.raycast(pr.pos, scale(d, 1 / l), l, { terrain: true });
           if (hit) {
             if (pr.kind === "bottle") {
               // Bottles shatter on impact and make a distracting noise.
@@ -1972,6 +1972,8 @@ export class GameSim {
 
   private updateMovers(dt: number): void {
     const p = this.player;
+    p.groundVelocity = { x: 0, y: 0, z: 0 };
+    this.world.groupVelocity.clear();
     for (const m of this.movers) {
       // Who is standing on this group right now (before it moves)?
       const onGroup = (pos: V3) => {
@@ -1983,8 +1985,13 @@ export class GameSim {
       const d = stepMover(m, dt);
       if (d.x === 0 && d.y === 0 && d.z === 0) continue;
       this.world.translateGroup(m.def.group, d);
-      // Hanging players follow the ledge automatically; standing ones are carried here.
-      if (carryPlayer) p.pos = add(p.pos, d);
+      this.world.groupVelocity.set(m.def.group, { x: d.x / dt, y: d.y / dt, z: d.z / dt });
+      // Hanging players follow the ledge automatically; standing ones are carried here, and a jump
+      // keeps the platform's speed (PlayerController.groundVelocity).
+      if (carryPlayer) {
+        p.pos = add(p.pos, d);
+        p.groundVelocity = { x: d.x / dt, y: d.y / dt, z: d.z / dt };
+      }
       for (const e of riders) e.pos = add(e.pos, d);
     }
   }

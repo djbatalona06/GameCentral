@@ -16,9 +16,12 @@ export type FpsCap = 30 | 60 | 90 | 120 | 144;
 export type GyroMode = "off" | "aiming" | "always";
 export type StickCurve = "linear" | "dynamic" | "precise";
 export type TouchStick = "floating" | "fixed";
+/** The extra one-thumb button: hidden, "aim then fire" (fires 0.1 s after you touch it), or
+ *  "tap to aim, press to fire" (a tap locks aim, then each press fires). */
+export type TouchAimFireStyle = "off" | "aimThenFire" | "tapAimPressFire";
 
 export interface Settings {
-  version: 6;
+  version: 7;
   firstRunDone: boolean;
   /** Set once the player has opened Quick setup, which hides the "New here?" hint on the main menu. */
   quickSetupSeen: boolean;
@@ -59,8 +62,10 @@ export interface Settings {
     touchStick: TouchStick;
     /** Quick swipes turn further than slow ones (0 = off). */
     touchLookAccel: number;
-    /** An extra touch button that aims and fires together. */
-    touchAimFire: boolean;
+    /** An extra touch button that aims and fires with one thumb (see TouchAimFireStyle). */
+    touchAimFireStyle: TouchAimFireStyle;
+    /** "Tap to aim" style: seconds without touching before a locked aim lowers itself (0 = never). */
+    touchAimLowerAfter: 0 | 3 | 5;
     vibration: boolean;
     touchLayout: TouchLayout;
     touchScale: number;
@@ -119,7 +124,7 @@ export interface Settings {
 }
 
 export const defaultSettings = (): Settings => ({
-  version: 6,
+  version: 7,
   firstRunDone: false,
   quickSetupSeen: false,
   gameplay: defaultGameplay(),
@@ -143,7 +148,8 @@ export const defaultSettings = (): Settings => ({
     flickStick: false,
     touchStick: "floating",
     touchLookAccel: 0.3,
-    touchAimFire: false,
+    touchAimFireStyle: "off",
+    touchAimLowerAfter: 0,
     vibration: true,
     touchLayout: "standard",
     touchScale: 1,
@@ -208,7 +214,7 @@ export const PRESETS: Record<"vision" | "hearing" | "motor", { label: string; de
   },
   motor: {
     label: "Motor",
-    description: "Toggle instead of hold, traversal and pickup assists, high aim assist with auto-fire, slow-motion aiming and early puzzle skip.",
+    description: "Toggle instead of hold, a one-thumb aim and fire button, traversal and pickup assists, high aim assist with auto-fire, slow-motion aiming and early puzzle skip.",
     apply: (s) => {
       s.controls.toggleAim = true;
       s.controls.toggleSprint = true;
@@ -219,6 +225,8 @@ export const PRESETS: Record<"vision" | "hearing" | "motor", { label: string; de
       s.gameplay.autoFireOnTarget = true;
       s.gameplay.slowMoAim = true;
       s.gameplay.puzzleSkipAfter = 1;
+      // One thumb can aim and shoot: tap to lock aim, then press the same button to fire.
+      s.controls.touchAimFireStyle = "tapAimPressFire";
     },
   },
 };
@@ -234,7 +242,7 @@ function mergeDefaults<T>(base: T, saved: unknown): T {
   return out as T;
 }
 
-/** Upgrades settings saved by older versions (v1 had one set of touch positions; v2 to v3 added per-orientation ones, v4 went back to one, v5 added desktop and controller options, v6 zoom-matched aiming and gyro modes). */
+/** Upgrades settings saved by older versions (v1 had one set of touch positions; v2 to v3 added per-orientation ones, v4 went back to one, v5 added desktop and controller options, v6 zoom-matched aiming and gyro modes, v7 the one-thumb aim and fire styles). */
 export function migrateSettings(saved: unknown): unknown {
   const s = structuredClone(saved) as { version?: number; controls?: { touchPositions?: Record<string, unknown> } };
   if ((s.version ?? 1) < 2) {
@@ -279,6 +287,15 @@ export function migrateSettings(saved: unknown): unknown {
       }
     }
     s.version = 6;
+  }
+  if ((s.version ?? 1) < 7) {
+    // v7: the Aim + Fire on/off switch became a style (off / aim then fire / tap to aim, press to fire).
+    const c = s.controls as Record<string, unknown> | undefined;
+    if (c && "touchAimFire" in c) {
+      c.touchAimFireStyle = c.touchAimFire ? "aimThenFire" : "off";
+      delete c.touchAimFire;
+    }
+    s.version = 7;
   }
   return s;
 }

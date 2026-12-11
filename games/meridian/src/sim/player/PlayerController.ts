@@ -26,6 +26,7 @@ import {
   yawOf,
 } from "../math";
 import type { Aabb, RuntimeBox, RuntimeCrate, RuntimeLedge, World } from "../world/World";
+import { CharacterMotor, MOTOR_DEFAULTS } from "../physics/CharacterMotor";
 import type { BeamDef, ClimbWallDef, RopeDef, ZiplineDef } from "../world/types";
 
 const P = TUNING.player;
@@ -136,6 +137,14 @@ export class PlayerController {
 
   readonly events: PlayerEvent[] = [];
   private beamPhase = 0;
+  /** The body mover (Jolt-style character controller). */
+  readonly motor = new CharacterMotor(P.radius, P.height, { ...MOTOR_DEFAULTS, stairsUp: P.stepHeight, stickDown: P.stepHeight, maxSlope: (P.maxSlopeDeg * Math.PI) / 180 });
+  /** Direction the ground under her faces (straight up on flat ground). */
+  groundNormal: V3 = v3(0, 1, 0);
+  /** Velocity of the moving platform she stands on this tick (GameSim sets it). Jumps keep it. */
+  groundVelocity: V3 = v3();
+  /** Speed carried from a moving platform into a jump; she keeps it until she lands. */
+  airCarry: V3 = v3();
 
   constructor(pos: V3, yaw: number) {
     this.pos = { ...pos };
@@ -289,9 +298,30 @@ export class PlayerController {
     if (assists.faceCamera && input.move.y < -0.3) speed *= P.backpedalScale;
 
     const target = scale(wish.dir, speed);
-    const accel = this.grounded ? P.groundAccel : P.airAccel;
-    this.vel.x = approach(this.vel.x, target.x, accel * dt);
-    this.vel.z = approach(this.vel.z, target.z, accel * dt);
+    // In the air she keeps the speed a moving platform gave her when she jumped.
+    if (!this.grounded) {
+      target.x += this.airCarry.x;
+      target.z += this.airCarry.z;
+    }
+    // Speeding up, slowing down and turning around each have their own rate, so stops are crisp
+    // and reversing direction doesn't feel like steering a boat. It works on the whole velocity
+    // (not x and z separately), so diagonals behave the same as straight lines.
+    let accel: number = P.airAccel;
+    if (this.grounded) {
+      const toward = this.vel.x * target.x + this.vel.z * target.z;
+      accel = Math.hypot(target.x, target.z) < 1e-3 ? P.groundDecel : toward < 0 ? P.groundTurnAccel : P.groundAccel;
+    }
+    const dx = target.x - this.vel.x;
+    const dz = target.z - this.vel.z;
+    const gap = Math.hypot(dx, dz);
+    const stepV = accel * dt;
+    if (gap <= stepV) {
+      this.vel.x = target.x;
+      this.vel.z = target.z;
+    } else {
+      this.vel.x += (dx / gap) * stepV;
+      this.vel.z += (dz / gap) * stepV;
+    }
 
     // Face movement direction, or the camera when aiming (and always, in shooter style).
     const faceYaw = aiming || (assists.faceCamera && !this.inWater) ? camYaw : wish.mag > 0 ? yawOf(wish.dir) : this.yaw;
@@ -308,6 +338,12 @@ export class PlayerController {
           return;
         } else {
           this.vel.y = P.jumpVelocity;
+          // Jumping off a moving platform keeps its speed (Jolt's ground velocity).
+          const gv = this.groundVelocity;
+          this.airCarry = v3(gv.x, 0, gv.z);
+          this.vel.x += gv.x;
+          this.vel.z += gv.z;
+          this.vel.y += Math.max(0, gv.y);
           this.grounded = false;
           this.coyote = 0;
           this.jumpBuffer = 0;
@@ -346,6 +382,7 @@ export class PlayerController {
 
     if (this.grounded && !wasGrounded) {
       this.airTime = 0;
+      this.airCarry = v3();
       if (fallSpeed > P.fatalFallSpeed) {
         this.mode = "dead";
         this.emit("fatalFall");
@@ -411,59 +448,56 @@ export class PlayerController {
   }
 
   /**
-   * Moves the player's box through the world one axis at a time and resolves collisions.
-   * Handles stepping up small ledges and snapping down onto slopes and stairs.
+   * Moves the hero's body through the world with the character motor (a port of Jolt's
+   * CharacterVirtual, see src/sim/physics/CharacterMotor.ts): she slides along walls instead of
+   * sticking, climbs steps up to `stepHeight`, is held to slopes and stairs on the way down, and
+   * can't run up slopes steeper than `maxSlopeDeg`. Sets `grounded`, `lastWall` and `groundNormal`.
    */
   moveAndCollide(delta: V3, world: World): void {
-    const r = P.radius;
-    // If something left us inside geometry (a crate, a revealed wall), pop up onto it.
-    const stuck = world.overlapsSolid(this.aabb());
-    if (stuck && stuck.max.y - this.pos.y < 1.0 && !world.overlapsSolid(this.aabb({ ...this.pos, y: stuck.max.y + 1e-3 }))) {
-      this.pos.y = stuck.max.y + 1e-3;
-    }
-    if (this.lastWall) this.lastWall.time += 1 / TUNING.sim.hz;
-    for (const ax of ["x", "z"] as const) {
-      if (Math.abs(delta[ax]) < 1e-7) continue;
-      this.pos[ax] += delta[ax];
-      for (let i = 0; i < 3; i++) {
-        const hit = world.overlapsSolid(this.aabb());
-        if (!hit) break;
-        const rise = hit.max.y - this.pos.y;
-        if (this.grounded && rise > 0 && rise <= P.stepHeight) {
-          const up = { ...this.pos, y: hit.max.y + 1e-3 };
-          if (!world.overlapsSolid(this.aabb(up))) {
-            this.pos.y = up.y;
-            continue;
+    const dt = 1 / TUNING.sim.hz;
+    if (this.lastWall) this.lastWall.time += dt;
+    const m = this.motor;
+    m.radius = P.radius;
+    m.height = this.height;
+    // The motor remembers last tick's ground; if something else moved her (a teleport, a ledge
+    // climb, a rope), start from "in the air" so it doesn't trust stale contacts.
+    if (!this.grounded && m.groundState === "onGround") m.groundState = "inAir";
+    const onGround = this.grounded && delta.y <= 0;
+    const before = { ...this.pos };
+    const velocity = scale(delta, 1 / dt);
+    this.pos = m.extendedUpdate({ world, groupVelocity: world.groupVelocity }, this.pos, velocity, dt, { stickToFloor: onGround, walkStairs: this.grounded });
+
+    // Walls she touched: keep the part of her speed that runs along them (sliding), and remember the
+    // wall for wall jumps.
+    for (const c of m.contacts) {
+      if (!c.hadCollision) continue;
+      const n = c.normal;
+      if (Math.abs(c.surface.y) < 0.3) {
+        const h = Math.hypot(n.x, n.z);
+        if (h > 1e-6) {
+          const nx = n.x / h;
+          const nz = n.z / h;
+          const into = this.vel.x * nx + this.vel.z * nz;
+          if (into < 0) {
+            this.vel.x -= into * nx;
+            this.vel.z -= into * nz;
           }
+          const box = c.box ? (world.boxes.find((b) => b === c.box) ?? null) : null;
+          this.lastWall = { box, normal: v3(nx, 0, nz), time: 0 };
         }
-        const sign = Math.sign(delta[ax]);
-        this.pos[ax] = sign > 0 ? hit.min[ax] - r - 1e-3 : hit.max[ax] + r + 1e-3;
-        this.vel[ax] = 0;
-        const normal = v3();
-        normal[ax] = -sign;
-        const box = world.boxes.find((b) => b === hit) ?? null;
-        this.lastWall = { box, normal, time: 0 };
+      } else if (n.y < -0.5 && this.vel.y > 0 && this.pos.y - before.y < delta.y - 1e-4) {
+        this.vel.y = 0; // bumped her head
       }
     }
 
-    const prevY = this.pos.y;
-    this.pos.y += delta.y;
-    if (delta.y > 0) {
-      const hit = world.overlapsSolid(this.aabb());
-      if (hit) {
-        this.pos.y = hit.min.y - this.height - 1e-3;
-        this.vel.y = 0;
-      }
-    }
-    const probeFrom = Math.max(prevY, this.pos.y) + 0.02;
-    const ground = world.groundHeight(this.pos.x, this.pos.z, probeFrom, r);
-    const snap = this.grounded && delta.y <= 0 ? P.stepHeight : 0;
-    if (this.pos.y <= ground.y + snap && this.vel.y <= 0.01) {
-      this.pos.y = ground.y;
+    const standing = m.groundState === "onGround" && this.vel.y <= 0.01;
+    if (standing) {
       this.vel.y = 0;
       this.grounded = true;
+      this.groundNormal = m.groundNormal;
     } else {
       this.grounded = false;
+      this.groundNormal = v3(0, 1, 0);
     }
   }
 

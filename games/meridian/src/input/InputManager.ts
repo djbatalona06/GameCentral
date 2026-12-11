@@ -17,6 +17,11 @@ export interface InputSource {
   active: boolean;
   /** Walk mode (Alt on keyboard, the Walk switch on touch) has halved `move`. */
   walk?: boolean;
+  /**
+   * Actions a control already keeps switched on by itself (the one-thumb button's locked aim).
+   * They count as held but skip the "toggle instead of hold" settings, which would fight them.
+   */
+  latched?: Set<ButtonAction>;
 }
 
 export const newSource = (): InputSource => ({ held: new Set(), tapped: new Set(), move: { x: 0, y: 0 }, look: { yaw: 0, pitch: 0 }, active: false, walk: false });
@@ -33,6 +38,7 @@ export class InputManager {
   readonly gyro = { yaw: 0, pitch: 0 };
 
   private prevHeld = new Set<ButtonAction>();
+  private prevLatched = new Set<ButtonAction>();
   private toggled = new Set<ButtonAction>();
   /** Toggle sprint: true once the player has moved since sprint was switched on. */
   private sprintMoved = false;
@@ -52,6 +58,7 @@ export class InputManager {
     const s = this.settings();
     const rawHeld = new Set<ButtonAction>();
     const tapped = new Set<ButtonAction>();
+    const latched = new Set<ButtonAction>();
     let mx = 0;
     let my = 0;
     let yaw = 0;
@@ -62,6 +69,7 @@ export class InputManager {
       if (src.active) this.device = dev;
       src.active = false;
       src.held.forEach((a) => rawHeld.add(a));
+      src.latched?.forEach((a) => latched.add(a));
       src.tapped.forEach((a) => tapped.add(a));
       src.tapped.clear();
       mx += src.move.x;
@@ -82,6 +90,7 @@ export class InputManager {
       // Remember what is held while menus are open, so a button still held when play resumes
       // (the Menu button that closed the pause screen, A on "Resume") never counts as a new press.
       this.prevHeld = rawHeld;
+      this.prevLatched = latched;
       this.gyro.yaw = 0;
       this.gyro.pitch = 0;
       return { move: { x: 0, y: 0 }, look: { yaw: 0, pitch: 0 }, buttons, device: this.device };
@@ -119,8 +128,16 @@ export class InputManager {
       } else {
         buttons[a] = { held: down, pressed, released };
       }
+      // A latched action is held on top of whatever the toggle logic decided.
+      const was = this.prevLatched.has(a);
+      if (latched.has(a)) {
+        if (!buttons[a].held && !was) buttons[a].pressed = true;
+        buttons[a].held = true;
+        buttons[a].released = false;
+      } else if (was && !buttons[a].held) buttons[a].released = true;
     }
     this.prevHeld = new Set([...rawHeld]);
+    this.prevLatched = latched;
 
     // Gyro "while aiming" only turns the camera while Aim is held; "always" whenever playing.
     const mode = s.controls.gyroMode ?? "off";

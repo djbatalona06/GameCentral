@@ -271,7 +271,7 @@ describe("touch extras", () => {
 describe("settings upgrade to v6", () => {
   it("keeps the old aim feel and turns the gyro switch into a mode", () => {
     const out = migrateSettings({ version: 5, controls: { aimSensitivity: 0.7, gyroAim: true } }) as { version: number; controls: Record<string, unknown> };
-    expect(out.version).toBe(6);
+    expect(out.version).toBe(7);
     expect(out.controls.aimSensitivity).toBe(1);
     expect(out.controls.gyroMode).toBe("aiming");
     expect("gyroAim" in out.controls).toBe(false);

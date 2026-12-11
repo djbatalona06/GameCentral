@@ -38,10 +38,12 @@ Hold your phone sideways. Meridian works with touch, a game controller (Xbox, Pl
 | Jump and climb | JUMP | Space | A / ✕ |
 | Take cover or roll | COVER | Q | B / ○ |
 | Use, grab, open | USE | E | Y / △ |
-| Aim and shoot | AIM, FIRE | Right and left mouse button | Left and right trigger |
+| Aim and shoot | AIM, FIRE (or one thumb: tap to aim, press to shoot, see below) | Right and left mouse button | Left and right trigger |
 | Pause | II | Esc | Menu / Options |
 
 You can change every button in **Settings → Controls**.
+
+**Aim and shoot with one thumb:** in **Settings → Controls**, set **One-thumb aim and fire** to **Tap to aim, press to fire**. Tap the new button once to raise your gun, press it again to shoot, and tap **Lower** to put the gun away. Holding it instead of tapping just peeks.
 
 **Full screen on a computer:** press **F11** (or **Alt+Enter**), or use **Settings → Video → Full screen**.
 

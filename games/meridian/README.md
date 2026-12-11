@@ -38,7 +38,7 @@ python -m venv .venv && .venv/bin/pip install -r assets-src/blender/requirements
 .venv/bin/python -I assets-src/blender/render_backgrounds.py --only ch03 --fast   # quick preview of one
 .venv/bin/python -I assets-src/blender/render_backgrounds.py                     # everything, final quality
 ```
-Writes `public/backgrounds/` (key art, per-chapter 360° panoramas and cards). `npm run terrain` exports the open land around each level (`public/assets/terrain/`). Scene colours come from `assets-src/blender/palettes.json`, which a unit test keeps equal to each chapter's sky. See `docs/art-pipeline.md`.
+Writes `public/backgrounds/` (key art, per-chapter 360° panoramas and cards). `npm run terrain` exports the open land around each level (`public/assets/terrain/`); after it, run `npm run heightfields` to bake the height maps the camera and grenades use (`docs/movement-and-terrain.md`). Scene colours come from `assets-src/blender/palettes.json`, which a unit test keeps equal to each chapter's sky. See `docs/art-pipeline.md`.
 
 ## Controls
 | Action | Touch | Keyboard / mouse | Gamepad |
@@ -50,7 +50,7 @@ Writes `public/backgrounds/` (key art, per-chapter 360° panoramas and cards). `
 | Melee / takedown / counter | MELEE | F | X |
 | Use / grapple / push crate / get in jeep | USE | E | Y |
 | Drive the jeep (Ch4) | stick: gas + steer, push far to boost | W/S gas/brake, A/D steer, Shift boost | Left stick |
-| Aim / fire | AIM / FIRE (drag to aim) | Right / left mouse | LT / RT |
+| Aim / fire | AIM / FIRE (drag to aim). One thumb: turn on Settings → Controls → One-thumb aim and fire, then tap the button to lock aim and press it to shoot | Right / left mouse | LT / RT |
 | Throw (hold to aim arc) | THROW | G | LB |
 | Reload / swap | RELOAD / tap the gun card (left) | R / 1-2 or wheel | RB / D-pad ← → |
 | Crouch | CROUCH | C | D-pad ↓ |
@@ -68,6 +68,7 @@ docs/                 PRD, TRD, app flow, UI/UX brief, data schema, implementati
                       accessibility matrix, story outline
 src/config/tuning.ts  every gameplay number in one place
 src/sim/              the game itself, with no graphics (testable): world, player, combat, ai, story, chapters
+src/sim/physics/      the character motor (ideas from Jolt Physics, see docs/movement-and-terrain.md)
 src/render/           Babylon.js renderer (reads the sim): PBR materials, sky, water, skinned figures, set pieces, quality tiers
 src/render/assets/    optional glTF drop-in models (see docs/art-pipeline.md)
 src/platform/         Capacitor bridge (haptics, Back button, full screen) and the desktop bridge

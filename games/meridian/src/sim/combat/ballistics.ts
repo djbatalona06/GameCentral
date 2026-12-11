@@ -26,7 +26,7 @@ export function simulateArc(world: World | null, start: V3, vel: V3, duration: n
       const l = len(d);
       if (l > 1e-6) {
         const dir = { x: d.x / l, y: d.y / l, z: d.z / l };
-        const hit = world.raycast(p, dir, l);
+        const hit = world.raycast(p, dir, l, { terrain: true });
         if (hit) {
           // Reflect velocity on the hit normal and lose energy.
           const n = hit.normal;
