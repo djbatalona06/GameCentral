@@ -103,6 +103,42 @@ try {
   await page.reload();
   await page.waitForSelector("#title-continue", { state: "visible", timeout: 15000 });
   check("a saved game offers Continue after reloading", await page.isVisible("#title-continue"));
+
+  // Offline: once the game has loaded one time, it must open with the network switched off.
+  const swReady = await page.evaluate(() =>
+    Promise.race([
+      navigator.serviceWorker.ready.then((r) => !!r.active),
+      new Promise((res) => setTimeout(() => res(false), 10000)),
+    ]),
+  );
+  check("the offline helper (service worker) is running", swReady);
+  await context.setOffline(true);
+  await page.reload();
+  const offlineOk = await page.waitForSelector("#title-continue", { state: "visible", timeout: 15000 }).then(() => true, () => false);
+  check("the game opens with no internet", offlineOk);
+  if (offlineOk) {
+    await tap("#title-continue");
+    await page.waitForTimeout(1500);
+    await shot("07-offline");
+    const playing = await game(() => window.__riftbound.running);
+    check("you can keep playing offline", playing === true);
+  }
+  await context.setOffline(false);
+
+  // Harder case: a brand-new phone visits ONCE, then loses signal. Nothing was cached on a
+  // second visit, so this only works if the offline helper saved the scripts when it installed.
+  const fresh = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
+  const p2 = await fresh.newPage();
+  p2.on("pageerror", (e) => errors.push(`first-visit pageerror: ${e.message}`));
+  await p2.goto(URL_);
+  await p2.waitForSelector("#title-new", { state: "visible", timeout: 15000 });
+  await p2.evaluate(() => navigator.serviceWorker.ready);
+  await p2.waitForTimeout(1000);
+  await fresh.setOffline(true);
+  await p2.reload().catch(() => undefined);
+  const firstVisitOk = await p2.waitForSelector("#title-new", { state: "visible", timeout: 15000 }).then(() => true, () => false);
+  check("works offline after only one visit", firstVisitOk);
+  await fresh.close();
 } catch (e) {
   errors.push(`test crashed: ${e.message}`);
 }

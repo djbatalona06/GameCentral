@@ -1,0 +1,102 @@
+# Riftbound checks: run on every pull request (and push to main) that touches the game.
+# Three separate checks show on the pull request:
+#   1. Rules, types and build  - the 24 game-rule tests, TypeScript, a production build,
+#                                and a dry run of the Cloudflare Worker deploy.
+#   2. Phone play test         - plays the game on a phone-sized screen, including offline.
+#   3. Load test (iPhone 16)   - stress scenes; fails if drawing gets too heavy.
+name: Riftbound checks
+
+on:
+  pull_request:
+    paths: ["games/riftbound/**", ".github/workflows/riftbound-*.yml"]
+  push:
+    branches: [main]
+    paths: ["games/riftbound/**", ".github/workflows/riftbound-*.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: riftbound-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: games/riftbound
+
+env:
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  rules:
+    name: Rules, types and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: games/riftbound/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Cloudflare Worker config is valid (dry run, uploads nothing)
+        run: npx wrangler deploy --dry-run
+
+  play:
+    name: Phone play test (incl. offline)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: games/riftbound/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Start the built game
+        run: |
+          npm run preview > preview.log 2>&1 &
+          for i in $(seq 30); do curl -sf http://localhost:4174/ > /dev/null && exit 0; sleep 1; done
+          cat preview.log; exit 1
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: riftbound-play-screenshots
+          path: games/riftbound/tests/e2e/screenshots/
+          if-no-files-found: ignore
+
+  load:
+    name: Load test (iPhone 16 size)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: games/riftbound/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Start the built game
+        run: |
+          npm run preview > preview.log 2>&1 &
+          for i in $(seq 30); do curl -sf http://localhost:4174/ > /dev/null && exit 0; sleep 1; done
+          cat preview.log; exit 1
+      - run: npm run perf
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: riftbound-load-results
+          path: games/riftbound/tests/perf/results/
+          if-no-files-found: ignore

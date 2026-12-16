@@ -117,9 +117,12 @@ async function boot() {
   }
 
   ui.showTitle(!!raw);
-  // A read-only peek for the automated smoke test. Only exists when the address has ?test in it.
-  if (new URLSearchParams(location.search).has("test")) {
-    Object.defineProperty(window, "__riftbound", { get: () => ({ sim, running }) });
+  // A read-only peek for the automated tests. Only exists when the address has ?test in it.
+  // frameCosts holds how many milliseconds of work each of the last 600 frames took.
+  const testMode = new URLSearchParams(location.search).has("test");
+  const frameCosts: number[] = [];
+  if (testMode) {
+    Object.defineProperty(window, "__riftbound", { get: () => ({ sim, running, view, ui, frameCosts }) });
   }
   // Spin the camera slowly behind the title screen.
   view.rig.yaw = 2.2;
@@ -157,6 +160,7 @@ async function boot() {
 
   function loop(now: number) {
     requestAnimationFrame(loop);
+    const t0 = testMode ? performance.now() : 0;
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
 
@@ -214,6 +218,10 @@ async function boot() {
     view.update(ui.open === "pulse" ? 0 : dt, view.rig.hideActive);
     ui.update(dt);
     view.render();
+    if (testMode) {
+      frameCosts.push(performance.now() - t0);
+      if (frameCosts.length > 600) frameCosts.shift();
+    }
   }
   requestAnimationFrame(loop);
 }
