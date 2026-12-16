@@ -1,9 +1,9 @@
 # Deploys Riftbound to Cloudflare as a Worker (static files from games/riftbound/dist)
 # whenever the game changes on main.
 # One-time setup, in GitHub: Settings -> Secrets and variables -> Actions -> New repository secret:
-#   CLOUDFLARE_API_TOKEN   a Cloudflare API token with "Edit Cloudflare Workers" permission
-#   CLOUDFLARE_ACCOUNT_ID  your Cloudflare account ID (on the Workers overview page)
-# Without them this workflow skips the upload and says so, instead of failing.
+#   CLOUDFLARE_API_TOKEN   a Cloudflare API token made from the "Edit Cloudflare Workers" template
+#   CLOUDFLARE_ACCOUNT_ID  optional: only needed if that token can reach more than one account
+# Without the token this workflow skips the upload and says so, instead of failing.
 name: Riftbound deploy (Cloudflare)
 
 on:
@@ -43,8 +43,11 @@ jobs:
       - run: npm test
       - run: npm run build
       - name: Deploy to Cloudflare
-        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
-        run: npx wrangler deploy
-      - name: Skipped (no Cloudflare secrets yet)
-        if: env.CLOUDFLARE_API_TOKEN == '' || env.CLOUDFLARE_ACCOUNT_ID == ''
-        run: echo "::notice::Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets to turn on automatic deploys."
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: |
+          # An empty account ID would confuse wrangler; without one it finds the account itself.
+          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then unset CLOUDFLARE_ACCOUNT_ID; fi
+          npx wrangler deploy
+      - name: Skipped (no Cloudflare token yet)
+        if: env.CLOUDFLARE_API_TOKEN == ''
+        run: echo "::notice::Add a CLOUDFLARE_API_TOKEN repository secret to turn on automatic deploys."

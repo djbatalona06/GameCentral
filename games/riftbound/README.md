@@ -23,7 +23,7 @@ npm run deploy     # build and upload to Cloudflare Workers (needs a Cloudflare 
 3. **Load test (iPhone 16 size):** fails if draw calls or triangles go over budget; the results table is on the check's summary page.
 
 ## Where it is published
-- **Cloudflare Workers:** `wrangler.jsonc` serves `dist/` as static files. `riftbound-deploy.yml` deploys on every push to main once the repository has `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets.
+- **Cloudflare Workers:** `wrangler.jsonc` serves `dist/` as static files. `riftbound-deploy.yml` deploys on every push to main once the repository has a `CLOUDFLARE_API_TOKEN` secret (add `CLOUDFLARE_ACCOUNT_ID` only if the token reaches several accounts). It can also be started by hand from the Actions tab.
 - **GitHub Pages:** `/GameCentral/riftbound/`, built by the website workflow next to Meridian.
 
 ## Controls
