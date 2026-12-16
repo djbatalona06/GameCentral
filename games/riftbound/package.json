@@ -13,15 +13,20 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "node tests/e2e/smoke.mjs",
-    "icons": "node scripts/make-icons.mjs"
+    "icons": "node scripts/make-icons.mjs",
+    "perf": "node tests/perf/load.mjs",
+    "deploy": "npm run build && wrangler deploy",
+    "cf:preview": "npm run build && wrangler dev"
   },
   "dependencies": {
     "three": "^0.187.0"
   },
   "devDependencies": {
     "@types/three": "^0.187.0",
+    "playwright": "1.63.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.4",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "4.175.0"
   }
 }

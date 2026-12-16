@@ -592,6 +592,18 @@ export class UI {
     this.biomeT = 3;
   }
 
+  // The HUD is refreshed every frame; only touching the page when a value really changed keeps the
+  // browser from redoing styles and layout 60 times a second.
+  private written = new WeakMap<HTMLElement, Record<string, string>>();
+  private put(el: HTMLElement, key: "text" | "width" | "transform", value: string) {
+    let w = this.written.get(el);
+    if (!w) this.written.set(el, (w = {}));
+    if (w[key] === value) return;
+    w[key] = value;
+    if (key === "text") el.textContent = value;
+    else el.style[key] = value;
+  }
+
   update(dt: number) {
     if (this.open === "title") return;
     const sim = this.sim;
@@ -600,8 +612,8 @@ export class UI {
       const n = this.nums[i];
       n.t += dt;
       const p = this.hooks.project(n.x, n.y + n.t * 1.4, n.z);
-      n.el.style.left = `${p.x}px`;
-      n.el.style.top = `${p.y}px`;
+      // transform (not left/top) moves the number without making the browser re-lay out the page.
+      n.el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%)`;
       n.el.style.opacity = String(Math.max(0, 1 - n.t / 0.9));
       n.el.style.display = p.on ? "" : "none";
       if (n.t > 0.9) {
@@ -636,27 +648,27 @@ export class UI {
       el.classList.toggle("is-down", p.down);
       const frac = Math.max(0, p.hp / p.maxHp);
       const bar = el.querySelector(".bar") as HTMLElement;
-      (bar.firstElementChild as HTMLElement).style.width = `${frac * 100}%`;
+      this.put(bar.firstElementChild as HTMLElement, "width", `${Math.round(frac * 100)}%`);
       bar.classList.toggle("low", frac < 0.35);
     });
 
     // pulse meter and buttons
-    this.$("hud-pulse").style.width = `${sim.pulse}%`;
+    this.put(this.$("hud-pulse"), "width", `${Math.round(sim.pulse)}%`);
     this.$("btn-pulse").hidden = !sim.canPulse();
     const a = sim.active;
     const ab = a.kind === "hero" ? HERO_SKILL : COMPANION_BY_ID[a.cid]?.active;
-    this.$("skill-name").textContent = ab?.name ?? "Skill";
-    this.$("skill-cd").style.transform = `scaleY(${a.skillMax ? a.skillCd / a.skillMax : 0})`;
-    this.$("btn-cam").textContent = this.hooks.camMode() === "first" ? "1st" : "3rd";
+    this.put(this.$("skill-name"), "text", ab?.name ?? "Skill");
+    this.put(this.$("skill-cd"), "transform", `scaleY(${a.skillMax ? (a.skillCd / a.skillMax).toFixed(2) : 0})`);
+    this.put(this.$("btn-cam"), "text", this.hooks.camMode() === "first" ? "1st" : "3rd");
 
     const it = sim.nearestInteractable();
     const prompt = this.$("hud-prompt");
     const use = this.$("btn-use");
     if (it && !sim.gather) {
       prompt.hidden = false;
-      prompt.textContent = it.kind === "node" ? it.label.replace(/^Gather (.*)$/, (_, k) => `Gather ${ITEMS[k as ItemId]?.name ?? k}`) : it.label;
+      this.put(prompt, "text", it.kind === "node" ? it.label.replace(/^Gather (.*)$/, (_, k) => `Gather ${ITEMS[k as ItemId]?.name ?? k}`) : it.label);
       use.hidden = false;
-      use.textContent = it.kind === "node" ? "Gather" : "Open";
+      this.put(use, "text", it.kind === "node" ? "Gather" : "Open");
     } else {
       prompt.hidden = true;
       use.hidden = true;

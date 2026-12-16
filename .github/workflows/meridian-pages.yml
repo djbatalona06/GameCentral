@@ -3,7 +3,7 @@
 #   https://djbatalona06.github.io/GameCentral/riftbound/
 # iPhone players open that link in Safari and choose "Add to Home Screen" to install it.
 # One-time setup: repository Settings -> Pages -> Source: "GitHub Actions".
-name: Meridian website
+name: Website (Meridian + Riftbound)
 
 on:
   push:

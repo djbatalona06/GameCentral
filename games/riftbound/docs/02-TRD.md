@@ -60,4 +60,11 @@ Colour lightness changes go through `shiftHSL` in `src/render/geo.ts`, which wor
 ## Testing
 - `npm test`: data shape (100 companions, rarity split, 12 kits), idle maths, world layout, combat, pulse, summoning, saving, repair of broken saves.
 - `npm run e2e` (needs `npm run build` and `npm run preview` running): title, start, stick movement, character switch, camera switch, Companion Book, save and Continue, no page errors. Screenshots go to `tests/e2e/screenshots/`.
-- The `?test` address flag exposes a read-only `window.__riftbound` for the e2e test only.
+- `npm run perf`: iPhone 16 sized load test with four stress scenes; budgets of 150 draw calls and 300,000 triangles. Results and method: `docs/perf-report.md`.
+- The `?test` address flag exposes a read-only `window.__riftbound` (and per-frame work timings) for the automated tests only.
+- All three run on every pull request through `.github/workflows/riftbound-ci.yml`.
+
+## Hosting
+- **Cloudflare Workers** (static assets, no server code): `wrangler.jsonc`. `public/_headers` makes `sw.js` always re-checked and fingerprinted `assets/*` cached forever.
+- **GitHub Pages**: a copy under `/GameCentral/riftbound/`.
+- Both serve the same `dist/`; the game uses relative paths (`base: "./"`), so it works at any address.

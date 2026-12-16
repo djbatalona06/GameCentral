@@ -167,7 +167,7 @@ button { font: inherit; color: inherit; }
 .hud-numbers { position: absolute; inset: 0; overflow: hidden; }
 .num {
   position: absolute; font-weight: 800; font-size: 1em; color: #fff4d6; text-shadow: 0 1px 0 #1b1206, 0 0 3px rgba(0, 0, 0, 0.6);
-  transform: translate(-50%, -50%); white-space: nowrap;
+  left: 0; top: 0; transform: translate(-50%, -50%); white-space: nowrap; will-change: transform, opacity;
 }
 .num.ally { color: #ff9b8a; }
 .num.heal { color: #a8ec8a; }

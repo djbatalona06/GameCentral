@@ -1,9 +1,20 @@
 // Offline support: cache the game's files the first time they load, then serve them from cache.
 // Bump the number when this file changes, so phones drop the old cache.
-const CACHE = "riftbound-v1";
+const CACHE = "riftbound-v2"; // v2: save the game's scripts and styles at install, not on second visit
+const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png"];
 
+// On a first visit the page loads its scripts before this worker exists, so they would never be
+// cached. Instead, read index.html and save every ./assets/ file it points to, right away.
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png"])));
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(CACHE);
+      await cache.addAll(CORE);
+      const html = await (await cache.match("./index.html")).text();
+      const assets = [...html.matchAll(/(?:src|href)="(\.\/assets\/[^"]+)"/g)].map((m) => m[1]);
+      await cache.addAll(assets);
+    })(),
+  );
   self.skipWaiting();
 });
 
@@ -36,5 +47,7 @@ self.addEventListener("fetch", (event) => {
     );
     return;
   }
-  event.respondWith(caches.match(request).then((hit) => hit || fetch(request).then((res) => store(request, res))));
+  // ignoreVary: servers may tag files "Vary: Origin", and the page asks for scripts with an Origin
+  // header the install step did not send, so a strict match would miss the saved copy.
+  event.respondWith(caches.match(request, { ignoreVary: true }).then((hit) => hit || fetch(request).then((res) => store(request, res))));
 });

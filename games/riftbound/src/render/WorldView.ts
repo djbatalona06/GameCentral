@@ -27,16 +27,35 @@ const STATUS_TINT: Record<StatusId, number> = { burn: 0xff7a2a, slow: 0x3f8fe0, 
 const BIOME_SHRINE_COLOR: Record<BiomeId, number> = { verdant: 0x8fe07a, dunes: 0x9fe0e6, mycelium: 0xc79cff, skyshard: 0xd6ecff };
 const ROOF: Record<string, number> = { grove: 0x5c8a3e, dig: 0x7a7f86, study: 0x3f6f9a, training: 0xa4503a, expedition: 0xc98f3a };
 
+interface Spark {
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  life: number;
+  color: number;
+}
+
 interface Fx {
   mesh: THREE.Mesh;
   life: number;
   max: number;
   grow: number;
-  kind: "ring" | "bolt" | "spark";
+  kind: "ring" | "bolt";
   vx: number;
   vy: number;
   vz: number;
 }
+
+/** Creatures further than this from the camera are not drawn (fog hides most of them anyway). */
+const LOD_HIDE = 150;
+/** Legs and wings are only drawn on creatures closer than this. */
+const LOD_LIMBS = 40;
+const SHADOW_MAX = 256;
+const SPARK_MAX = 400;
+const INTENT_MAX = 64;
 
 export class WorldView {
   readonly renderer: THREE.WebGLRenderer;
@@ -46,7 +65,43 @@ export class WorldView {
   private hemi: THREE.HemisphereLight;
   private sun: THREE.DirectionalLight;
   private hearthLight: THREE.PointLight;
-  private models = new Map<number, CreatureModel & { phase: number; shadow: THREE.Mesh; bubble?: THREE.Mesh; fade: number; base: number }>();
+  private models = new Map<number, CreatureModel & { phase: number; shadowScale: number; bubble?: THREE.Mesh; fade: number; base: number }>();
+  // Every creature's ground shadow is one instance of this mesh, so all shadows cost one draw call.
+  private shadows = (() => {
+    const m = new THREE.InstancedMesh(
+      new THREE.CircleGeometry(0.55, 12).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0x10161a, transparent: true, opacity: 0.35, depthWrite: false }),
+      SHADOW_MAX,
+    );
+    m.frustumCulled = false;
+    m.count = 0;
+    this.scene.add(m);
+    return m;
+  })();
+  private shadowCount = 0;
+  // Hit sparks share one pooled mesh too: no objects are created or thrown away mid-fight.
+  private sparkMesh = (() => {
+    const m = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 0.12, 0.12), new THREE.MeshBasicMaterial(), SPARK_MAX);
+    m.setColorAt(0, new THREE.Color());
+    m.frustumCulled = false;
+    m.count = 0;
+    this.scene.add(m);
+    return m;
+  })();
+  private sparks: Spark[] = [];
+
+  private intentLayer(opacity: number): THREE.InstancedMesh {
+    const m = new THREE.InstancedMesh(
+      new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0xff6b4a, transparent: true, opacity, depthWrite: false }),
+      INTENT_MAX,
+    );
+    m.frustumCulled = false;
+    m.renderOrder = 2;
+    m.count = 0;
+    this.scene.add(m);
+    return m;
+  }
   private nodeMeshes = new Map<ItemId, THREE.InstancedMesh>();
   private nodeIndex: { item: ItemId; slot: number }[] = [];
   private sparkles!: THREE.InstancedMesh;
@@ -55,7 +110,8 @@ export class WorldView {
   private barriers: THREE.Mesh[] = [];
   private barrierKey = "";
   private barrierMat: THREE.ShaderMaterial;
-  private intents: THREE.Mesh[] = [];
+  private intentRing = this.intentLayer(0.3);
+  private intentFill = this.intentLayer(0.45);
   private fx: Fx[] = [];
   private activeRing: THREE.Mesh;
   private time = 0;
@@ -327,10 +383,8 @@ export class WorldView {
     let m = this.models.get(a.id);
     if (!m) {
       const base = a.kind === "hero" ? heroModel() : a.kind === "companion" ? companionModel(a.cid) : enemyModel(a.cid);
-      const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.55 * (a.size / 0.5), 12), new THREE.MeshBasicMaterial({ color: 0x10161a, transparent: true, opacity: 0.35, depthWrite: false }));
-      shadow.rotation.x = -Math.PI / 2;
-      this.scene.add(base.root, shadow);
-      m = { ...base, phase: Math.random() * 6, shadow, fade: 1, base: base.root.scale.x };
+      this.scene.add(base.root);
+      m = { ...base, phase: Math.random() * 6, shadowScale: a.size / 0.5, fade: 1, base: base.root.scale.x };
       this.models.set(a.id, m);
     }
     return m;
@@ -385,11 +439,10 @@ export class WorldView {
 
   private burst(x: number, y: number, z: number, color: number, count: number) {
     for (let i = 0; i < count; i++) {
-      const m = this.fxMesh(new THREE.BoxGeometry(0.12, 0.12, 0.12), color);
-      m.position.set(x, y, z);
+      if (this.sparks.length >= SPARK_MAX) this.sparks.shift();
       const a = Math.random() * Math.PI * 2;
       const s = 1.5 + Math.random() * 3;
-      this.fx.push({ mesh: m, life: 0.5, max: 0.5, grow: 0, kind: "spark", vx: Math.cos(a) * s, vy: 2 + Math.random() * 3, vz: Math.sin(a) * s });
+      this.sparks.push({ x, y, z, vx: Math.cos(a) * s, vy: 2 + Math.random() * 3, vz: Math.sin(a) * s, life: 0.5, color });
     }
   }
 
@@ -477,6 +530,7 @@ export class WorldView {
 
     // Creatures.
     const live = new Set<number>();
+    this.shadowCount = 0;
     for (const act of sim.actors) {
       const far = Math.hypot(act.x - a.x, act.z - a.z) > 170;
       if (far && !this.models.has(act.id)) continue;
@@ -485,10 +539,12 @@ export class WorldView {
     }
     for (const [id, m] of this.models) {
       if (live.has(id)) continue;
-      this.scene.remove(m.root, m.shadow);
+      this.scene.remove(m.root);
       if (m.bubble) this.scene.remove(m.bubble);
       this.models.delete(id);
     }
+    this.shadows.count = this.shadowCount;
+    this.shadows.instanceMatrix.needsUpdate = true;
 
     this.activeRing.position.set(a.x, heightAt(a.x, a.z) + 0.08, a.z);
     this.activeRing.visible = !alphaHideActive;
@@ -503,13 +559,19 @@ export class WorldView {
     const r = m.root;
     if (act.kind === "enemy" && act.down) m.fade = Math.max(0, m.fade - dt * 2.5);
     else m.fade = Math.min(1, m.fade + dt * 2);
-    r.visible = m.fade > 0.01 && !hide;
-    m.shadow.visible = r.visible;
+    // Level of detail: far creatures are mostly fog, and their legs are a pixel or two wide.
+    const d = this._v.set(act.x, act.y, act.z).distanceTo(this.rig.camera.position);
+    r.visible = m.fade > 0.01 && !hide && d < LOD_HIDE;
     if (!r.visible) return;
+    if (m.limbMode !== "sway") for (const l of m.limbs) l.visible = d < LOD_LIMBS;
     r.position.set(act.x, act.y, act.z);
     r.rotation.y = act.facing;
     if (act.kind === "enemy") r.scale.setScalar(m.base * (0.3 + 0.7 * m.fade));
-    m.shadow.position.set(act.x, heightAt(act.x, act.z) + 0.05, act.z);
+    if (this.shadowCount < SHADOW_MAX) {
+      const ss = m.shadowScale * (act.kind === "enemy" ? 0.3 + 0.7 * m.fade : 1);
+      this._m.makeScale(ss, 1, ss).setPosition(act.x, heightAt(act.x, act.z) + 0.05, act.z);
+      this.shadows.setMatrixAt(this.shadowCount++, this._m);
+    }
 
     const speed = Math.hypot(act.vx, act.vz);
     m.phase += dt * (2 + speed * 2.4);
@@ -550,32 +612,43 @@ export class WorldView {
     } else if (m.bubble) m.bubble.visible = false;
   }
 
+  // Attack warnings: an outer circle for the area and an inner one that fills as the attack winds up.
+  // Each layer is one instanced mesh, so 30 warnings cost 2 draw calls instead of 60.
   private updateIntents() {
-    const list = this.sim.actors.filter((e) => e.kind === "enemy" && e.intent);
-    while (this.intents.length < list.length) {
-      const m = new THREE.Mesh(new THREE.CircleGeometry(1, 24), new THREE.MeshBasicMaterial({ color: 0xff6b4a, transparent: true, opacity: 0.3, depthWrite: false }));
-      const fill = new THREE.Mesh(new THREE.CircleGeometry(1, 24), new THREE.MeshBasicMaterial({ color: 0xff6b4a, transparent: true, opacity: 0.45, depthWrite: false }));
-      fill.position.z = 0.01;
-      fill.name = "fill";
-      m.add(fill);
-      m.rotation.x = -Math.PI / 2;
-      m.renderOrder = 2;
-      this.scene.add(m);
-      this.intents.push(m);
+    let n = 0;
+    for (const e of this.sim.actors) {
+      const it = e.kind === "enemy" ? e.intent : null;
+      if (!it || n >= INTENT_MAX) continue;
+      const y = heightAt(it.x, it.z) + 0.12;
+      this._m.makeScale(it.radius, 1, it.radius).setPosition(it.x, y, it.z);
+      this.intentRing.setMatrixAt(n, this._m);
+      const f = it.radius * Math.max(0.01, 1 - it.t / it.total);
+      this._m.makeScale(f, 1, f).setPosition(it.x, y + 0.01, it.z);
+      this.intentFill.setMatrixAt(n, this._m);
+      n++;
     }
-    this.intents.forEach((m, i) => {
-      const e = list[i];
-      m.visible = !!e;
-      if (!e?.intent) return;
-      const it = e.intent;
-      m.position.set(it.x, heightAt(it.x, it.z) + 0.12, it.z);
-      m.scale.setScalar(it.radius);
-      const p = 1 - it.t / it.total;
-      m.getObjectByName("fill")!.scale.setScalar(Math.max(0.01, p));
-    });
+    for (const m of [this.intentRing, this.intentFill]) {
+      m.count = n;
+      m.instanceMatrix.needsUpdate = true;
+    }
   }
 
   private updateFx(dt: number) {
+    // Sparks fly, fall and shrink away (shrinking instead of fading keeps them in one draw call).
+    this.sparks = this.sparks.filter((p) => (p.life -= dt) > 0);
+    this.sparks.forEach((p, i) => {
+      p.vy -= 12 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.z += p.vz * dt;
+      const k = p.life / 0.5;
+      this._m.makeScale(k, k, k).setPosition(p.x, p.y, p.z);
+      this.sparkMesh.setMatrixAt(i, this._m);
+      this.sparkMesh.setColorAt(i, this.tmpColor.setHex(p.color));
+    });
+    this.sparkMesh.count = this.sparks.length;
+    this.sparkMesh.instanceMatrix.needsUpdate = true;
+    if (this.sparkMesh.instanceColor) this.sparkMesh.instanceColor.needsUpdate = true;
     for (let i = this.fx.length - 1; i >= 0; i--) {
       const f = this.fx[i];
       f.life -= dt;
@@ -584,12 +657,6 @@ export class WorldView {
       if (f.kind === "ring") {
         f.mesh.scale.setScalar(Math.max(0.01, f.grow * (0.3 + 0.7 * t)));
         mat.opacity = 0.8 * (1 - t);
-      } else if (f.kind === "spark") {
-        f.vy -= 12 * dt;
-        f.mesh.position.x += f.vx * dt;
-        f.mesh.position.y += f.vy * dt;
-        f.mesh.position.z += f.vz * dt;
-        mat.opacity = 1 - t;
       } else mat.opacity = 1 - t;
       if (f.life <= 0) {
         this.scene.remove(f.mesh);
