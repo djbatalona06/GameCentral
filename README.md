@@ -9,10 +9,11 @@ Free games you can play in your web browser or download to your phone or compute
 | Game | What it is | Play or download |
 |---|---|---|
 | **Meridian** | A 3D treasure-hunting adventure. Climb ruins, sneak past guards, solve puzzles and follow an old map to a drowned city. | **[Play in your browser](https://djbatalona06.github.io/GameCentral/)** · [Windows](https://github.com/djbatalona06/GameCentral/releases/latest) · [Mac](https://github.com/djbatalona06/GameCentral/releases/latest) · [Linux](https://github.com/djbatalona06/GameCentral/releases/latest) · [Android](https://github.com/djbatalona06/GameCentral/releases/latest) · [iPhone and iPad](games/meridian/docs/play-on-iphone.md) |
+| **Riftbound** | A pixel-style 3D adventure. Explore a valley with a team of creature friends, wake up new ones at glowing shrines (no luck, nothing to buy), and build a little village that keeps collecting things while you are away. | **[Play in your browser](https://djbatalona06.github.io/GameCentral/riftbound/)** (once this change is published) |
 | **HeartBeat** | A life tracker for two people: look after a shared pet together, finish quests, share moods, workouts and calendars, and send each other nudges. | **[Open HeartBeat](https://heartbeat-eop.pages.dev/)** |
 | **Duck Hunt** | A take on the classic duck-shooting game: three modes, 99 rounds, and it works without internet once it has loaded. | **[Play Duck Hunt](https://og-duxkhunt.vercel.app/)** |
 
-All three run in any modern web browser. On a phone you can also add them to your Home Screen so they open like an app.
+All four run in any modern web browser. On a phone you can also add them to your Home Screen so they open like an app.
 
 ## Installing Meridian
 
@@ -51,4 +52,4 @@ You can change every button in **Settings → Controls**.
 
 ---
 
-<sub>Making changes to a game? The developer notes are in [`games/meridian/README.md`](games/meridian/README.md).</sub>
+<sub>Making changes to a game? The developer notes are in [`games/meridian/README.md`](games/meridian/README.md) and [`games/riftbound/README.md`](games/riftbound/README.md).</sub>

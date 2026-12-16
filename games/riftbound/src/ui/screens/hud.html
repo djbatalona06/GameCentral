@@ -1,0 +1,35 @@
+<div class="hud" id="hud">
+  <div class="hud-party" id="hud-party" aria-label="Party"></div>
+
+  <div class="hud-top">
+    <div class="hud-biome" id="hud-biome"></div>
+    <div class="hud-prompt" id="hud-prompt" hidden></div>
+  </div>
+
+  <div class="hud-right">
+    <canvas class="hud-map" id="hud-map" width="120" height="120" aria-label="Map"></canvas>
+    <div class="hud-meter" aria-label="Tactical Pulse">
+      <span class="hud-meter-label">Pulse</span>
+      <span class="hud-meter-track"><span class="hud-meter-fill" id="hud-pulse"></span></span>
+    </div>
+    <div class="hud-small-buttons">
+      <button class="btn-icon" type="button" data-act="cam" id="btn-cam" aria-label="Switch camera">3rd</button>
+      <button class="btn-icon" type="button" data-act="menu" aria-label="Open menu">Menu</button>
+    </div>
+  </div>
+
+  <div class="hud-toasts" id="hud-toasts" aria-live="polite"></div>
+  <div class="hud-numbers" id="hud-numbers"></div>
+
+  <div class="stick" id="stick"><span class="stick-knob" id="stick-knob"></span></div>
+
+  <div class="hud-actions" id="hud-actions">
+    <button class="act act-pulse" type="button" data-act="pulse" id="btn-pulse" hidden>Pulse</button>
+    <button class="act act-use" type="button" data-act="use" id="btn-use" hidden>Use</button>
+    <button class="act act-skill" type="button" data-act="skill" id="btn-skill"><span class="act-cd" id="skill-cd"></span><span id="skill-name">Skill</span></button>
+    <button class="act act-jump" type="button" data-act="jump">Jump</button>
+    <button class="act act-dodge" type="button" data-act="dodge">Roll</button>
+    <button class="act act-attack" type="button" data-act="attack">Attack</button>
+  </div>
+  <div class="gather-bar" id="gather-bar" hidden><span id="gather-fill"></span></div>
+</div>

@@ -1,5 +1,6 @@
-# Publishes Meridian as a free website on GitHub Pages:
+# Publishes Meridian (and Riftbound in a sub-folder) as a free website on GitHub Pages:
 #   https://djbatalona06.github.io/GameCentral/
+#   https://djbatalona06.github.io/GameCentral/riftbound/
 # iPhone players open that link in Safari and choose "Add to Home Screen" to install it.
 # One-time setup: repository Settings -> Pages -> Source: "GitHub Actions".
 name: Meridian website
@@ -7,7 +8,7 @@ name: Meridian website
 on:
   push:
     branches: [main]
-    paths: ["games/meridian/**", ".github/workflows/meridian-pages.yml"]
+    paths: ["games/meridian/**", "games/riftbound/**", ".github/workflows/meridian-pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -33,11 +34,22 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: games/meridian/package-lock.json
+          cache-dependency-path: |
+            games/meridian/package-lock.json
+            games/riftbound/package-lock.json
 
       - run: npm ci
       - run: npm test
       - run: npm run build
+
+      # Riftbound is built on its own and copied into the same site under /riftbound/.
+      - name: Build Riftbound
+        working-directory: games/riftbound
+        run: |
+          npm ci
+          npm test
+          npm run build
+          cp -r dist ../meridian/dist/riftbound
 
       - uses: actions/upload-pages-artifact@v3
         with:
