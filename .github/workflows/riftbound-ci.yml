@@ -1,7 +1,6 @@
 # Riftbound checks: run on every pull request (and push to main) that touches the game.
 # Three separate checks show on the pull request:
-#   1. Rules, types and build  - the 24 game-rule tests, TypeScript, a production build,
-#                                and a dry run of the Cloudflare Worker deploy.
+#   1. Rules, types and build  - the 24 game-rule tests, TypeScript, and a production build.
 #   2. Phone play test         - plays the game on a phone-sized screen, including offline.
 #   3. Load test (iPhone 16)   - stress scenes; fails if drawing gets too heavy.
 name: Riftbound checks
@@ -25,9 +24,6 @@ defaults:
   run:
     working-directory: games/riftbound
 
-env:
-  WRANGLER_SEND_METRICS: "false"
-
 jobs:
   rules:
     name: Rules, types and build
@@ -44,8 +40,6 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      - name: Cloudflare Worker config is valid (dry run, uploads nothing)
-        run: npx wrangler deploy --dry-run
 
   play:
     name: Phone play test (incl. offline)

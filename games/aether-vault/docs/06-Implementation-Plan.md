@@ -6,7 +6,7 @@
 3. **Machine:** reels, blur, close calls, sparks, sound, vibration.
 4. **Screens:** title, fight, prize, workshop, odds, menu, ending.
 5. **App:** offline play, install, saving mid-spin.
-6. **Cloudflare:** `wrangler.json`, checks on every pull request, publishing from `main`.
+6. **Hosting:** `vercel.json` for Vercel, checks on every pull request.
 
 ## Next
 1. Play on a real iPhone and an older Android phone. Check speed, sound and battery.

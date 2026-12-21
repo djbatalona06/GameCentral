@@ -1,8 +1,8 @@
 // Offline support: cache the game's files the first time they load, then serve them from cache.
 // Bump the number when this file changes, so phones drop the old cache.
 const CACHE = "aether-vault-v1";
-// "./index.html" is left out on purpose: Cloudflare redirects it to "./", and browsers refuse to
-// open a page from a saved redirect.
+// "./index.html" is left out on purpose: some hosts redirect it to "./", and browsers refuse
+// to open a page from a saved redirect.
 const CORE = ["./", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png"];
 
 // On a first visit the page loads its scripts before this worker exists, so they would never be

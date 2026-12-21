@@ -1,4 +1,4 @@
-// Plays Aether Vault on a phone-sized touch screen, served by Cloudflare's own local server.
+// Plays Aether Vault on a phone-sized touch screen, with the live site's security rules.
 // Usage: npm run build && npm run preview (in another terminal), then npm run e2e.
 // Screenshots go to tests/e2e/screenshots/ so a person can look them over.
 import { createRequire } from "node:module";

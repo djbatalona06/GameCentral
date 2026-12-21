@@ -65,6 +65,6 @@ Colour lightness changes go through `shiftHSL` in `src/render/geo.ts`, which wor
 - All three run on every pull request through `.github/workflows/riftbound-ci.yml`.
 
 ## Hosting
-- **Cloudflare Workers** (static assets, no server code): `wrangler.jsonc`. `public/_headers` makes `sw.js` always re-checked and fingerprinted `assets/*` cached forever.
+- **Vercel** (static files, no server code): `vercel.json` makes `sw.js` always re-checked and fingerprinted `assets/*` cached forever.
 - **GitHub Pages**: a copy under `/GameCentral/riftbound/`.
 - Both serve the same `dist/`; the game uses relative paths (`base: "./"`), so it works at any address.

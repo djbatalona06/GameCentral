@@ -3,5 +3,4 @@ dist/
 tests/e2e/screenshots/
 *.log
 desktop-release/
-.wrangler/
 tests/perf/results/
