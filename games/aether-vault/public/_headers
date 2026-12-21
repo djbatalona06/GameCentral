@@ -1,0 +1,11 @@
+# Rules Cloudflare adds to every file it sends.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'
+# The offline helper must always be re-checked so updates arrive.
+/sw.js
+  Cache-Control: no-cache
+# Built files have a fingerprint in their name, so they never change and can be kept forever.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

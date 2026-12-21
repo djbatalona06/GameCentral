@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Aether Vault: a one-handed dungeon battler where your weapon is a slot machine you rig yourself. Free, offline, nothing to buy." />
+    <meta name="theme-color" content="#0a2529" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Aether Vault" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <link rel="stylesheet" href="./src/style.css" />
+    <title>Aether Vault</title>
+  </head>
+  <body>
+    <main id="app">
+      <!-- Title: plain HTML so it appears before any script has loaded -->
+      <section id="title" class="screen">
+        <svg id="door" viewBox="0 0 200 200" aria-hidden="true">
+          <circle class="rim" cx="100" cy="100" r="96" />
+          <circle class="plate" cx="100" cy="100" r="80" />
+          <g class="bolts">
+            <path d="M100 6v16M100 178v16M6 100h16M178 100h16M34 34l11 11M155 155l11 11M34 166l11-11M155 45l11-11" />
+          </g>
+          <g class="wheel">
+            <path d="M100 44v112M51 72l98 56M51 128l98-56" />
+            <circle cx="100" cy="100" r="42" />
+          </g>
+          <path class="star" d="M100 70l8 20 22 2-17 14 6 21-19-12-19 12 6-21-17-14 22-2z" />
+        </svg>
+        <h1>Aether Vault</h1>
+        <p class="lead">Your weapon is a slot machine. Rig it, then fight with it.</p>
+        <div class="stack">
+          <button id="continue" class="primary" hidden>Continue</button>
+          <button id="start" class="primary">Enter the vault</button>
+          <button class="quiet" data-open="help">How to play</button>
+        </div>
+        <p id="best" class="small" hidden></p>
+        <p class="small">Free to play. Gold only works inside the game: it can't be bought or cashed in.</p>
+      </section>
+
+      <!-- The fight -->
+      <section id="game" class="screen" hidden>
+        <header>
+          <p id="where"></p>
+          <p class="gold" aria-label="Banked gold"><img data-sym="coin" alt="" /><b id="gold">0</b></p>
+          <button class="icon" data-open="odds">Odds</button>
+          <button class="icon" data-open="settings">Menu</button>
+        </header>
+
+        <div id="foe">
+          <p id="intent"></p>
+          <img id="foe-art" alt="" />
+          <div class="meter foe"><i id="foe-bar"></i><span id="foe-hp"></span></div>
+          <p id="foe-name"></p>
+        </div>
+
+        <div id="outcome" aria-live="polite"></div>
+
+        <div id="cabinet">
+          <div class="row" id="up">
+            <button data-nudge="0,-1" aria-label="Nudge reel 1 down">▼</button>
+            <button data-nudge="1,-1" aria-label="Nudge reel 2 down">▼</button>
+            <button data-nudge="2,-1" aria-label="Nudge reel 3 down">▼</button>
+          </div>
+          <div id="window">
+            <canvas id="reels" aria-hidden="true"></canvas>
+            <div class="row" id="holds">
+              <button data-hold="0" aria-pressed="false"></button>
+              <button data-hold="1" aria-pressed="false"></button>
+              <button data-hold="2" aria-pressed="false"></button>
+            </div>
+          </div>
+          <div class="row" id="down">
+            <button data-nudge="0,1" aria-label="Nudge reel 1 up">▲</button>
+            <button data-nudge="1,1" aria-label="Nudge reel 2 up">▲</button>
+            <button data-nudge="2,1" aria-label="Nudge reel 3 up">▲</button>
+          </div>
+        </div>
+
+        <div id="me">
+          <div class="meter hp"><i id="hp-bar"></i><span id="hp"></span></div>
+          <button id="bolt" class="meter mana"><i id="mana-bar"></i><span id="mana"></span></button>
+        </div>
+
+        <footer>
+          <button id="respin"></button>
+          <button id="lever" class="primary"></button>
+        </footer>
+      </section>
+
+      <!-- After a win -->
+      <section id="reward" class="sheet" hidden>
+        <h2 id="reward-title"></h2>
+        <p class="pot"><img data-sym="coin" alt="" /><b id="pot"></b></p>
+        <p id="reward-note"></p>
+        <button id="bank" class="primary"></button>
+        <button id="double" class="danger"></button>
+        <p id="double-odds" class="small"></p>
+      </section>
+
+      <!-- Between floors -->
+      <section id="workshop" class="screen" hidden>
+        <h2>The workshop</h2>
+        <p id="shop-status"></p>
+        <div id="offer"></div>
+        <p id="shop-hint"></p>
+        <div id="shop-reels" class="strips"></div>
+        <div class="stack">
+          <button id="shop-act"></button>
+          <button id="shop-heal"></button>
+          <button id="shop-next" class="primary"></button>
+        </div>
+        <p class="small">Your game is saved, so this is a good place to take a break.</p>
+      </section>
+
+      <!-- Won or lost -->
+      <section id="end" class="screen" hidden>
+        <img id="end-art" alt="" />
+        <h2 id="end-title"></h2>
+        <p id="end-note"></p>
+        <div class="stack">
+          <button id="deeper" class="primary">Go deeper</button>
+          <button id="again" class="primary">Start a new run</button>
+          <button id="home" class="quiet">Back to title</button>
+        </div>
+      </section>
+      <canvas id="fx" aria-hidden="true"></canvas>
+    </main>
+
+    <dialog id="help">
+      <h2>How to play</h2>
+      <ol>
+        <li><b>Spin.</b> Everything you can see on the reels counts, not only the middle row.</li>
+        <li><b>Fix it.</b> You get 2 changes each turn. Tap reels to hold them and respin the rest, or use an arrow to nudge one reel a single step.</li>
+        <li><b>Strike.</b> Swords hurt the enemy, Shields block its next hit, Mana charges your bolt and Skulls hurt you.</li>
+      </ol>
+      <h3>Lines</h3>
+      <p>Three matching symbols across a row or diagonal give a big bonus. Two lines at once double both bonuses, three triple them. An Aether star completes any line except Skulls, and three stars are the jackpot.</p>
+      <h3>After a win</h3>
+      <p>Bank the prize, or risk it on one ambush spin to double it. Beat a boss and you can add new symbols to your reels, or pay to take bad ones off.</p>
+      <form method="dialog"><button class="primary">Close</button></form>
+    </dialog>
+
+    <dialog id="odds">
+      <h2>Your real odds</h2>
+      <p>These are the exact reels in play. Every position on a reel is equally likely to land, and near misses are never staged.</p>
+      <div id="odds-reels" class="strips"></div>
+      <h3>What symbols do</h3>
+      <dl id="odds-list"></dl>
+      <form method="dialog"><button class="primary">Close</button></form>
+    </dialog>
+
+    <dialog id="settings">
+      <h2>Menu</h2>
+      <label><input type="checkbox" id="set-sound" /> Sound</label>
+      <label><input type="checkbox" id="set-buzz" /> Vibration (Android only)</label>
+      <label><input type="checkbox" id="set-calm" /> Calm mode: short spins, no shaking or sparks</label>
+      <button class="quiet" data-open="help">How to play</button>
+      <button id="quit" class="quiet">Save and go to title</button>
+      <form method="dialog"><button class="primary">Close</button></form>
+    </dialog>
+
+    <noscript>Aether Vault needs JavaScript to run.</noscript>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
