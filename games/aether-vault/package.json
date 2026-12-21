@@ -8,19 +8,17 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "wrangler dev --port 4175",
+    "preview": "vite preview --port 4175 --strictPort",
     "test": "vitest run",
     "e2e": "node tests/e2e/smoke.mjs",
     "balance": "BALANCE=1 vitest run tests/unit/balance.test.ts",
-    "icons": "node scripts/make-icons.mjs",
-    "deploy": "npm run build && wrangler deploy"
+    "icons": "node scripts/make-icons.mjs"
   },
   "devDependencies": {
     "playwright": "^1.63.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.5",
-    "vitest": "^5.1.2",
-    "wrangler": "^4.175.0"
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "@fontsource/barlow-semi-condensed": "^5.3.1",

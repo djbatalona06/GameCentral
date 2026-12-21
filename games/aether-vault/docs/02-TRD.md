@@ -8,7 +8,7 @@
 | Vibration | Vibration API | Android only: iPhones do not offer it to web apps |
 | Saves | IndexedDB on the device | Works offline, no server, no player data held |
 | Offline | Service worker saves the whole game on the first visit | |
-| Hosting | Cloudflare Worker, files only (`wrangler.json`) | Separate from the other games, so none can break another |
+| Hosting | Vercel, files only (`vercel.json`), its own project | Separate from the other games, so none can break another |
 | Tests | Vitest for rules, Playwright for the phone play test | |
 
 ## Rules we follow
