@@ -45,13 +45,13 @@ function play(seed: number, skill: number) {
 }
 
 it("careful players usually win, casual ones sometimes do, and nobody gets stuck", () => {
-  const n = process.env.BALANCE ? 120 : 30;
+  const n = import.meta.env.BALANCE ? 120 : 30;
   const win = [2, 1].map((skill) => {
     const runs = Array.from({ length: n }, (_, i) => play(i * 7919 + 1, skill));
     const share = (f: (r: (typeof runs)[0]) => boolean) => +(runs.filter(f).length / n).toFixed(2);
     const avg = (xs: number[]) => +(xs.reduce((a, b) => a + b, 0) / xs.length).toFixed(2);
     const won = share((r) => r.won);
-    if (process.env.BALANCE)
+    if (import.meta.env.BALANCE)
       console.log(JSON.stringify({
         charges: skill, won, lostFirstFight: share((r) => r.floor === 1 && r.fight === 0), pastFloor1: share((r) => r.floor > 1),
         pastFloor2: share((r) => r.floor > 2), turns: avg(runs.map((r) => r.turns)), gold: avg(runs.map((r) => r.gold)), ambushOdds: avg(runs.flatMap((r) => r.odds)),
