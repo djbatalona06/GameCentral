@@ -1,0 +1,66 @@
+# Scrapball: tests every change. Vercel does the publishing (Root Directory: games/scrapball).
+name: Scrapball
+
+on:
+  pull_request:
+    paths: ["games/scrapball/**", ".github/workflows/scrapball.yml"]
+  push:
+    branches: [main]
+    paths: ["games/scrapball/**", ".github/workflows/scrapball.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scrapball-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    working-directory: games/scrapball
+
+jobs:
+  rules:
+    name: Rules and season
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: games/scrapball/package-lock.json
+      - uses: actions/cache@v4
+        with:
+          path: games/scrapball/.godot-tools
+          key: godot-${{ hashFiles('games/scrapball/scripts/godot.mjs') }}
+      - run: npm ci
+      - run: npm test
+
+  play:
+    name: Build and phone play test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: games/scrapball/package-lock.json
+      - uses: actions/cache@v4
+        with:
+          path: games/scrapball/.godot-tools
+          key: godot-${{ hashFiles('games/scrapball/scripts/godot.mjs') }}
+      - run: npm ci
+      - run: npm run build
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scrapball-screenshots
+          path: games/scrapball/tests/e2e/screenshots/
+          if-no-files-found: ignore

@@ -1,0 +1,32 @@
+{
+  "grifters": {
+    "name": "Gravel Pit Grifters", "short": "GRIFTERS", "abbr": "GRV", "color": "#7a3550",
+    "pitcher": { "name": "JUNK", "control": 0.6, "stuff": 0.55 },
+    "lineup": [
+      { "name": "ROOK",     "pos": "SS", "bats": "R", "power": 0.4,  "contact": 0.7,  "speed": 0.85, "glove": 0.75, "arm": 0.7 },
+      { "name": "MOSS",     "pos": "1B", "bats": "L", "power": 0.6,  "contact": 0.65, "speed": 0.4,  "glove": 0.6,  "arm": 0.45 },
+      { "name": "BULL",     "pos": "LF", "bats": "R", "power": 0.85, "contact": 0.55, "speed": 0.45, "glove": 0.45, "arm": 0.6 },
+      { "name": "HOSS",     "pos": "DH", "bats": "R", "power": 0.95, "contact": 0.45, "speed": 0.2,  "glove": 0.3,  "arm": 0.5 },
+      { "name": "PEAK",     "pos": "CF", "bats": "L", "power": 0.5,  "contact": 0.6,  "speed": 0.9,  "glove": 0.8,  "arm": 0.65 },
+      { "name": "TANK",     "pos": "2B", "bats": "R", "power": 0.65, "contact": 0.5,  "speed": 0.4,  "glove": 0.6,  "arm": 0.55 },
+      { "name": "DOC",      "pos": "RF", "bats": "R", "power": 0.55, "contact": 0.55, "speed": 0.55, "glove": 0.6,  "arm": 0.85 },
+      { "name": "CHIP",     "pos": "3B", "bats": "R", "power": 0.5,  "contact": 0.5,  "speed": 0.5,  "glove": 0.65, "arm": 0.75 },
+      { "name": "SPLINTER", "pos": "C",  "bats": "R", "power": 0.45, "contact": 0.45, "speed": 0.3,  "glove": 0.7,  "arm": 0.8 }
+    ]
+  },
+  "haymakers": {
+    "name": "Boiler Bay Haymakers", "short": "HAYMAKERS", "abbr": "BOI", "color": "#28586a",
+    "pitcher": { "name": "RIVET", "control": 0.5, "stuff": 0.65 },
+    "lineup": [
+      { "name": "WICK",  "pos": "CF", "bats": "L", "power": 0.35, "contact": 0.7,  "speed": 0.95, "glove": 0.75, "arm": 0.55 },
+      { "name": "COG",   "pos": "2B", "bats": "R", "power": 0.45, "contact": 0.7,  "speed": 0.6,  "glove": 0.75, "arm": 0.55 },
+      { "name": "ANVIL", "pos": "1B", "bats": "R", "power": 0.9,  "contact": 0.5,  "speed": 0.25, "glove": 0.5,  "arm": 0.5 },
+      { "name": "LOCO",  "pos": "DH", "bats": "L", "power": 0.9,  "contact": 0.45, "speed": 0.35, "glove": 0.3,  "arm": 0.5 },
+      { "name": "FLINT", "pos": "3B", "bats": "R", "power": 0.65, "contact": 0.55, "speed": 0.5,  "glove": 0.6,  "arm": 0.8 },
+      { "name": "GUS",   "pos": "RF", "bats": "R", "power": 0.6,  "contact": 0.55, "speed": 0.5,  "glove": 0.5,  "arm": 0.75 },
+      { "name": "BARGE", "pos": "LF", "bats": "R", "power": 0.75, "contact": 0.45, "speed": 0.3,  "glove": 0.4,  "arm": 0.6 },
+      { "name": "PIKE",  "pos": "SS", "bats": "R", "power": 0.4,  "contact": 0.55, "speed": 0.75, "glove": 0.8,  "arm": 0.75 },
+      { "name": "SOOT",  "pos": "C",  "bats": "R", "power": 0.5,  "contact": 0.4,  "speed": 0.3,  "glove": 0.65, "arm": 0.75 }
+    ]
+  }
+}

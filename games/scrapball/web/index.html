@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>$GODOT_PROJECT_NAME</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="description" content="Bush-league baseball. Major-league grudges. Play solo offline or link two phones." />
+    <meta name="theme-color" content="#1B211C" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Scrapball" />
+    <meta property="og:title" content="Scrapball" />
+    <meta property="og:description" content="Bush-league baseball. Major-league grudges." />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="icons/icon-180.png" />
+    <link rel="stylesheet" href="shell.css" />
+  </head>
+  <body>
+    <canvas id="canvas" tabindex="0" aria-label="Scrapball game">This game needs a newer browser.</canvas>
+
+    <section id="loading" aria-live="polite">
+      <h1>Scrapball</h1>
+      <p id="loading-text">Chalking the lines…</p>
+      <progress id="loading-bar" max="1" value="0"></progress>
+      <button id="loading-retry" class="paper" hidden>Try again</button>
+      <noscript><p>Scrapball needs JavaScript turned on.</p></noscript>
+    </section>
+
+    <section id="turn" aria-label="Turn your phone">
+      <div class="phone"></div>
+      <p>Turn the phone sideways.<br />The game waits.</p>
+    </section>
+
+    <dialog id="bush" aria-labelledby="bush-title">
+      <header>
+        <h2 id="bush-title">Bush Connect</h2>
+        <button id="bush-close" class="paper" type="button">Close</button>
+      </header>
+
+      <div class="view" data-view="menu">
+        <p>Two phones, side by side, one ball game. Both need the same Wi-Fi or hotspot.</p>
+        <div class="row">
+          <button id="do-host" class="mustard" type="button">Host a game<small>You pitch first</small></button>
+          <button id="do-join" class="paper" type="button">Join a game<small>You bat first</small></button>
+        </div>
+        <button id="do-offline" class="paper small" type="button">No internet? Link by camera</button>
+      </div>
+
+      <div class="view" data-view="host">
+        <div class="split">
+          <canvas id="host-square" class="square" role="img" aria-label="Square code to join this game"></canvas>
+          <div>
+            <p>Tell your friend this code, or let their camera see the square.</p>
+            <output id="host-code"></output>
+            <p class="status" data-status></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="view" data-view="join">
+        <p id="near-title">Looking for games near you…</p>
+        <div id="near" class="row"></div>
+        <form id="join-form" class="row">
+          <label for="join-code">Code</label>
+          <input id="join-code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="4" pattern="[A-Za-z]{4}" required />
+          <button class="mustard" type="submit">Join</button>
+          <button id="do-scan" class="paper" type="button">Scan</button>
+        </form>
+        <p class="status" data-status></p>
+      </div>
+
+      <div class="view" data-view="offline">
+        <p>Same Wi-Fi, or one phone sharing its hotspot. Each phone reads one square. Allow the camera when asked.</p>
+        <div class="row">
+          <button id="off-host" class="mustard" type="button">Show the first square<small>You pitch first</small></button>
+          <button id="off-join" class="paper" type="button">Read the first square<small>You bat first</small></button>
+        </div>
+        <p class="status" data-status></p>
+      </div>
+
+      <div class="view" data-view="show">
+        <div class="split">
+          <canvas id="show-square" class="square" role="img" aria-label="Square code for the other phone"></canvas>
+          <div>
+            <p id="show-text"></p>
+            <button id="show-next" class="mustard" type="button">Now read theirs</button>
+            <p class="status" data-status></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="view" data-view="scan">
+        <div class="split">
+          <video id="camera" playsinline muted></video>
+          <div>
+            <p id="scan-text">Point the camera at the square on the other phone.</p>
+            <p class="status" data-status></p>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <script type="application/json" id="game-config">$GODOT_CONFIG</script>
+    <script src="$GODOT_URL"></script>
+    <script type="module" src="shell.js"></script>
+  </body>
+</html>
