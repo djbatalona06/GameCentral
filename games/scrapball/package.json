@@ -1,0 +1,26 @@
+{
+  "name": "scrapball",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Bush-league baseball for one phone, or two phones side by side.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/serve.mjs",
+    "test": "node scripts/test.mjs",
+    "test:e2e": "node tests/e2e/run.mjs",
+    "art": "node tools/art.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@vercel/functions": "^4.0.8",
+    "jsqr": "^1.4.0",
+    "qrcode-generator": "^2.0.4"
+  },
+  "devDependencies": {
+    "@fontsource/alfa-slab-one": "^6.0.0",
+    "@fontsource/barlow-condensed": "^6.0.0"
+  }
+}

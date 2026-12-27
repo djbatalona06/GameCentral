@@ -1,0 +1,40 @@
+{
+  "innings": 3,
+  "pitches": {
+    "heat":   { "label": "HEAT",   "time": 0.78, "break_x": 0.0, "break_y": 0.15 },
+    "hook":   { "label": "HOOK",   "time": 1.0,  "break_x": 0.75, "break_y": 0.65 },
+    "change": { "label": "CHANGE", "time": 1.2,  "break_x": 0.15, "break_y": 0.45 }
+  },
+  "pitching": {
+    "ring_time": 1.25, "sweet_band": 0.16, "sweet_scatter": 0.06, "miss_scatter": 0.95,
+    "loaded_pitches": 3, "loaded_band": 0.6, "loaded_scatter": 1.35, "loaded_break": 1.8,
+    "wild_error": 0.7, "wild_chance": 0.6, "zone": 1.08, "hit_batter": 1.5
+  },
+  "batting": {
+    "swing_window": 0.17, "reach": 0.8, "foul_quality": 0.2, "foul_timing": 0.8, "foul_chance": 0.12,
+    "exit_base": 68, "exit_quality": 40, "exit_power": 13, "exit_noise": 6,
+    "launch_base": 11, "launch_aim": 34, "launch_noise": 11, "spray_timing": 40, "spray_noise": 9,
+    "hard_hit": 94, "lean_window": 0.11, "lean_inside": 0.55, "fired_up": 1.35
+  },
+  "cpu": {
+    "timing_sd": 0.44, "aim_sd": 0.4, "corner_penalty": 0.14, "break_penalty": 0.16,
+    "swing_zone": 0.64, "swing_edge": 0.3, "swing_far": 0.04,
+    "release_sd": 0.3, "load_chance": 0.07, "lean_chance": 0.2, "lean_success": 0.45,
+    "slide_chance": 0.6, "slide_success": 0.45, "steal_chance": 0.14, "scrap_success": 0.55
+  },
+  "steal": { "base": 0.52, "speed": 0.5, "arm": 0.3, "heat": -0.08, "slow": 0.08, "third": -0.12 },
+  "field": {
+    "speed": 14.5, "speed_rating": 6, "manual_bonus": 1.12, "reach": 4.5, "liner_reach": 2.5,
+    "throw_speed": 84, "throw_rating": 30, "release": 0.38, "pivot": 0.45,
+    "error_base": 0.015, "error_hard": 0.11, "wild_throw": 0.02,
+    "runner_speed": 23.5, "runner_rating": 6, "batter_start": 0.25, "steal_lead": 0.35, "go_margin": 0.1,
+    "slide_warning": 0.65, "slide_window": 0.34, "slide_good": 0.45, "max_seconds": 20
+  },
+  "grudge": { "max": 100, "hard_hit": 7, "attempt": 8, "success": 9, "hit_batter": 12 },
+  "scrap": { "wins": 3, "exchanges": 5, "ring_time": 1.15, "ring_faster": 0.09, "good": 0.12 },
+  "sign_lift": { "length_min": 3, "length_max": 5, "show": 0.55, "answer_seconds": 6 },
+  "pace": {
+    "cpu_ready": 1.3, "cpu_windup": 0.7, "hit_stop": 0.09, "hold_pitch": 0.85, "hold_play": 1.7, "hold_scrap": 2.0,
+    "wait_for_phone": 2.5
+  }
+}

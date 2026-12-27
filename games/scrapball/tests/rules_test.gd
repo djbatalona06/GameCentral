@@ -1,0 +1,205 @@
+## The rulebook: counts, walks, outs, extra innings, dirty play, the scrap. PRD ids are in the names.
+extends RefCounted
+
+var t: Object
+const BALL := {"x": 0.0, "y": 1.7}
+const STRIKE := {"x": 0.0, "y": 0.0}
+
+
+func game(full := true) -> MatchState:
+	return Rules.new_match(42, full, "grifters", "haymakers", [false, true])
+
+
+func flight(at: Dictionary, more := {}) -> Dictionary:
+	return {"type": "heat", "x": at.x, "y": at.y, "time": 0.8, "loaded": false, "wild": false, "break_x": 0.0, "break_y": 0.0}.merged(more, true)
+
+
+func take(s: MatchState, at: Dictionary, more := {}, steal := 0) -> Dictionary:
+	var r := Rules.plate(s, flight(at, more), {"do": "take"}, steal)
+	Rules.after_play(s, r.events)
+	return r
+
+
+func has(events: Array, kind: String) -> bool:
+	return events.any(func(e: Dictionary) -> bool: return e.e == kind)
+
+
+func test_match02_walk_forces_only_who_it_must() -> void:
+	var s := game()
+	s.bases = [-1, 4, -1]
+	for i in 4:
+		take(s, BALL)
+	t.eq(s.bases, [0, 4, -1], "walk with a runner on second leaves them there")
+	for i in 4:
+		take(s, BALL)
+	t.eq(s.bases, [1, 0, 4], "walk with first and second fills the bases")
+	for i in 4:
+		take(s, BALL)
+	t.eq([s.bases, s.score], [[2, 1, 0], [1, 0]], "bases-loaded walk scores one")
+	t.eq(s.bat_index[0], 3, "each walk brings up the next batter")
+
+
+func test_match02_strikeouts_and_fouls() -> void:
+	var s := game()
+	s.strikes = 2
+	var r := Rules.plate(s, flight(STRIKE), {"do": "swing", "t": 0.95, "x": 0.0, "y": 0.0})
+	t.eq([r.call, s.strikes, s.outs], ["foul", 2, 0], "a foul with two strikes stays alive")
+	take(s, STRIKE)
+	t.eq([s.outs, s.strikes, s.balls], [1, 0, 0], "strike three is an out and clears the count")
+	r = Rules.plate(s, flight(BALL), {"do": "swing", "t": 1.4, "x": 0.0, "y": 0.0})
+	t.eq([r.call, s.strikes], ["whiff", 1], "a missed swing at a ball is a strike")
+
+
+func test_match01_halves_innings_and_line_score() -> void:
+	var s := game()
+	for i in 9:
+		take(s, STRIKE)
+	t.eq([s.phase, s.half, s.inning, s.outs], [MatchState.BREAK, 1, 1, 0], "three outs end the half")
+	t.eq(s.line, [[0], [0]], "line score opens the next box")
+	Rules.leave_break(s)
+	t.eq(s.phase, MatchState.SIGN_LIFT, "DUGOUT-01 player due to bat gets Sign Lift")
+	Rules.leave_sign_lift(s, true)
+	t.eq([s.phase, s.sign_reward], [MatchState.BATTING, true], "success is remembered")
+	take(s, STRIKE)
+	t.eq(s.sign_reward, false, "the reveal is spent by the first pitch")
+	for i in 8:
+		take(s, STRIKE)
+	Rules.leave_break(s)
+	t.eq([s.phase, s.inning, s.half], [MatchState.PITCHING, 2, 0], "no Sign Lift when the player is about to pitch")
+
+
+func test_match01_endings() -> void:
+	var s := game()
+	s.inning = 3
+	s.line = [[0, 0, 0], [1, 0]]
+	s.score = [0, 1]
+	s.outs = 2
+	s.strikes = 2
+	take(s, STRIKE)
+	t.eq(s.phase, MatchState.OVER, "home leads after the top of the last: no bottom half")
+	s = game()
+	s.inning = 3
+	s.half = 1
+	s.line = [[1, 0, 0], [1, 0, 0]]
+	s.score = [1, 1]
+	s.outs = 2
+	s.strikes = 2
+	take(s, STRIKE)
+	t.eq([s.phase, s.inning, s.half], [MatchState.BREAK, 4, 0], "a tie goes to extra innings")
+	s.half = 1
+	s.line = [[1, 0, 0, 0], [1, 0, 0, 0]]
+	s.bases = [1, 2, 3]
+	s.balls = 3
+	s.grudge = 100
+	take(s, BALL)
+	t.eq([s.phase, s.score], [MatchState.OVER, [1, 2]], "GRUDGE-01 a walk-off ends it at once and beats a full Grudge")
+
+
+func test_dirty02_load_it_up() -> void:
+	var s := game()
+	var clean := Rules.sweet_band(s)
+	Rules.load_up(s)
+	t.ok(Rules.sweet_band(s) < clean, "loaded balls are harder to release well")
+	t.ok(not Rules.can_load(s), "it cannot be stacked")
+	var g := s.grudge
+	Rules.load_up(s)
+	t.eq([s.loaded, s.grudge], [3, g], "a second press does nothing")
+	for i in 3:
+		take(s, BALL)
+	t.eq([s.loaded, Rules.sweet_band(s)], [0, clean], "it lasts exactly three pitches")
+	Rules.load_up(s)
+	s.outs = 2
+	s.strikes = 2
+	take(s, STRIKE)
+	t.eq(s.loaded, 0, "it clears when the half ends")
+	s = game()
+	s.bases = [5, -1, 6]
+	take(s, {"x": 1.7, "y": -1.7}, {"wild": true})
+	t.eq([s.bases, s.score[0]], [[-1, 5, -1], 1], "a wild pitch moves everyone up")
+	var wild := 0
+	for i in 200:
+		s = game()
+		s.rng = i * 31
+		s.loaded = 3
+		wild += int(Rules.deliver(s, "hook", Vector2.ZERO, 0.95).wild)
+	t.ok(wild > 60 and wild < 180, "badly missed loaded pitches are often wild (%d of 200)" % wild)
+
+
+func test_dirty03_lean_in() -> void:
+	var s := game()
+	var side := s.side_sign()
+	var tight := {"x": -0.9 * side, "y": 0.2}
+	t.ok(Rules.can_lean(s, flight(tight)) and not Rules.can_lean(s, flight({"x": 0.9 * side, "y": 0.0})), "only inside pitches can be leaned into")
+	var r := Rules.plate(s, flight(tight), {"do": "lean", "t": 0.3})
+	t.eq([r.call, s.bases[0]], ["hit_by_pitch", 0], "good timing takes first")
+	r = Rules.plate(s, flight(tight), {"do": "lean", "t": 1.2})
+	t.eq([r.call, s.strikes], ["strike", 1], "bad timing is a strike")
+	s = game(false)
+	r = Rules.plate(s, flight(tight), {"do": "lean", "t": 0.0})
+	t.eq([r.call, s.grudge], ["strike", 0], "DIRTY-01 Clean ignores leaning")
+	Rules.load_up(s)
+	t.eq([s.loaded, s.grudge], [0, 0], "DIRTY-01 Clean ignores loading")
+
+
+func test_match04_steals() -> void:
+	var results := {}
+	for i in 60:
+		var s := game()
+		s.rng = i * 101
+		s.bases = [4, -1, -1]
+		take(s, BALL, {}, 1)
+		var key := "safe" if s.bases == [-1, 4, -1] else ("out" if s.outs == 1 and s.bases == [-1, -1, -1] else "broken")
+		results[key] = results.get(key, 0) + 1
+	t.ok(results.get("safe", 0) > 15 and results.get("out", 0) > 5 and not results.has("broken"), "steals are safe or out, nothing else: %s" % results)
+	var s := game()
+	s.bases = [4, 5, -1]
+	t.ok(not Rules.can_steal(s, 1) and Rules.can_steal(s, 2), "nobody steals an occupied base")
+
+
+func test_grudge_scrap_and_fired_up() -> void:
+	var s := game()
+	s.grudge = 100
+	take(s, BALL)
+	t.eq([s.phase, s.after_scrap], [MatchState.SCRAP, false], "GRUDGE-01 a full meter starts a scrap after the play")
+	t.eq(Rules.scrap_cpu(s), Rules.scrap_cpu(s), "a restarted scrap meets the same CPU")
+	Rules.finish_scrap(s, 1)
+	t.eq([s.phase, s.grudge, s.fired_up()], [MatchState.PITCHING, 0, false], "GRUDGE-03 home is fired up, but is not batting yet")
+	for i in 9:
+		take(s, STRIKE)
+	t.ok(s.fired_up() and Rules.swing_window(s) > Data.tuning.batting.swing_window, "the boost arrives in their next batting half")
+	Rules.leave_break(s)
+	Rules.leave_sign_lift(s, false)
+	for i in 9:
+		take(s, STRIKE)
+	t.eq([s.fired_side, s.fired_up()], [-1, false], "and is gone when it ends")
+	s.grudge = 100
+	s.phase = MatchState.PITCHING
+	s.outs = 2
+	s.strikes = 2
+	take(s, STRIKE)
+	t.eq([s.phase, s.after_scrap, s.half], [MatchState.SCRAP, true, 1], "on the third out the scrap comes first")
+	Rules.finish_scrap(s, 1)
+	t.eq([s.phase, s.fired_up()], [MatchState.BREAK, true], "then the break")
+
+
+func test_grudge02_scrap_scoring() -> void:
+	t.eq(Rules.scrap_score([0, 0, 0], [0, 2, 2]).winner, 0, "first to three wins")
+	t.eq(Rules.scrap_score([0, 0], [0, 2]).winner, -1, "not over early")
+	t.eq(Rules.scrap_score([2, 2, 2, 2, 0], [2, 2, 2, 2, 2]).winner, 0, "after five, most pips wins")
+	t.eq(Rules.scrap_score([0.5, 0.5, 0.5], [0.1, 0.1, 0.1]).winner, 1, "level pips go to the steadier hand")
+
+
+func test_save01_state_survives_json() -> void:
+	var s := game()
+	for phase in MatchState.PHASES:
+		s.phase = phase
+		s.rng = 4294967295
+		s.bases = [1, -1, 3]
+		var back := MatchState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
+		t.ok(back != null and back.to_dict() == s.to_dict(), "round trip in %s" % phase)
+	var bad := s.to_dict()
+	bad.phase = MatchState.PITCHING
+	bad.outs = 7
+	t.ok(MatchState.from_dict(bad) == null, "an impossible state is refused")
+	bad.erase("outs")
+	t.ok(MatchState.from_dict(bad) == null, "a missing field is refused")
