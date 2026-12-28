@@ -96,9 +96,10 @@ async function start() {
   if (missing.length) return fail('This browser is too old for Scrapball. Try a newer one.');
   const config = JSON.parse($('game-config').textContent);
   config.canvas = $('canvas');
+  const bar = $('loading-bar'); // kept, because news about the download can still arrive after ready() takes the bar away
   try {
     await new Engine(config).startGame({
-      onProgress: (now, all) => { if (all) $('loading-bar').value = now / all; },
+      onProgress: (now, all) => { if (all) bar.value = now / all; },
     });
   } catch (error) {
     console.error(error);

@@ -11,7 +11,7 @@ export class Player {
     this.page = page;
     this.shots = shots;
     this.errors = [];
-    page.on('pageerror', (e) => this.errors.push(e.message));
+    page.on('pageerror', (e) => this.errors.push(e.stack));
     page.on('console', (m) => {
       if (m.type() === 'error' || /SCRIPT ERROR|USER ERROR|Refused to|violates/.test(m.text())) this.errors.push(m.text());
     });
