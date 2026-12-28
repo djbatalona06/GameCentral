@@ -1,17 +1,16 @@
-// People are printed with pure magenta shirts and caps. This finds how much magenta is in each
-// pixel and swaps exactly that much for the club's colour, which arrives as the sprite's self_modulate.
 shader_type canvas_item;
+// Players are drawn once, in a pink that nothing else uses. This swaps the pink for the club colour,
+// which arrives as the sprite's own modulate, so every club shares one set of pictures and one material.
 
-varying vec4 shirt;
+varying vec4 club;
 
 void vertex() {
-	shirt = COLOR;
+	club = COLOR;
 	COLOR = vec4(1.0);
 }
 
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
-	float amount = max(0.0, min(c.r, c.b) - c.g);
-	c.rgb += amount * (shirt.rgb - vec3(1.0, 0.0, 1.0));
-	COLOR = c;
+	float pink = max(0.0, min(c.r, c.b) - c.g);
+	COLOR = vec4(c.rgb - vec3(pink, 0.0, pink) + club.rgb * pink, c.a * club.a);
 }

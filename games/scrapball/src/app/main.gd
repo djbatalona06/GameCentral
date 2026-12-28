@@ -74,8 +74,8 @@ func _ready() -> void:
 
 func _fit() -> void:
 	var size := get_viewport().get_visible_rect().size
-	stage.position = ((size - Vector2(1280, 720)) / 2).round() if _dugout == null else _dugout.window().position
-	stage.scale = Vector2.ONE * (1.0 if _dugout == null else Dugout.SCALE)
+	stage.screen = size
+	stage.window = Rect2() if _dugout == null else _dugout.window()
 	var scale_down := 1280.0 / maxf(1.0, DisplayServer.window_get_size().x) if size.x <= 1280 else 720.0 / maxf(1.0, DisplayServer.window_get_size().y)
 	for frame: MarginContainer in [view.frame, cards.frame, career.frame, menus.frame]:
 		for i in 4:
@@ -106,6 +106,7 @@ func _title(note := "") -> void:
 	stage.loiter()
 	stage.hide_ring()
 	stage.target.visible = false
+	stage.close_up = false
 	_saved = SaveStore.load_game()
 	if not note and SaveStore.status == SaveStore.DAMAGED and _saved == null:
 		note = "Saved game couldn't be loaded"
@@ -345,7 +346,7 @@ func _open_phase(s: Dictionary) -> void:
 			lift.done.connect(func(ok: bool) -> void: _ask({"m": "sign", "ok": ok}))
 			_open_special(lift)
 		MatchState.SCRAP:
-			var scrap := Scrap.new(s.clubs, _my_side(), view.rival)
+			var scrap := Scrap.new(s.clubs, _my_side(), view.rival, not s.humans[1 - _my_side()])
 			scrap.tapped.connect(func(n: int, error: float) -> void: _ask({"m": "tap", "n": n, "e": error}))
 			_open_special(scrap)
 
@@ -430,6 +431,7 @@ func _peek() -> String:
 		"paused": get_tree().paused, "mode": view.mode, "s": view.s, "flight": stage.flight, "t": stage.flight_time, "live": stage.snapshot,
 		"draws": Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), "fps": Performance.get_monitor(Performance.TIME_FPS),
 		"cpu": Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, "size": [get_viewport().get_visible_rect().size.x, get_viewport().get_visible_rect().size.y],
+		"swung": view._acted and absf(view._swing_off) < 9.0, "aim": [view._aim.x, view._aim.y], "screen": [(stage.transform * stage._ball.position).x, (stage.transform * stage._ball.position).y],
 		"meter": [view._meter.step, view._meter.level(), view._meter.error()], "cam": Cam.now, "replay": view._replaying, "drill": _peek_drill(), "stage": [stage.position.x, stage.position.y]})
 
 
@@ -451,6 +453,8 @@ func _jump(text: String) -> String:
 
 ## Where a button with this text is, in page fractions, or "" when it is not on show.
 func _point(text: String) -> String:
+	if Engine.get_process_frames() <= maxi(menus.opened, cards.opened) + 1:
+		return ""
 	var size := get_viewport().get_visible_rect().size
 	for b: Node in find_children("*", "Button", true, false):
 		if (b as Button).is_visible_in_tree() and not (b as Button).disabled and (b.text.begins_with(text) or b.tooltip_text == text):

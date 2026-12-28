@@ -10,10 +10,11 @@ func test_season() -> void:
 	var games := 40
 	var n := {"runs": 0, "hits": 0, "errors": 0, "scraps": 0, "innings": 0, "pitches": 0, "dirty": 0, "homers": 0,
 		"home_wins": 0, "k": 0, "bb": 0, "dp": 0, "takeouts": 0, "steals": 0, "lost": 0, "ab": 0, "longest": 0.0}
+	var ids := Data.clubs.keys()
 	for i in games:
 		var g := shard * games + i
 		var full := g % 3 != 0
-		var s := Rules.new_match(g * 7919 + 13, full, "grifters", "haymakers", [false, false])
+		var s := Rules.new_match(g * 7919 + 13, full, ids[g % 8], ids[(g + 1 + g / 8 % 7) % 8], [false, false])
 		var guard := 0
 		while s.phase != MatchState.OVER and guard < 3000:
 			guard += 1

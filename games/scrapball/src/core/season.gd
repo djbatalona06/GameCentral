@@ -111,7 +111,7 @@ func next_match(dice: int) -> MatchState:
 	var rise := mini(year - 1 + int(played >= Data.career.games), Data.career.upgrade_max) # the league gets better too
 	s.mods[0] = [rise, rise, rise, rise, rise]
 	if full_scrap and is_rival(foe):
-		s.grudge = Data.career.rival_grudge
+		s.grudge = maxi(s.grudge, Data.career.rival_grudge)
 	return s
 
 

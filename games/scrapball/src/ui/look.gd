@@ -3,6 +3,7 @@ class_name Look
 
 const INK := Color("1B211C")
 const PAPER := Color("F5E6C4")
+const MUSTARD := Color("F2B632")
 const STAMP := Color("B43C22")
 const BLUE := Color("2C7E8F")
 

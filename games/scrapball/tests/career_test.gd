@@ -30,7 +30,7 @@ func test_calendar() -> void:
 		var games := s.schedule()
 		t.eq(games.size(), 14, "%s has 14 games" % id)
 		t.ok(Data.clubs.keys().all(func(foe: String) -> bool: return games.count(foe) == (0 if foe == id else 2)), "%s meets every rival twice" % id)
-	var s := Season.start(1, "moles", true, 1)
+	var s := Season.start(1, "strays", true, 1)
 	for r: Array in s.rounds():
 		var seen: Array = []
 		for g: Array in r:
@@ -48,7 +48,7 @@ func test_progress_meter() -> void:
 	t.eq(Season.points(true, 4, 2), 100 + 40 + 50, "win, runs and home runs")
 	t.eq(Season.points(false, 0, 0), 25, "turning up counts for something")
 	t.eq(Season.points(true, 30, 0), 200, "runs stop counting at ten")
-	var s := Season.start(4, "canaries", true, 1)
+	var s := Season.start(4, "banditos", true, 1)
 	var m := result(s, 6, 2, 3)
 	var got := s.record(m)
 	t.eq(s.progress, got.gained, "the points go in the meter")
@@ -62,7 +62,7 @@ func test_progress_meter() -> void:
 
 
 func test_upgrades_and_apparel() -> void:
-	var s := Season.start(4, "roosters", true, 1)
+	var s := Season.start(4, "jackrabbits", true, 1)
 	t.ok(not s.upgrade(0) and not s.paint(2) and not s.dress("shades"), "nothing is free")
 	s.progress = 250 * 6
 	for i in 5:
@@ -71,23 +71,23 @@ func test_upgrades_and_apparel() -> void:
 	t.eq(s.tokens(), 1, "one token left")
 	t.ok(s.upgrade(4) and not s.upgrade(1), "and then none")
 	t.ok(s.paint(5) and s.dress("chain") and s.dress("shades"), "level 6 opens the wardrobe")
-	t.ok(s.dress("shades") and s.kit().roosters.wear == ["chain"], "a second tap takes it off")
+	t.ok(s.dress("shades") and s.kit().jackrabbits.wear == ["chain"], "a second tap takes it off")
 	var m := s.next_match(9)
 	t.eq(m.mods[1], [5, 0, 0, 0, 1], "upgrades go into the match")
-	var who := Data.batter("roosters", 6)
+	var who := Data.batter("jackrabbits", 6)
 	t.ok(Rules.rating(m, 1, who, "power") > who.power + 0.15, "and make the bats better")
 	t.ok(Season.from_dict(JSON.parse_string(JSON.stringify(s.to_dict()))) != null, "and the career still saves")
 
 
 func test_rivalry() -> void:
-	var s := Season.start(4, "moles", true, 1)
-	while s.opponent() != "canaries":
+	var s := Season.start(4, "strays", true, 1)
+	while s.opponent() != "banditos":
 		t.eq(s.next_match(1).grudge, 0, "no bad blood here")
 		s.record(result(s, 3, 1))
 	t.eq(s.next_match(1).grudge, 50, "rivals start half angry")
 	t.eq(s.record(result(s, 3, 1)).gained, 100 + 30 + 50, "and beating them is worth more")
-	var clean := Season.start(4, "moles", false, 1)
-	while clean.opponent() != "canaries":
+	var clean := Season.start(4, "strays", false, 1)
+	while clean.opponent() != "banditos":
 		clean.record(result(clean, 3, 1))
 	t.eq(clean.next_match(1).grudge, 0, "clean rules have no grudge")
 
@@ -115,13 +115,13 @@ func test_whole_careers() -> void:
 
 
 func test_awards() -> void:
-	var s := Season.start(8, "magpies", true, 1)
+	var s := Season.start(8, "owls", true, 1)
 	while not s.over():
 		s.record(result(s, 9, 0, 3))
 	var got: Array = s.trophies[0].awards
 	for want in ["CHAMPIONS", "BEST RECORD", "MOST RUNS", "HOME RUN KINGS", "RIVAL BEATERS"]:
 		t.ok(want in got, "a perfect year wins %s" % want)
-	t.ok(got.any(func(a: String) -> bool: return a.begins_with("SLUGGER: BANGLE")), "the slugger is named: %s" % [got])
+	t.ok(got.any(func(a: String) -> bool: return a.begins_with("SLUGGER: DUSK")), "the slugger is named: %s" % [got])
 
 
 func test_bad_backups() -> void:
@@ -140,7 +140,7 @@ func test_bad_backups() -> void:
 	t.ok(cheat.call(func(d: Dictionary) -> void: d.club = 7), "a club that is a number")
 	t.ok(cheat.call(func(d: Dictionary) -> void: d.trophies = [3]), "a trophy that is a number")
 	t.ok(cheat.call(func(d: Dictionary) -> void: d.erase("year")), "a missing part")
-	t.ok(cheat.call(func(d: Dictionary) -> void: d.bracket = ["moles"]), "half a bracket")
+	t.ok(cheat.call(func(d: Dictionary) -> void: d.bracket = ["strays"]), "half a bracket")
 
 
 func test_two_kinds_of_save() -> void:
@@ -149,9 +149,9 @@ func test_two_kinds_of_save() -> void:
 			DirAccess.remove_absolute(path)
 	var s := Season.start(3, "snappers", true, 1)
 	t.ok(SaveStore.write_career(s) and SaveStore.load_career().club == "snappers", "a career saves")
-	t.ok(SaveStore.write(Rules.new_match(1, true, "moles", "magpies", [false, true])), "a friendly saves")
+	t.ok(SaveStore.write(Rules.new_match(1, true, "strays", "owls", [false, true])), "a friendly saves")
 	t.ok(SaveStore.write(s.next_match(6)), "a career match saves")
-	t.eq(SaveStore.load_game().clubs[1], "moles", "the friendly is still there")
+	t.eq(SaveStore.load_game().clubs[1], "strays", "the friendly is still there")
 	t.eq(SaveStore.load_game(SaveStore.CAREER_MATCH).clubs[1], "snappers", "and so is the career match")
 	SaveStore.forget_career_match()
 	t.ok(SaveStore.load_game(SaveStore.CAREER_MATCH) == null and SaveStore.load_game() != null, "only the career match is forgotten")

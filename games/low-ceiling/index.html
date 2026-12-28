@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Low Ceiling: a rooftop stealth game in a rainy, half-flooded Pacific Northwest city in 2041. Free, works offline, no account." />
+    <meta name="theme-color" content="#141d24" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Low Ceiling" />
+    <link rel="icon" href="./icon-192.png" type="image/png" />
+    <link rel="apple-touch-icon" href="./icon-180.png" />
+    <link rel="stylesheet" href="./src/style.css" />
+    <title>Low Ceiling</title>
+  </head>
+  <body>
+    <!-- The city is drawn in here -->
+    <div id="stage" hidden></div>
+
+    <!-- What you see and touch while playing -->
+    <section id="hud" hidden>
+      <div id="danger" aria-hidden="true"></div>
+      <div id="stick-zone"></div>
+      <div id="stick" aria-hidden="true"><i id="knob"></i></div>
+      <header>
+        <div id="goal" class="plate"><b id="goal-text"></b><span id="goal-count"></span></div>
+        <div id="status" class="plate">
+          <span id="hp" role="img"></span>
+          <span id="rain"><i id="rain-bar"></i><b id="rain-text"></b></span>
+        </div>
+        <button id="pause" class="plate" aria-label="Pause"><i></i><i></i></button>
+      </header>
+      <ol id="height" aria-label="How high you are">
+        <li>Cloud line</li>
+        <li>High roof</li>
+        <li>Low roof</li>
+        <li>Street</li>
+      </ol>
+      <div id="words">
+        <p id="hint" class="plate" role="status" hidden></p>
+        <p id="radio" role="status" hidden><b>Moss</b> <span id="radio-text"></span></p>
+      </div>
+      <div id="pads">
+        <button data-press="lure"><span>Chirp</span><b id="lures"></b></button>
+        <button data-press="sneak"><span>Sneak</span></button>
+        <button data-press="run"><span>Run</span></button>
+        <button data-press="use"><span id="use">Use</span></button>
+      </div>
+      <p id="debug" hidden></p>
+    </section>
+    <p id="loading" hidden>Getting the city ready…</p>
+    <button id="muted" hidden>Sound paused. Tap to resume.</button>
+    <div id="rotate"><p><b>Turn your phone sideways</b> The game is paused until you do.</p></div>
+
+    <main id="app">
+      <section id="title" class="screen art">
+        <h1><span>Low</span> <span>Ceiling</span></h1>
+        <p>Sound City, 2041. It is going to rain.</p>
+        <button id="start" class="primary">Tap to start</button>
+      </section>
+
+      <section id="menu" class="screen art" hidden>
+        <h1><span>Low</span> <span>Ceiling</span></h1>
+        <nav>
+          <button id="continue" class="primary"></button>
+          <button data-go="missions">Missions</button>
+          <button data-go="upgrades">Upgrades</button>
+          <button data-dialog="settings">Settings</button>
+          <button data-dialog="saves">Saves</button>
+          <button id="install" hidden>Add to home screen</button>
+          <button id="update" hidden>Update the game</button>
+        </nav>
+        <p id="slot-note"></p>
+      </section>
+
+      <section id="coach" class="screen" hidden>
+        <h2>Put it on your home screen</h2>
+        <p>You get the whole screen, and it works with no signal. Your saves are also less likely to be cleared by the phone.</p>
+        <ol id="coach-ios">
+          <li>Tap the Share button. On newer iPhones it is inside the ••• menu.</li>
+          <li>Choose <b>Add to Home Screen</b>.</li>
+          <li>Open Low Ceiling from the new icon. Do this before you play: the icon keeps its own saves.</li>
+        </ol>
+        <ol id="coach-android">
+          <li>Tap <b>Install</b> below. If nothing happens, open the ⋮ menu and choose <b>Add to Home screen</b>.</li>
+          <li>Open Low Ceiling from the new icon.</li>
+        </ol>
+        <div class="row">
+          <button id="coach-install" class="primary">Install</button>
+          <button id="coach-skip">Play in the browser</button>
+        </div>
+      </section>
+
+      <section id="missions" class="screen" hidden>
+        <header><button data-go="menu">Back</button><h2>Missions</h2></header>
+        <ol id="line"></ol>
+      </section>
+
+      <section id="brief" class="screen" hidden>
+        <header><button data-go="missions">Back</button><p id="brief-place"></p></header>
+        <div class="split">
+          <div>
+            <h2 id="brief-name"></h2>
+            <div id="brief-text"></div>
+          </div>
+          <aside>
+            <h3>Extra goals</h3>
+            <ul id="brief-extras"></ul>
+            <button id="brief-resume" class="primary">Go on from checkpoint</button>
+            <button id="brief-start" class="primary">Start</button>
+          </aside>
+        </div>
+      </section>
+
+      <section id="debrief" class="screen" hidden>
+        <div class="split">
+          <div>
+            <h2 id="end-name"></h2>
+            <p id="end-text"></p>
+            <div id="end-letters"></div>
+          </div>
+          <aside>
+            <ul id="end-stamps"></ul>
+            <dl id="end-stats"></dl>
+            <p id="end-pay"></p>
+            <button id="end-next" class="primary"></button>
+            <button data-go="upgrades">Upgrades</button>
+          </aside>
+        </div>
+      </section>
+
+      <section id="upgrades" class="screen" hidden>
+        <header><button data-go="menu">Back</button><h2>Upgrades</h2><p id="purse"></p></header>
+        <ul id="shop"></ul>
+      </section>
+    </main>
+
+    <dialog id="paused">
+      <h2>Paused</h2>
+      <button id="resume" class="primary">Resume</button>
+      <button id="restart">Back to last checkpoint</button>
+      <button data-dialog="settings">Settings</button>
+      <button id="quit">Quit to menu</button>
+      <p id="keys"></p>
+    </dialog>
+
+    <dialog id="caught">
+      <h2>Caught</h2>
+      <p id="caught-tip"></p>
+      <button id="retry" class="primary">Try again from checkpoint</button>
+      <button id="give-up">Quit to menu</button>
+    </dialog>
+
+    <dialog id="settings">
+      <h2>Settings</h2>
+      <form method="dialog">
+        <fieldset>
+          <legend>Difficulty</legend>
+          <label>How fast guards notice you <input type="range" name="difficulty" min="0.5" max="1.5" step="0.25" /></label>
+        </fieldset>
+        <fieldset>
+          <legend>Sound</legend>
+          <label>Music <input type="range" name="music" min="0" max="1" step="0.05" /></label>
+          <label>Sounds <input type="range" name="sound" min="0" max="1" step="0.05" /></label>
+          <label>Rain <input type="range" name="rain" min="0" max="1" step="0.05" /></label>
+        </fieldset>
+        <fieldset>
+          <legend>Comfort</legend>
+          <label><input type="checkbox" name="lessRain" /> Less rain on screen, and no shaking</label>
+          <label><input type="checkbox" name="bigText" /> Bigger text</label>
+          <label><input type="checkbox" name="buzz" /> Vibration (Android)</label>
+        </fieldset>
+        <fieldset>
+          <legend>Controls</legend>
+          <label><input type="checkbox" name="runToggle" /> Tap Run once to keep running</label>
+          <label><input type="checkbox" name="mirror" /> Left-handed: swap the stick and buttons</label>
+          <label>Button size <input type="range" name="size" min="0.8" max="1.4" step="0.1" /></label>
+          <label>Button strength <input type="range" name="opacity" min="0.3" max="1" step="0.1" /></label>
+          <label>Stick dead zone <input type="range" name="deadZone" min="0.1" max="0.18" step="0.02" /></label>
+        </fieldset>
+        <button class="primary">Done</button>
+      </form>
+    </dialog>
+
+    <dialog id="saves">
+      <h2>Saves</h2>
+      <p id="blocked" class="warn" hidden>This browser is blocking storage, so progress will be lost when you close the game. Copy a save code to keep it.</p>
+      <ul id="slots"></ul>
+      <h3>Move a save to another phone</h3>
+      <p>Copy the code here, then paste it into the same box on the other phone. Loading a code replaces the slot you are using.</p>
+      <label for="code">Save code</label>
+      <textarea id="code" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      <div class="row">
+        <button id="code-copy">Copy my code</button>
+        <button id="code-load">Load this code</button>
+      </div>
+      <p id="code-note" role="status"></p>
+      <form method="dialog"><button class="primary">Done</button></form>
+    </dialog>
+
+    <dialog id="ask">
+      <h2 id="ask-title"></h2>
+      <p id="ask-text"></p>
+      <form method="dialog" class="row">
+        <button value="no">Cancel</button>
+        <button value="yes" class="danger" id="ask-yes"></button>
+      </form>
+    </dialog>
+
+    <noscript>Low Ceiling needs JavaScript to run.</noscript>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

@@ -68,7 +68,7 @@ func _draw_new() -> void:
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	words.size_flags_horizontal = SIZE_EXPAND_FILL
 	words.add_child(Look.label(club.name, 40, Look.INK, Look.slab))
-	words.add_child(Look.label(club.style, 32))
+	words.add_child(Look.label(club.perk.text, 30))
 	words.add_child(Look.label("Rival: %s" % Data.clubs[club.rival].name, 30, Look.STAMP, Look.bold))
 	row.add_child(words)
 	var bars := Look.stack(8)

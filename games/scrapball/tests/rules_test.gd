@@ -97,6 +97,7 @@ func test_match01_endings() -> void:
 
 func test_dirty02_load_it_up() -> void:
 	var s := game()
+	s.clubs = ["haymakers", "strays"] # neither has the Grifters' longer LOAD UP
 	var clean := Rules.sweet_band(s)
 	Rules.load_up(s)
 	t.ok(Rules.sweet_band(s) < clean, "loaded balls are harder to release well")
@@ -182,6 +183,55 @@ func test_grudge_scrap_and_fired_up() -> void:
 	t.eq([s.phase, s.fired_up()], [MatchState.BREAK, true], "then the break")
 
 
+func test_clubs01_eight_ways_to_play() -> void:
+	t.eq(Data.clubs.size(), 8, "eight clubs")
+	var styles := {}
+	var shapes := {}
+	for id: String in Data.clubs:
+		var club: Dictionary = Data.clubs[id]
+		styles[club.style] = true
+		shapes[club.stats] = true
+		t.eq(club.stats.values().reduce(func(a: float, b: float) -> float: return a + b), 20.0, "%s spends the same 20 points as everyone" % id)
+		t.eq([club.lineup.size(), club.perk.size()], [9, 2], "%s has nine players and one special trick" % id)
+		for i in 9:
+			t.ok(Data.fielder(id, i).has("name"), "%s has somebody at %s" % [id, Data.SPOTS[i]])
+		t.eq([Data.staff(id).size(), Data.clubs[club.rival].rival], [3, id], "%s has two spare arms and a rival who feels the same" % id)
+	t.eq([styles.size(), shapes.size()], [8, 8], "no two clubs are alike")
+	t.eq(Rules.new_match(1, true, "banditos", "owls", [false, true]).grudge, 50, "Banditos start with GRUDGE half full")
+	t.eq(Rules.new_match(1, false, "banditos", "owls", [false, true]).grudge, 0, "but not under Clean rules")
+	var s := game()
+	Rules.load_up(s)
+	t.eq(s.loaded, 5, "Grifters load up for five pitches")
+
+
+func test_scrap03_beating_the_computer_makes_you_tougher() -> void:
+	var s := game()
+	s.half = 1
+	var now := func(stat: String) -> float: return Rules.rating(s, 1, s.batter() if s.half == 1 else s.pitcher(), stat)
+	var bat := [now.call("power"), now.call("contact")]
+	var reach := Rules.reach(s)
+	s.half = 0
+	var arm := [now.call("control"), now.call("stuff")]
+	s.phase = MatchState.SCRAP
+	Rules.finish_scrap(s, 1)
+	t.eq(s.tough, [0, 1], "a person who beats the computer gets +1")
+	t.ok(now.call("control") > arm[0] and now.call("stuff") > arm[1], "throwing goes up")
+	s.half = 1
+	t.ok(now.call("power") > bat[0] and now.call("contact") > bat[1] and Rules.reach(s) > reach, "hitting goes up")
+	Rules.finish_scrap(s, 0)
+	t.eq(s.tough, [0, 1], "the computer winning gets nothing")
+	for i in 5:
+		Rules.finish_scrap(s, 1)
+	t.eq(s.tough, [0, 3], "it stops at three")
+	s.humans = [true, true]
+	s.tough = [0, 0]
+	Rules.finish_scrap(s, 1)
+	t.eq(s.tough, [0, 0], "two friends get no boost")
+	var old := s.to_dict()
+	old.erase("tough")
+	t.ok(MatchState.from_dict(old) != null, "games saved before Toughness still load")
+
+
 func test_grudge02_scrap_scoring() -> void:
 	t.eq(Rules.scrap_score([0, 0, 0], [0, 2, 2]).winner, 0, "first to three wins")
 	t.eq(Rules.scrap_score([0, 0], [0, 2]).winner, -1, "not over early")
@@ -214,8 +264,10 @@ func test_old_saves_still_load() -> void:
 		old.erase(key)
 	var back := MatchState.from_dict(JSON.parse_string(JSON.stringify(old)))
 	t.ok(back != null and back.to_dict() == s.to_dict(), "a save from version 1 loads and gets the new fields")
+	old.tough = [0, 2]
+	t.eq(MatchState.from_dict(JSON.parse_string(JSON.stringify(old))).tough, [0, 2], "a version 1 save that had Toughness keeps it")
 	old.schema = 2
-	t.ok(MatchState.from_dict(old) == null, "a version 2 save must have them")
+	t.ok(MatchState.from_dict(old) == null, "a version 2 save must have the rest")
 	for bad: Array in [["buffs", [[9, 0, 0, 0], [0, 0, 0, 0]]], ["mods", [[0], [0]]], ["benched", [1, 0]], ["stamina", [101, 0]], ["pitcher_index", [3, 0]], ["difficulty", 3]]:
 		var d := s.to_dict()
 		d[bad[0]] = bad[1]
@@ -231,6 +283,9 @@ func test_ratings_stack() -> void:
 	s.buffs[0][0] = 3
 	var r: Dictionary = Data.tuning.ratings
 	t.ok(is_equal_approx(Rules.rating(s, 0, who, "power"), base + 2 * r.upgrade + 3 * r.star), "upgrades and dugout stars add up")
+	s.tough[0] = 1
+	t.ok(is_equal_approx(Rules.rating(s, 0, who, "power"), base + 2 * r.upgrade + 3 * r.star + Data.tuning.stat_point), "and so does Toughness")
+	s.tough[0] = 0
 	t.eq(Rules.rating(s, 1, who, "power"), base, "but only for the side that earned them")
 	var reach := Rules.reach(s)
 	s.buffs[0][1] = 3

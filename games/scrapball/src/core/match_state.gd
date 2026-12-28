@@ -33,6 +33,7 @@ var loaded := 0 ## Load It Up pitches left
 var fired_side := -1
 var fired_until := -1 ## half-inning key at whose end Fired Up expires
 var sign_reward := false
+var tough: Array = [0, 0] ## points of Toughness won by beating the computer in a scrap [away, home]
 var after_scrap := false ## the scrap followed a third out
 var scrap_seed := 0
 var last_play := ""
@@ -52,7 +53,7 @@ var career := -1 ## which career game this is, -1 = a friendly
 const FIELDS: Array[String] = ["schema", "phase", "rng", "full_scrap", "clubs", "humans", "inning", "half", "outs",
 	"balls", "strikes", "score", "line", "hits", "errors", "bat_index", "bases", "selected", "grudge", "loaded",
 	"fired_side", "fired_until", "sign_reward", "after_scrap", "scrap_seed", "last_play", "highlights"]
-const SINCE_2: Array[String] = ["difficulty", "mods", "buffs", "drills", "benched", "pitcher_index", "stamina", "slugs", "ks", "career"]
+const SINCE_2: Array[String] = ["difficulty", "mods", "buffs", "drills", "benched", "pitcher_index", "stamina", "slugs", "ks", "career", "tough"]
 
 
 func to_dict() -> Dictionary:
@@ -68,9 +69,11 @@ static func from_dict(d: Dictionary) -> MatchState:
 	var s := MatchState.new()
 	var old: bool = d.get("schema") is float and d.schema == 1.0 or d.get("schema") is int and d.schema == 1
 	for f in FIELDS + SINCE_2:
-		if old and (f == "schema" or f in SINCE_2):
+		if old and f == "schema":
 			continue
 		if not d.has(f):
+			if f == "tough" or old and f in SINCE_2: # not in older saves: keep the fresh-game value
+				continue
 			return null
 		var v: Variant = _whole(d[f])
 		if typeof(v) != typeof(s.get(f)):
@@ -93,11 +96,14 @@ func legal() -> bool:
 		return false
 	if outs < 0 or outs > (3 if phase == OVER else 2) or balls < 0 or balls > 3 or strikes < 0 or strikes > 2:
 		return false
-	for pair: Array in [clubs, humans, score, line, hits, errors, bat_index]:
+	for pair: Array in [clubs, humans, score, line, hits, errors, bat_index, tough]:
 		if pair.size() != 2:
 			return false
 	for club: Variant in clubs:
 		if not Data.clubs.has(club):
+			return false
+	for n: Variant in tough:
+		if n not in range(Data.tuning.scrap.tough_max + 1):
 			return false
 	for i: Variant in bat_index:
 		if i not in range(9):
@@ -140,6 +146,10 @@ func batter() -> Dictionary:
 
 func pitcher() -> Dictionary:
 	return Data.staff(clubs[1 - half])[pitcher_index[1 - half]]
+
+
+func behind() -> bool:
+	return score[half] < score[1 - half]
 
 
 func fired_up() -> bool:

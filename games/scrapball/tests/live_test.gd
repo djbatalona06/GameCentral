@@ -106,6 +106,16 @@ func test_field_player_moves_and_throws() -> void:
 	for i in 30:
 		p.step()
 	t.ok(p.fielders[7].at.x > from.x + 5.0, "the thumb moves the chosen fielder")
+	p = start(GROUNDER, [-1, -1, -1], [false, true])
+	p.throw_to(1)
+	t.eq(p.queued, 1, "a base tapped early is remembered")
+	finish(p)
+	t.eq(p.outs, 1, "and the throw goes as soon as the ball arrives")
+	p = start(GROUNDER, [-1, -1, -1], [false, true])
+	p.selected = 7
+	finish(p, func(q: LivePlay) -> void:
+		if q.mode == LivePlay.HELD and q.holder > 0:
+			t.ok(q.selected == q.holder, "whoever has the ball is the one you move"))
 	p = finish(start(LINER, [-1, -1, -1], [false, true]))
 	t.ok(p.over, "never throwing still ends the play")
 

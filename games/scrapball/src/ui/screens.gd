@@ -5,14 +5,14 @@ class_name Screens extends Control
 signal chose(what: String, value: Variant)
 
 const HELP := [
-	["PLAY BALL", "fx/ball", "Three innings, three outs each. Most runs wins. If it is tied, keep playing until someone is ahead.\n\nYou are the home team: you pitch first and bat last."],
+	["PLAY BALL", "fx/ball", "Three innings, three outs each. Most runs wins. If it is tied, keep playing until someone is ahead.\n\nYou are the home team: you pitch first and bat last. All eight clubs have their own stats and one special trick."],
 	["PITCHING", "fx/target", "Pick a pitch and drag to aim. Then tap three times: WIND UP, SET POWER, and once more when the bar hits the line.\n\nMore power is faster but harder to control. Arms get tired: tap BULLPEN for a fresh one."],
-	["FIELDING", "fx/feet", "Tap a position to be that player, even while the ball is rolling. Drag to run. Once you have the ball, tap a base to throw there."],
-	["BATTING", "fx/reticle", "Drag the yellow sight. Once the ball is thrown, a red mark slides to where it is really going. Tap SWING as the ring closes. Let bad pitches go by.\n\nCONTACT is easier to hit. POWER is smaller but goes further."],
+	["FIELDING", "fx/feet", "Tap a position to be that player, even while the ball is rolling. Drag to run. Tap a base to throw there. Tap early and the throw goes as soon as you have the ball."],
+	["BATTING", "fx/reticle", "Drag the yellow sight. Once the ball is thrown, a red mark slides to where it is really going. A thin ring rides on the ball: tap SWING when it turns yellow. Let bad pitches go by.\n\nCONTACT is easier to hit. POWER is smaller but goes further."],
 	["RUNNING", "ui/base_on", "Tap a runner's name, then GO or BACK. Before a pitch you can also tap STEAL.\n\nCAMERA changes where you watch from. Pick a favourite in SETTINGS."],
 	["THE DUGOUT", "fx/cap", "Tap DUGOUT and the computer fields for you while you play four little games. Each star makes your bats better next time up:\n\nTEE TOSS power  ·  PINE TAR contact\nSEED SPIT vision  ·  CAP SHUFFLE speed"],
 	["FULL SCRAP", "icon/jar", "LOAD UP: three slippery pitches that bend more and miss more.\nLEAN IN: take one on the elbow to reach first.\nTAKE-OUT SLIDE: break up a double play.\n\nEach one fills the GRUDGE bar."],
-	["SIGNS & SCRAPS", "icon/sign1", "SIGN LIFT: remember the catcher's signs and you will know the first pitch.\n\nWhen GRUDGE is full, benches clear! Tap as the ring meets the band. First to three wins, and their bats get FIRED UP."],
+	["SIGNS & SCRAPS", "icon/sign1", "SIGN LIFT: remember the catcher's signs and you will know the first pitch.\n\nWhen GRUDGE is full, benches clear! Tap as the ring meets the band. First to three wins, and their bats get FIRED UP. Beat the computer and you also get TOUGHNESS: +1 hitting and +1 throwing all game."],
 	["CAREER", "ui/check", "Pick a club and play 14 games. The top four go to the playoffs.\n\nWins, runs and home runs fill your progress meter. Every level gives you one upgrade, and some unlock new things to wear."],
 	["BUSH CONNECT", "icon/phones", "Two phones near each other can play the same game. One hosts and pitches first. The other joins with a code or by scanning a square.\n\nNo internet? Share one phone's hotspot and pick LINK BY CAMERA."],
 	["OFFLINE", "icon/turn", "After one visit online, Scrapball plays without internet.\n\nYour career lives on this phone only. Tap SAVE A COPY on the TROPHIES page to keep a spare."],
@@ -21,6 +21,7 @@ const CREDITS := "Pictures, music and sounds were made for Scrapball.\n\nAlfa Sl
 
 var frame := MarginContainer.new()
 var showing := ""
+var opened := 0 ## the frame this card went up; its buttons are only in place a moment later
 
 var _shade := ColorRect.new()
 var _setup := {}
@@ -50,6 +51,7 @@ func clear() -> void:
 func _open(what: String, content: Control, dark := true) -> void:
 	clear()
 	showing = what
+	opened = Engine.get_process_frames()
 	_shade.visible = dark
 	content.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	frame.add_child(content)
@@ -162,21 +164,22 @@ func _draw_setup(linked: bool) -> void:
 			match_up.add_child(versus)
 		var club: Dictionary = Data.clubs[_setup[slot]]
 		var b := Look.button("", "mustard" if _setup.slot == slot else "paper")
-		b.custom_minimum_size.y = 164
+		b.custom_minimum_size.y = 104
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		b.tooltip_text = "Your club" if slot == "club" else "Their club"
 		b.pressed.connect(func() -> void: _setup.slot = slot; again.call())
 		var row := Look.stack(16, true)
-		row.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 12)
-		row.add_child(Look.picture(_setup[slot] + "/crest", Vector2(132, 132)))
-		var words := Look.stack(0)
+		row.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 8)
+		row.add_child(Look.picture(_setup[slot] + "/crest", Vector2(84, 84)))
+		var words := Look.stack(-4)
 		words.alignment = BoxContainer.ALIGNMENT_CENTER
 		words.add_child(Look.label("YOU" if slot == "club" else ("YOUR FRIEND" if linked else "CPU"), 30, Look.INK, Look.bold))
-		words.add_child(Look.label(club.name.replace(" " + club.short.capitalize(), "\n" + club.short.capitalize()), 34, Look.INK, Look.slab))
+		words.add_child(Look.label(club.name, 31, Look.INK, Look.slab))
 		row.add_child(words)
 		b.add_child(row)
 		match_up.add_child(b)
 	page.add_child(match_up)
+	page.add_child(_club_facts(Data.clubs[_setup[_setup.slot]]))
 	page.add_child(_crests(_setup.club, _setup.foe, func(id: String) -> void: _pick_club(id); again.call()))
 	page.add_child(_choices([[true, "FULL SCRAP", "Dirty tricks on. No umpires."], [false, "CLEAN", "No dirty tricks. Just baseball."]], _setup.full,
 		func(to: Variant) -> void: _setup.full = to; again.call(), "stamp" if _setup.full else "mustard"))
@@ -198,11 +201,11 @@ func _crests(mine: String, theirs: String, chosen: Callable) -> BoxContainer:
 	var row := Look.stack(8, true)
 	for id: String in Data.clubs:
 		var b := Look.button("", "mustard" if id == mine else ("stamp" if id == theirs else "paper"))
-		b.custom_minimum_size = Vector2(100, 126)
+		b.custom_minimum_size = Vector2(100, 108)
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		b.tooltip_text = Data.clubs[id].name
 		b.pressed.connect(chosen.bind(id))
-		var crest := Look.picture(id + "/crest", Vector2(104, 104))
+		var crest := Look.picture(id + "/crest", Vector2(88, 88))
 		crest.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 9)
 		b.add_child(crest)
 		row.add_child(b)
@@ -215,11 +218,37 @@ func _choices(answers: Array, now: Variant, chosen: Callable, kind := "mustard")
 	for a: Array in answers:
 		var on: bool = a[0] == now
 		var b := Look.button("%s\n%s" % [a[1], a[2]], kind if on else "paper", 28, "ui/check" if on else "")
-		b.custom_minimum_size.y = 92
+		b.custom_minimum_size.y = 84
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		b.pressed.connect(chosen.bind(a[0]))
 		row.add_child(b)
 	return row
+
+
+## What the picked club is good at: its special trick and its four stats out of ten.
+func _club_facts(club: Dictionary) -> PanelContainer:
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", Look.box("paper", 20, 10))
+	var row := Look.stack(24, true)
+	card.add_child(row)
+	row.add_child(Control.new()) # keeps the words off the paper's edge
+	var words := Look.stack(0)
+	words.size_flags_horizontal = SIZE_EXPAND_FILL
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	words.add_child(Look.label(club.style, 34, Look.INK, Look.slab))
+	words.add_child(Look.label(club.perk.text, 31, Look.STAMP, Look.bold))
+	row.add_child(words)
+	var bars := Control.new()
+	bars.custom_minimum_size = Vector2(500, 78)
+	bars.draw.connect(func() -> void:
+		var at := Vector2.ZERO
+		for stat: String in club.stats:
+			bars.draw_string(Look.bold, at + Vector2(0, 28), stat.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Look.INK)
+			for i in 10:
+				bars.draw_rect(Rect2(at + Vector2(82 + i * 16, 8), Vector2(13, 20)), Color(club.color) if i < club.stats[stat] else Color(Look.INK, 0.15))
+			at = Vector2(at.x + 258, at.y) if at.x == 0.0 else Vector2(0, at.y + 42))
+	row.add_child(bars)
+	return card
 
 
 func _heading(text: String) -> Label:

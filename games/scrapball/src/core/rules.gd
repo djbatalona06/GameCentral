@@ -9,6 +9,8 @@ static func new_match(seed_value: int, full_scrap: bool, home: String, away: Str
 	s.full_scrap = full_scrap
 	s.clubs = [away, home]
 	s.humans = humans.duplicate()
+	if full_scrap:
+		s.grudge = int(maxf(Data.perk(home, "grudge_start", 0), Data.perk(away, "grudge_start", 0)))
 	return s
 
 
@@ -18,11 +20,13 @@ const MOD := {"power": 0, "contact": 1, "speed": 2, "glove": 3, "arm": 3, "contr
 const BUFF := {"power": 0, "contact": 1, "speed": 3}
 
 
-## How good someone is right now: born with it + career upgrades + dugout stars.
+## How good someone is right now: born with it + career upgrades + Toughness + dugout stars.
 ## Every rule reads ratings through here, so an upgrade can never be forgotten somewhere.
 static func rating(s: MatchState, side: int, who: Dictionary, stat: String) -> float:
 	var t: Dictionary = Data.tuning.ratings
 	var n: float = who[stat] + t.upgrade * s.mods[side][MOD[stat]]
+	if stat in Data.RAISES.hit or stat in Data.RAISES.throw:
+		n += Data.tuning.stat_point * s.tough[side]
 	if side == s.half and BUFF.has(stat):
 		n += t.star * s.buffs[side][BUFF[stat]]
 	return clampf(n, 0.0, t.top)
@@ -94,7 +98,7 @@ static func can_load(s: MatchState) -> bool:
 
 static func load_up(s: MatchState) -> void:
 	if can_load(s):
-		s.loaded = Data.tuning.pitching.loaded_pitches
+		s.loaded = int(Data.tuning.pitching.loaded_pitches + Data.perk(s.clubs[1 - s.half], "loaded_pitches", 0))
 		add_grudge(s, Data.tuning.grudge.attempt)
 
 
@@ -131,11 +135,14 @@ static func deliver(s: MatchState, type: String, target: Vector2, error: float, 
 	if wild:
 		at = Vector2(1.7 * s.side_sign(), -1.7)
 	var bend: float = (0.85 + 0.3 * rating(s, side, s.pitcher(), "stuff")) * (t.loaded_break if loaded else 1.0)
+	var time: float = kind.time * lerpf(t.soft_time, t.hard_time, power) * lerpf(Data.tuning.stamina.slow, 1.0, fresh)
+	if type == "heat":
+		time *= Data.perk(s.clubs[side], "heat", 1.0)
 	var tiring: float = Data.tuning.stamina.per_pitch * lerpf(0.7, 1.3, power) * (1.0 if s.pitcher_index[side] == 0 else Data.tuning.stamina.relief)
 	s.stamina[side] = maxi(0, s.stamina[side] - roundi(tiring))
 	s.rng = rng.state
 	return {
-		"type": type, "x": at.x, "y": at.y, "time": kind.time * lerpf(t.soft_time, t.hard_time, power) * lerpf(Data.tuning.stamina.slow, 1.0, fresh), "loaded": loaded, "wild": wild,
+		"type": type, "x": at.x, "y": at.y, "time": time, "loaded": loaded, "wild": wild,
 		"break_x": -kind.break_x * bend, "break_y": kind.break_y * bend,
 	}
 
@@ -157,13 +164,14 @@ static func can_lean(s: MatchState, flight: Dictionary) -> bool:
 
 static func swing_window(s: MatchState) -> float:
 	var easy: float = level(s).window if s.humans[s.half] else 1.0
-	return Data.tuning.batting.swing_window * easy * (Data.tuning.batting.fired_up if s.fired_up() else 1.0)
+	var rally := Data.perk(s.clubs[s.half], "rally", 1.0) if s.behind() else 1.0
+	return Data.tuning.batting.swing_window * easy * rally * (Data.tuning.batting.fired_up if s.fired_up() else 1.0)
 
 
 ## How far from the middle of the hit area a ball can be and still be touched, in strike-zone units.
 static func reach(s: MatchState, kind := 0) -> float:
 	var b: Dictionary = Data.tuning.batting
-	return b.reach * b.swings[kind].reach * (1.0 + b.reach_contact * (rating(s, s.half, s.batter(), "contact") - 0.55))
+	return b.reach * b.swings[kind].reach * Data.perk(s.clubs[s.half], "reach", 1.0) * (1.0 + b.reach_contact * (rating(s, s.half, s.batter(), "contact") - 0.55))
 
 
 ## Settles one pitch. action: {do: "take" | "swing" | "lean", t, x, y, kind}
@@ -214,6 +222,7 @@ static func plate(s: MatchState, flight: Dictionary, action: Dictionary, steal_f
 static func _contact(s: MatchState, rng: Rng, t: float, under: float, quality: float, extra: float) -> Dictionary:
 	var b: Dictionary = Data.tuning.batting
 	var speed: float = b.exit_base + b.exit_quality * quality + b.exit_power * (rating(s, s.half, s.batter(), "power") - 0.5) + extra + b.exit_noise * rng.bell()
+	speed += Data.perk(s.clubs[s.half], "exit", 0.0)
 	speed = clampf(speed, 38.0, 114.0)
 	var hard: bool = speed >= b.hard_hit
 	if hard:
@@ -275,6 +284,7 @@ static func _steal(s: MatchState, rng: Rng, from: int, flight: Dictionary, event
 	var t: Dictionary = Data.tuning.steal
 	var runner := Data.batter(s.clubs[s.half], s.bases[from - 1])
 	var p: float = t.base + t.speed * (rating(s, s.half, runner, "speed") - 0.5) - t.arm * (rating(s, 1 - s.half, Data.fielder(s.clubs[1 - s.half], 1), "arm") - 0.5)
+	p += Data.perk(s.clubs[s.half], "steal", 0.0)
 	p += t.heat if flight.type == "heat" else t.slow
 	p += t.third if from == 2 else 0.0
 	var safe := rng.chance(p)
@@ -452,10 +462,17 @@ static func scrap_score(away: Array, home: Array) -> Dictionary:
 	return {"pips": pips, "winner": -1}
 
 
+## A person who beats the computer in a scrap gets +1 throwing and +1 hitting for the rest of the game.
+static func beat_the_cpu(s: MatchState, winner: int) -> bool:
+	return s.humans[winner] and not s.humans[1 - winner]
+
+
 static func finish_scrap(s: MatchState, winner: int) -> void:
 	s.grudge = 0
 	s.fired_side = winner
 	s.fired_until = s.half_key() + (0 if winner == s.half else 1)
+	if beat_the_cpu(s, winner):
+		s.tough[winner] = mini(s.tough[winner] + 1, Data.tuning.scrap.tough_max)
 	s.highlights = (s.highlights + ["%s won the scrap" % Data.clubs[s.clubs[winner]].short]).slice(-3)
 	s.phase = MatchState.BREAK if s.after_scrap else pre_pitch(s)
 	s.after_scrap = false
@@ -493,6 +510,7 @@ static func cpu_bat(s: MatchState, flight: Dictionary) -> Dictionary:
 		out.t = 0.0 if rng.chance(c.lean_success) else 2.0
 	elif not flight.wild and rng.chance(swing_at):
 		var hard: float = c.corner_penalty * reach + c.break_penalty * bend - 0.35 * (rating(s, s.half, s.batter(), "contact") - 0.5)
+		hard += c.speed_penalty * (Data.tuning.pitches[flight.type].time / flight.time - 1.0)
 		var ease := swing_window(s) / float(Data.tuning.batting.swing_window) * cpu_skill(s)
 		out.do = "swing"
 		out.t = rng.bell() * (c.timing_sd + hard) / ease

@@ -6,7 +6,7 @@ signal ask(message: Dictionary)
 signal pause_pressed
 signal dugout_pressed
 
-enum Mode { WAIT, READY, METER, FLIGHT, LIVE }
+enum Mode { WAIT, READY, METER, FLIGHT, LIVE, DONE }
 
 var stage: Stage
 var side := 1 ## 0 away, 1 home
@@ -34,6 +34,10 @@ var _slide_left := -1.0
 var _slide_done := false
 var _thumb := -1
 var _thumb_from := Vector2.ZERO
+var _thumb_at := Vector2.ZERO
+var _fingers := {} ## every finger on the screen right now, wherever it is
+var _mouse := false ## playing with a real mouse, so the sight follows the pointer
+var _swing_off := 0.0 ## how early (-) or late (+) the last swing was, 1 = the edge of the window
 var _steer := Vector2.ZERO
 var _steer_sent := Vector2.ZERO
 var _since_steer := 0.0
@@ -259,7 +263,7 @@ func hear(msg: Dictionary) -> void:
 			_slide_left = -1.0
 			_slide_done = false
 			_steer = Vector2.ZERO
-			_drop_thumb()
+			_ghost.visible = false
 			_hint.text = ""
 			_meter.stop()
 			_aim_shown = false
@@ -270,7 +274,8 @@ func hear(msg: Dictionary) -> void:
 			stage.look_from(_best_view())
 			if msg.m == "go" and _pitch_time():
 				mode = Mode.READY
-				_aim = Vector2.ZERO
+				if not batting() or not _mouse:
+					_aim = Vector2.ZERO
 				_aim_shown = fielding()
 				_give_hint()
 			elif msg.get("live", false):
@@ -305,9 +310,9 @@ func hear(msg: Dictionary) -> void:
 			_acted = false
 			_window = msg.window
 			_swung = {}
+			_swing_off = 9.0
 			_lean.set_meta("on", msg.lean and batting())
 			stage.pitch(msg.f, int(msg.steal))
-			_drop_thumb()
 		"bat":
 			if not batting():
 				stage.bat(msg.do)
@@ -317,8 +322,11 @@ func hear(msg: Dictionary) -> void:
 			_show_report()
 			stage.contact(msg.hard)
 			stage.hide_ring()
-			_drop_thumb()
-			_hint.text = "RUN! GO and BACK steer your runners" if batting() else ("Drag to run. Tap a name to switch. Tap a base to throw" if fielding() else "")
+			_tapped_tag = -1
+			_thumb_from = _thumb_at # a finger already down starts steering from where it is
+			if _thumb >= 0 and fielding():
+				_show_ghost()
+			_hint.text = "RUN! GO and BACK steer your runners" if batting() else ("Drag to run. Tap a name to switch. Tap a base any time to throw" if fielding() else "")
 		"live":
 			var first := stage.snapshot.is_empty()
 			stage.follow(msg)
@@ -334,7 +342,7 @@ func hear(msg: Dictionary) -> void:
 
 
 func _result(events: Array) -> void:
-	mode = Mode.WAIT
+	mode = Mode.WAIT if stage.snapshot.is_empty() else Mode.DONE
 	_hint.text = ""
 	_aim_shown = false
 	_show_report()
@@ -348,6 +356,8 @@ func _result(events: Array) -> void:
 		elif kind == "foul":
 			Sound.play("tink")
 			stage.burst(stage._ball.position, 0.5)
+		if batting() and kind in ["strike", "strikeout"] and absf(_swing_off) < Data.tuning.batting.swings[_kind].window:
+			_say("OFF THE BALL", stage.target.position - Vector2(0, 96)) # good timing, wrong place
 	var words := Words.banner(events)
 	if events.any(func(e: Dictionary) -> bool: return e.e == "takeout" and e.ok):
 		words = ["TAKE-OUT!", "dirty"]
@@ -399,7 +409,7 @@ func _show_report() -> void:
 
 func _give_hint() -> void:
 	if batting():
-		_hint.text = "Drag to aim. SWING as the ring closes"
+		_hint.text = "Point at the ball. Click when the ring is yellow" if _mouse else "Drag to aim. SWING when the ring is yellow"
 	elif not fielding():
 		_hint.text = ""
 	elif not Settings.values.hinted:
@@ -451,6 +461,8 @@ func _refresh() -> void:
 		notes.append(["LOADED · %d" % s.loaded, "dirty"])
 	if s.fired_side >= 0:
 		notes.append(["FIRED UP: %s" % Data.clubs[s.clubs[s.fired_side]].abbr, "good"])
+	if s.tough[side] > 0:
+		notes.append(["TOUGHNESS +%d" % s.tough[side], "good"])
 	if _reveal and batting():
 		notes.append(["FIRST PITCH: %s" % Data.tuning.pitches[_reveal].label, "good"])
 	if batting():
@@ -488,12 +500,13 @@ func _refresh() -> void:
 	_lean.visible = hitting and mode == Mode.FLIGHT and _lean.get_meta("on", false) and not _acted
 	_fill_steals(batting() and mode == Mode.READY)
 	_camera.visible = mode == Mode.READY and (batting() or fielding())
-	_dugout.visible = fielding() and mode != Mode.WAIT and not practising
+	_dugout.visible = fielding() and mode not in [Mode.WAIT, Mode.DONE] and not practising
 	_side_row.visible = _camera.visible or _dugout.visible
 	stage.target.visible = _aim_shown and fielding()
 	stage.target.scale = Vector2.ONE * 0.8 * Cam.half().x / 62.0
 	if not hitting:
 		stage.hide_marks()
+	stage.close_up = hitting
 	stage.show_tags(fielding() and _pitch_time())
 	_refresh_live()
 
@@ -504,10 +517,11 @@ func _can_slide() -> bool:
 
 func _refresh_live() -> void:
 	var live := mode == Mode.LIVE and not stage.snapshot.is_empty()
-	_bases.visible = live and fielding() and stage.snapshot.held >= 0
+	_bases.visible = live and fielding()
 	if _bases.visible:
+		var glow := int(stage.snapshot.next if stage.snapshot.get("next", 0) > 0 else stage.snapshot.best)
 		for b: int in _base_buttons:
-			_base_buttons[b].paint("mustard" if b == int(stage.snapshot.best) else "paper")
+			_base_buttons[b].paint("mustard" if b == glow else "paper")
 	_slide.visible = live and _can_slide()
 	_run.visible = live and batting() and not _slide.visible
 	stage.tag_runners(live and batting())
@@ -531,15 +545,36 @@ func _fill_steals(on: bool) -> void:
 
 # ---------------------------------------------------------------- thumbs
 
+## Browsers also report a moving finger as a mouse, which would count every drag twice. So keep track of
+## the fingers on the glass and only believe the mouse when there are none.
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		_mouse = false
+		if event.pressed:
+			_fingers[event.index] = true
+		else:
+			_fingers.erase(event.index)
+
+
 func _on_pad(event: InputEvent) -> void:
+	if event is InputEventMouse and (_fingers or event.device == InputEvent.DEVICE_ID_EMULATION):
+		return
 	if event is InputEventScreenTouch:
 		_press(event.index, event.position, event.pressed)
 	elif event is InputEventScreenDrag and event.index == _thumb:
 		_drag(event.position, event.relative)
-	elif event is InputEventMouseButton and event.device != InputEvent.DEVICE_ID_EMULATION and event.button_index == MOUSE_BUTTON_LEFT:
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		_press(0, event.position, event.pressed)
-	elif event is InputEventMouseMotion and event.device != InputEvent.DEVICE_ID_EMULATION and _thumb == 0:
-		_drag(event.position, event.relative)
+		if event.pressed:
+			swing()
+	elif event is InputEventMouseMotion:
+		_mouse = true
+		if batting() and mode != Mode.LIVE:
+			var at: Vector2 = (stage.transform.affine_inverse() * event.position - Cam.zone()) / Cam.half()
+			_aim = Vector2.ZERO
+			_nudge(at * Vector2(1, -1))
+		elif _thumb == 0:
+			_drag(event.position, event.relative)
 
 
 func _press(finger: int, at: Vector2, down: bool) -> void:
@@ -550,7 +585,6 @@ func _press(finger: int, at: Vector2, down: bool) -> void:
 				_choose_fielder(_tapped_tag)
 			_drop_thumb()
 		return
-	var spot := at - stage.position
 	if _replaying:
 		stage.stop_replay()
 		_replay_over()
@@ -558,6 +592,7 @@ func _press(finger: int, at: Vector2, down: bool) -> void:
 	if mode == Mode.METER:
 		_tap_meter()
 		return
+	var spot := stage.transform.affine_inverse() * at
 	if mode == Mode.READY and fielding():
 		var hit := _tag_at(stage.tags, spot)
 		if hit >= 0:
@@ -570,15 +605,21 @@ func _press(finger: int, at: Vector2, down: bool) -> void:
 			stage.picked_runner = stage.runner_tags[hit].get_meta("slot")
 			_refresh_live()
 			return
-	if _thumb < 0:
-		_thumb = finger
-		_thumb_from = at
-		if mode == Mode.LIVE and fielding():
-			_tapped_tag = _tag_at(stage.tags, spot)
-			_press_at = at
-			_press_age = 0.0
-			_ghost.visible = true
-			_ghost.position = at - _ghost.size / 2
+	# The newest finger always takes over, so a lift the phone never told us about cannot freeze the sight.
+	_thumb = finger
+	_thumb_from = at
+	_thumb_at = at
+	_steer = Vector2.ZERO
+	if mode == Mode.LIVE and fielding():
+		_tapped_tag = _tag_at(stage.tags, spot)
+		_press_at = at
+		_press_age = 0.0
+		_show_ghost()
+
+
+func _show_ghost() -> void:
+	_ghost.visible = true
+	_ghost.position = _thumb_from - _ghost.size / 2
 
 
 func _tag_at(tags: Array[Tag], at: Vector2) -> int:
@@ -594,12 +635,13 @@ func _tag_at(tags: Array[Tag], at: Vector2) -> int:
 
 
 func _drag(at: Vector2, moved: Vector2) -> void:
+	_thumb_at = at
 	if mode == Mode.LIVE:
 		if fielding():
 			var pull := (at - _thumb_from) / 64.0
 			_steer = Vector2(pull.x, -pull.y).limit_length(1.0)
 	elif batting() or mode == Mode.READY:
-		_nudge(moved * Vector2(1, -1) / Cam.half() * 1.3)
+		_nudge(moved * Vector2(1, -1) / Cam.half() / stage.scale * 1.5)
 
 
 func _nudge(by: Vector2) -> void:
@@ -659,10 +701,10 @@ func _let_fly() -> void:
 
 func swing() -> void:
 	if mode == Mode.FLIGHT and batting() and not _acted:
-		var t: float = (stage.flight_time - stage.flight.time) / _window
-		_swung = {"t": t / Data.tuning.batting.swings[_kind].window, "off": Vector2(stage.flight.x, stage.flight.y) - _aim, "reach": _reach(), "kind": _kind}
+		_swing_off = (stage.flight_time - stage.flight.time) / _window
+		_swung = {"t": _swing_off / Data.tuning.batting.swings[_kind].window, "off": Vector2(stage.flight.x, stage.flight.y) - _aim, "reach": _reach(), "kind": _kind}
 		_say(SwingCard.word(_swung.t), Cam.zone_point(_aim.x, _aim.y) - Vector2(0, 90))
-		_act({"m": "swing", "t": t, "x": _aim.x, "y": _aim.y, "kind": _kind})
+		_act({"m": "swing", "t": _swing_off, "x": _aim.x, "y": _aim.y, "kind": _kind})
 		stage.bat("swing")
 
 
@@ -680,7 +722,7 @@ func _do_lean() -> void:
 
 func _act(message: Dictionary) -> void:
 	_acted = true
-	stage.ring.visible = false
+	stage.swing_window = 0.0
 	ask.emit(message)
 	_refresh()
 
@@ -723,10 +765,7 @@ func _process(delta: float) -> void:
 			if batting() and Settings.values.ball_marker:
 				stage.show_landing(maxf(0.05, Rules.level(game).marker - Data.tuning.batting.marker_vision * s.buffs[side][2]))
 			if batting() and not _acted:
-				var left: float = 1.0 - stage.flight_time / stage.flight.time
-				stage.ring.visible = left > -0.05
-				stage.ring.position = stage.target.position
-				stage.ring.scale = Vector2.ONE * (0.36 + maxf(0.0, left) * 0.75) * Cam.half().x / 62.0
+				stage.swing_window = _window * Data.tuning.batting.swings[_kind].window
 				if stage.flight_time > stage.flight.time + _window * 1.05:
 					_act({"m": "take"})
 		Mode.LIVE:

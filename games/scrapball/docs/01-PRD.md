@@ -57,17 +57,17 @@ At the end, the final score, line score by inning, and simple highlights appear.
 
 - **MATCH-01 — A complete three-inning game.** A single player chooses one club, plays as the home team and faces the CPU in a three-inning exhibition. A tied game continues in full extra innings until there is a winner. A walk-off ends the game immediately. If the home side leads after the top of the final scheduled or extra inning, the bottom half is not played.
 - **MATCH-02 — Real outcomes.** Balls, called and swinging strikes, fouls, walks, strikeouts, hit-by-pitch, hits, outs and runs all resolve. A foul with two strikes stays alive. Three outs end the half-inning. Standard count and force rules apply to walks and hit-by-pitch.
-- **MATCH-03 — Lineups and roles.** Each club has a nine-batter order with a designated hitter and one starting pitcher who works the whole game. The pitcher is not in the batting order. The batting order wraps. Each club has nine batters plus a pitcher: 20 original players in the slice. There are no substitutions.
+- **MATCH-03 — Lineups and roles.** Each club has a nine-batter order with a designated hitter and one starting pitcher who works the whole game. The pitcher is not in the batting order. The batting order wraps. Each club has nine batters plus a pitcher: 80 original players. There are no substitutions.
 - **MATCH-04 — Basic base running.** Runners occupy first, second and third. Walk and hit-by-pitch force advances apply. On fair hits, runners advance automatically by default; during a live play the player can select a runner and send or return them. Before a pitch, a runner can be told to steal. Ground balls with a runner on first and fewer than two outs can become double plays.
 - **MATCH-05 — Fielding plays.** A ball in play can be caught for an out, fielded and thrown for a force, become a hit, or become an error. Baserunners can be caught stealing. Outfield and infield outcomes are arcade-readable, not a ball-flight simulation.
-- **MATCH-06 — Two clubs, one ballpark.** The slice ships with two original clubs, their players and one original ballpark. Club and player names, art, text and audio are original. No real-world team, player, league or broadcast branding appears in the game.
+- **MATCH-06 — Eight clubs, one ballpark.** The game ships with eight original clubs, their players and one original ballpark. Every club spends the same 20 stat points on hitting, throwing, fielding and running, and has one special trick (`src/data/clubs.json`). Club and player names, art, text and audio are original. No real-world team, player, league or broadcast branding appears in the game.
 
 ### Pitching, hitting and fielding
 
 - **PITCH-01 — Pitching.** Before delivery, the player chooses one of three pitch types, drags a target in or around the strike zone, then holds and releases THROW as the accuracy ring closes on its sweet spot. Timing and target quality affect the pitch result. Input is locked once the ball is released.
-- **BAT-01 — Batting.** The player moves a swing reticle inside the strike zone and taps SWING to time the pitch. Contact quality comes from timing and reticle overlap. Not swinging takes the pitch for a ball or strike. The CPU delivers all opponent pitches.
+- **BAT-01 — Batting.** The player moves a swing reticle inside the strike zone and taps SWING to time the pitch. The reticle keeps moving until the swing, and is drawn as big as the bat's reach. A thin ring rides on the ball and turns yellow when it is time. Contact quality comes from timing and reticle overlap. Not swinging takes the pitch for a ball or strike. The CPU delivers all opponent pitches.
 - **FIELD-01 — The nameplate rule.** On defence, every non-pitcher has a small name tag floating above them. Before a pitch, tapping a tag selects that fielder; their nameplate grows and hangs over them for the play. The pitcher has no selectable tag. If the player does not choose, the game selects the fielder nearest the projected play. The active nameplate stays pinned to the controlled fielder while the ball is live.
-- **FIELD-02 — Fielding.** After contact, the player moves the selected fielder. Once the ball is secured, base buttons throw it. The other fielders and CPU runners are AI-controlled. The selected fielder remains under control until the play ends or the half-inning ends.
+- **FIELD-02 — Fielding.** After contact, the player moves the selected fielder. Base buttons throw the ball; one tapped early is remembered and thrown as soon as the ball arrives. Control passes to whoever has the ball. The other fielders and CPU runners are AI-controlled. The selected fielder remains under control until the play ends or the half-inning ends.
 
 ### Dirty play and the rulesets
 
@@ -107,7 +107,7 @@ The full list of dirty actions is open in future versions. Nothing is ruled out 
 ## Not in the vertical slice
 
 - Full nine-inning games, seasons, a franchise, roster management, player growth, trades or unlocks.
-- More than two clubs or one ballpark.
+- More than one ballpark.
 - More dirty actions, more Sign Lift-style dugout games, or more than one scrap type.
 - Bullpens, substitutions, injuries, ejections, suspensions or a “Bush League” official-enforcement ruleset.
 - Online multiplayer, cloud saves, accounts, online leaderboards, live events or any server feature.
@@ -142,12 +142,12 @@ Final title and trademark check, club and player names, art and audio direction,
 
 Added on request. These replace the older rules they name.
 
-- **CAM-01: five cameras.** Catcher's Eyes (from the head of the kneeling catcher), Strike Zone, High, Behind Pitcher and Wide. Pitching and batting each remember their own. The view cuts to Wide when the ball is hit. Home runs are shown again from down low; a tap skips it, and Reduce Motion turns it off.
+- **CAM-01: five cameras.** Catcher's Eyes (from the head of the kneeling catcher), Strike Zone, High, Behind Pitcher and Wide. Pitching and batting each remember their own (replaces UX-01's fixed camera). Wide also leans in on the batter and follows the ball. The view cuts to Wide when the ball is hit. Home runs are shown again from down low; a tap skips it, and Reduce Motion turns it off.
 - **PITCH-02: the meter (replaces PITCH-01's ring).** Three taps: wind up, power, accuracy. More power is faster and harder to control. The aim marker stays until the ball reaches the plate. Only the pitcher sees it.
 - **BAT-02: hitting.** A mark on the zone starts where the ball looks like it is going, then slides to where it is really going. Normal, Contact and Power swings. A report card after each swing says early or late and shows the bat against the ball.
 - **FIELD-03: be anyone (replaces FIELD-01 and the "pitcher is never in the selection" promise).** Any of the nine fielders can be picked, before the pitch or while the ball is live.
 - **DUGOUT-02: sit out.** The computer fields while the player watches in a small window and plays four mini games: Tee Toss (power), Pine Tar (contact), Seed Spit (vision), Cap Shuffle (speed). One try each per half, zero to three stars, and the boost lasts one batting half. TAKE THE FIELD goes back at any time.
-- **CLUB-01: eight clubs** in four rival pairs (replaces MATCH-06's two). Totals of all ratings stay within 6% of each other.
+- **CLUB-01: rivals and spare arms.** The eight clubs of MATCH-06 form four rival pairs, and each has two relievers. Before the 20 points go on, club totals stay within 6% of each other. In 2,016 computer games every club won between 43% and 54%.
 - **HARD-01: Rookie, Veteran, Legend.** Veteran is the version 1 balance.
 - **ARM-01: stamina and bullpen (replaces "one starting pitcher").** A starter and two relievers. A pitcher who leaves cannot come back.
 - **PRACTICE-01: practice.** Pitching, hitting, the dugout games and Sign Lift, with no score and no saving.

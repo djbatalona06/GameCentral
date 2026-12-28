@@ -53,7 +53,7 @@ S-02  Setup              │
 
 ## 3. Starting a game
 
-1. On **S-02 Setup**, the two original club cards sit side by side. Tapping one marks it as the player's club; the other becomes the CPU. The player is always the home team.
+1. On **S-02 Setup**, two slots sit at the top, YOU and CPU, over one row of eight crests. Tap a slot, then a crest, to fill it. A card shows that club's stats and special trick. The player is always the home team.
 2. The **Scrap rules** control has two states:
    - **Full Scrap** — dirty actions are on. Selected on a first run.
    - **Clean** — dirty actions, Sign Lift, Grudge and scraps are off.
@@ -109,9 +109,9 @@ The CPU batter is in the box and the player is pitching.
 
 1. All eight non-pitcher name tags hover over their fielders: C, 1B, 2B, 3B, SS, LF, CF and RF. The pitcher has no selectable tag.
 2. The player may tap a tag. That fielder's nameplate grows, becomes the active nameplate for the play and stays highlighted. If the player does not choose one at the start of a half-inning, the default is the fielder nearest the projected play. The choice persists through the half-inning until another tag is tapped or the half ends; it locks as soon as the ball is live.
-3. The player chooses one of three pitch cards, drags the target with the left thumb and holds **THROW**. A closing accuracy ring runs on the target. Releasing at the sweet spot gives good control; releasing outside it gives a worse pitch.
+3. The player chooses one of three pitch cards, drags the target with the left thumb and taps **WIND UP**. A second tap sets the power and a third, on the line, sets the accuracy. The target stays on screen the whole time.
 4. In Full Scrap, **LOAD IT UP** is a stamp-styled control beside the pitch cards. Tapping it before delivery arms the next three pitches (or the rest of the half) and shows the count. It is disabled while armed. Clean does not show it.
-5. When THROW is released, the ball is in flight. No further input can change that pitch. The play resolves into the common outcome below.
+5. After the third tap, the ball is in flight. No further input can change that pitch. The play resolves into the common outcome below.
 
 ### 5.2 Pre-pitch at bat — `PRE_PITCH_BATTING`
 

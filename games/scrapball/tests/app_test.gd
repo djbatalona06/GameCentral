@@ -267,5 +267,6 @@ func test_cameras_and_clubs() -> void:
 		var club: Dictionary = Data.clubs[id]
 		t.ok(club.lineup.size() == 9 and club.bullpen.size() == 2 and Look.frames.has(id + "/crest"), "%s is a whole club" % id)
 		t.eq(Data.clubs[club.rival].rival, id, "%s and its rival agree" % id)
-		talent.append(club.lineup.reduce(func(n: float, p: Dictionary) -> float: return n + p.power + p.contact + p.speed + p.glove + p.arm, 0.0))
+		# The players as written, before the club's own 20 points go on top (rules_test counts those).
+		talent.append(Data._load("clubs")[id].lineup.reduce(func(n: float, p: Dictionary) -> float: return n + p.power + p.contact + p.speed + p.glove + p.arm, 0.0))
 	t.ok(talent.max() / talent.min() < 1.06, "no club is far better than another")

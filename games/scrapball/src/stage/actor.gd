@@ -2,8 +2,10 @@
 class_name Actor extends Node2D
 
 const FULL := 250.0 ## picture pixels for someone standing up straight
+const STILL := ["ready", "stand", "set", "set_back", "stance", "crouch", "mitt"] ## poses that breathe
+const RUN_FRAMES := 8
 
-static var _shirts: ShaderMaterial
+static var jersey: ShaderMaterial
 
 var club := ""
 var face := 0
@@ -11,24 +13,32 @@ var build := 1.0 ## how wide they are
 var pose := ""
 var facing := 1.0
 var stride := 0.0
+var rig := Node2D.new() ## body and head together, for squash, lean and wobble
 
 var _body := Sprite2D.new()
 var _head := Sprite2D.new()
 var _shadow := Sprite2D.new()
 var _wear := {} ## name -> Sprite2D
 var _wears: Array = []
+var _next: Array = [] ## poses still to come
+var _each := 0.05 ## seconds per pose
+var _left := 0.0
+var _squash := 0.0
+var _clock := randf() * TAU
 
 
 func _init() -> void:
+	if jersey == null:
+		jersey = ShaderMaterial.new()
+		jersey.shader = load("res://src/stage/jersey.gdshader")
+	add_child(_shadow)
+	add_child(rig)
 	for part: Sprite2D in [_shadow, _body, _head]:
 		part.texture = Look.sheet
 		part.region_enabled = true
-		add_child(part)
-	if _shirts == null:
-		_shirts = ShaderMaterial.new()
-		_shirts.shader = load("res://src/stage/jersey.gdshader")
-	_body.material = _shirts
-	_head.material = _shirts
+		if part != _shadow:
+			part.material = jersey
+			rig.add_child(part)
 	_shadow.region_rect = Look.region("fx/shadow")
 	_shadow.scale = Vector2(1.5, 0.9)
 	_shadow.z_index = -1
@@ -51,9 +61,9 @@ func dress(new_club: String, who: Dictionary) -> void:
 			_wear[what] = Sprite2D.new()
 			_wear[what].texture = Look.sheet
 			_wear[what].region_enabled = true
-			add_child(_wear[what])
+			rig.add_child(_wear[what])
 	face = look
-	build = 0.96 + 0.2 * (who.get("power", 0.5) - 0.4)
+	build = 0.96 + 0.2 * (clampf(who.get("power", 0.5), 0.3, 1.0) - 0.4)
 	pose = ""
 
 
@@ -63,17 +73,41 @@ func place(at: Vector2, height: float) -> void:
 	scale = Vector2.ONE * (height / FULL)
 
 
+## Take up one pose now.
 func strike(new_pose: String, new_facing := facing) -> void:
+	if new_pose == pose and new_facing == facing:
+		return
+	_next = []
+	_squash = 1.0
+	_show(new_pose, new_facing)
+
+
+## Move through several poses and hold the last one.
+func act(poses: Array, each: float, new_facing := facing) -> void:
+	_next = poses.slice(1)
+	_each = each
+	_left = each
+	_show(poses[0], new_facing)
+
+
+## Legs keep time with the ground covered, so nobody skates.
+func run(distance: float, new_facing: float) -> void:
+	stride = fmod(stride + distance, 11.0)
+	_next = []
+	_show("run%d" % (int(stride / 11.0 * RUN_FRAMES) % RUN_FRAMES), new_facing)
+
+
+func _show(new_pose: String, new_facing: float) -> void:
 	if new_pose == pose and new_facing == facing:
 		return
 	pose = new_pose
 	facing = new_facing
-	var name_of := "people/" + pose
+	var name_of := "body/" + pose
 	var frame: Dictionary = Look.frames[name_of]
 	_body.region_rect = Look.region(name_of)
 	_body.offset = Vector2(-frame.r[2] * 0.5, 16.0 - frame.r[3])
 	_body.scale = Vector2(facing * build, 1)
-	var head := "people/head%d/%s" % [face, frame.view]
+	var head := "head%d/%s" % [face, frame.view]
 	_head.region_rect = Look.region(head)
 	_head.offset = Vector2(Look.frames[head].dx, -6)
 	_head.position = Vector2(frame.head[0] * facing * build, frame.head[1])
@@ -89,7 +123,18 @@ func strike(new_pose: String, new_facing := facing) -> void:
 			part.scale = _head.scale
 
 
-## Legs keep time with the ground covered, so nobody skates.
-func run(distance: float, new_facing: float) -> void:
-	stride += distance
-	strike("run1" if fmod(stride, 11.0) < 5.5 else "run2", new_facing)
+func _process(delta: float) -> void:
+	if _next:
+		_left -= delta
+		if _left <= 0.0:
+			_left += _each
+			_show(_next.pop_front(), facing)
+	if Settings.calm():
+		rig.scale = Vector2.ONE
+		return
+	_clock += delta
+	_squash = maxf(0.0, _squash - delta * 6.0)
+	var tall := 1.0 - 0.07 * _squash * _squash
+	if pose in STILL:
+		tall += sin(_clock * 2.6) * 0.013
+	rig.scale = Vector2(2.0 - tall, tall)
