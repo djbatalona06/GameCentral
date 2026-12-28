@@ -6,6 +6,7 @@ enum { SOLO, HOST, GUEST }
 var stage := Stage.new()
 var view := MatchView.new()
 var cards := Screens.new() ## break and result
+var career := Career.new()
 var menus := Screens.new() ## title, setup, pause, help and settings, on top of everything
 var browser := Browser.new()
 var game := MatchController.new()
@@ -30,7 +31,7 @@ func _ready() -> void:
 	add_child(game)
 	add_child(stage)
 	view.stage = stage
-	for pair: Array in [[1, view], [2, null], [3, cards], [4, menus]]:
+	for pair: Array in [[1, view], [2, null], [3, cards], [4, career], [5, menus]]:
 		var layer := _special_layer if pair[1] == null else CanvasLayer.new()
 		layer.layer = pair[0]
 		add_child(layer)
@@ -42,6 +43,11 @@ func _ready() -> void:
 	view.pause_pressed.connect(_pause)
 	view.dugout_pressed.connect(func() -> void: _ask({"m": "bench", "on": true}))
 	cards.chose.connect(_on_choice)
+	career.browser = browser
+	career.play.connect(_play_career)
+	career.left.connect(_title)
+	career.save_failed.connect(_on_save_failed)
+	browser.file_opened.connect(career.restore)
 	menus.chose.connect(_on_choice)
 	browser.hidden_away.connect(func() -> void:
 		if _playing:
@@ -71,7 +77,7 @@ func _fit() -> void:
 	stage.position = ((size - Vector2(1280, 720)) / 2).round() if _dugout == null else _dugout.window().position
 	stage.scale = Vector2.ONE * (1.0 if _dugout == null else Dugout.SCALE)
 	var scale_down := 1280.0 / maxf(1.0, DisplayServer.window_get_size().x) if size.x <= 1280 else 720.0 / maxf(1.0, DisplayServer.window_get_size().y)
-	for frame: MarginContainer in [view.frame, cards.frame, menus.frame]:
+	for frame: MarginContainer in [view.frame, cards.frame, career.frame, menus.frame]:
 		for i in 4:
 			frame.add_theme_constant_override("margin_" + ["left", "top", "right", "bottom"][i], roundi(_edges[i] * scale_down))
 	if _special:
@@ -92,7 +98,9 @@ func _title(note := "") -> void:
 	view.practising = false
 	_role = SOLO
 	view.visible = false
+	Look.kits = {}
 	cards.clear()
+	career.clear()
 	_close_special()
 	_close_dugout()
 	stage.loiter()
@@ -108,6 +116,7 @@ func _title(note := "") -> void:
 func _enter_match() -> void:
 	_playing = true
 	menus.clear()
+	career.clear()
 	view.visible = true
 	view.side = _my_side()
 	view.rival = "CPU" if _role == SOLO else ("AWAY" if _role == HOST else "HOME")
@@ -129,6 +138,10 @@ func _on_choice(what: String, value: Variant) -> void:
 			else:
 				menus.setup(false)
 		"setup": menus.setup(false)
+		"career":
+			_title()
+			menus.clear()
+			career.enter()
 		"practice": menus.practice()
 		"practice_half": _practice(value)
 		"practice_dugout": _open_dugout(true)
@@ -185,6 +198,15 @@ func _start(picks: Dictionary) -> void:
 	var s := Rules.new_match(randi(), picks.full, picks.club, picks.foe, [friend, true])
 	s.difficulty = picks.hard
 	game.begin(s, [MatchController.FAR if friend else MatchController.CPU, MatchController.HERE])
+
+
+func _play_career(s: MatchState, fresh: bool) -> void:
+	_enter_match()
+	game.saving = true
+	if fresh:
+		game.begin(s, [MatchController.CPU, MatchController.HERE])
+	else:
+		game.resume(s)
 
 
 ## One half of baseball that never ends and is never saved.
@@ -316,7 +338,7 @@ func _open_phase(s: Dictionary) -> void:
 		MatchState.BREAK:
 			cards.half_break(s, _my_side())
 		MatchState.OVER:
-			cards.result(s, _my_side())
+			cards.result(s, _my_side(), career.record(MatchState.from_dict(s)) if s.career >= 0 else {})
 			Sound.play("win" if s.score[_my_side()] > s.score[1 - _my_side()] else "lose")
 		MatchState.SIGN_LIFT:
 			var lift := SignLift.new(Rules.sign_sequence(MatchState.from_dict(s)), mine)
@@ -404,7 +426,7 @@ func _friend_gone(text: String, can_return: bool) -> void:
 # ---------------------------------------------------------------- for the automatic tests only
 
 func _peek() -> String:
-	return JSON.stringify({"menu": menus.showing, "card": cards.showing, "special": _special.get_script().get_global_name() if _special else &"", "playing": _playing, "role": _role,
+	return JSON.stringify({"menu": menus.showing, "card": cards.showing, "career": career.showing, "season": career.season.to_dict() if career.season else {}, "special": _special.get_script().get_global_name() if _special else &"", "playing": _playing, "role": _role,
 		"paused": get_tree().paused, "mode": view.mode, "s": view.s, "flight": stage.flight, "t": stage.flight_time, "live": stage.snapshot,
 		"draws": Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), "fps": Performance.get_monitor(Performance.TIME_FPS),
 		"cpu": Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, "size": [get_viewport().get_visible_rect().size.x, get_viewport().get_visible_rect().size.y],

@@ -4,6 +4,7 @@ class_name Data
 static var tuning: Dictionary = _load("tuning")
 static var clubs: Dictionary = _load("clubs")
 static var field: Dictionary = _load("field")
+static var career: Dictionary = _load("career")
 
 const PITCHES: Array[String] = ["heat", "hook", "change"]
 const SPOTS: Array[String] = ["P", "C", "1B", "2B", "3B", "SS", "LF", "CF", "RF"]

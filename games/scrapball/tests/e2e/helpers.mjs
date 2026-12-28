@@ -59,19 +59,34 @@ export class Player {
 
   async tap(text) { const { x, y } = await this.find(text); await this.page.touchscreen.tap(x, y); await sleep(120); }
 
-  async hold(text, ready) {
-    const { x, y } = await this.find(text);
-    await this.touch('touchStart', [{ x, y }]);
-    await ready();
-    await this.touch('touchEnd', []);
-  }
-
   async touch(type, touchPoints) {
     this.cdp ??= await this.page.context().newCDPSession(this.page);
     await this.cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
   }
 
   async jump(state) { if ((await this.call('jump', JSON.stringify(state))) !== 'true') throw new Error('The game refused that state'); await sleep(250); }
+
+  // Browsers put saves away in the background. Waits until a file with these words in it has arrived.
+  async stored(file, words) {
+    const look = () => this.page.evaluate(async ([f, w]) => {
+      const result = (ask) => new Promise((ok, no) => { ask.onsuccess = () => ok(ask.result); ask.onerror = no; });
+      for (const { name } of await indexedDB.databases()) {
+        const db = await result(indexedDB.open(name));
+        try {
+          for (const table of db.objectStoreNames) {
+            const store = db.transaction(table).objectStore(table);
+            const [keys, values] = await Promise.all([result(store.getAllKeys()), result(store.getAll())]);
+            if (keys.some((k, i) => String(k).includes(f) && values[i].contents && new TextDecoder().decode(values[i].contents).includes(w))) return true;
+          }
+        } finally { db.close(); }
+      }
+      return false;
+    }, [file, words]);
+    for (const end = Date.now() + 15000; !(await look());) {
+      if (Date.now() > end) throw new Error(`Nothing saved in ${file} with ${words}`);
+      await sleep(100);
+    }
+  }
 
   async shot(name) { if (this.shots) await this.page.screenshot({ path: `${this.shots}/${name}.png` }); }
 }

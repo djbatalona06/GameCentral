@@ -286,7 +286,8 @@ func half_break(s: Dictionary, my_side: int) -> void:
 	_corner_pause()
 
 
-func result(s: Dictionary, my_side: int) -> void:
+## earned: what a career game added to the progress meter (see Season.record).
+func result(s: Dictionary, my_side: int, earned := {}) -> void:
 	var won := 0 if s.score[0] > s.score[1] else 1
 	var card := Look.card()
 	var page := Look.stack(12)
@@ -306,7 +307,11 @@ func result(s: Dictionary, my_side: int) -> void:
 	top.add_child(seal)
 	page.add_child(top)
 	page.add_child(_line_score(s))
-	for line: String in s.highlights:
+	if earned:
+		var sum := "%s %d  ·  RUNS %d  ·  HOME RUNS %d%s" % ["WIN" if earned.won else "LOSS", earned.base, earned.runs, earned.homers, "  ·  RIVALS %d" % earned.rival if earned.rival else ""]
+		page.add_child(Look.label("PROGRESS +%d%s" % [earned.gained, "   LEVEL UP!" if earned.levels else ""], 40, Look.STAMP, Look.slab))
+		page.add_child(Look.label(sum, 30, Look.INK, Look.bold))
+	for line: String in s.highlights if not earned else []:
 		var l := Look.label("·  " + line, 30)
 		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		l.custom_minimum_size.x = 700
@@ -316,7 +321,7 @@ func result(s: Dictionary, my_side: int) -> void:
 	home.custom_minimum_size.x = 200
 	foot.add_child(home)
 	foot.add_child(Look.space())
-	var again := _pick(Look.button("PLAY AGAIN", "mustard", 46), "again")
+	var again := _pick(Look.button("CAREER" if s.career >= 0 else "PLAY AGAIN", "mustard", 46), "career" if s.career >= 0 else "again")
 	again.custom_minimum_size.x = 360
 	foot.add_child(again)
 	page.add_child(foot)

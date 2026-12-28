@@ -148,7 +148,7 @@ func hear(side: int, ask: Dictionary) -> void:
 				_commit()
 				_go()
 		["again", Mode.PHASE, _]:
-			if s.phase == MatchState.OVER:
+			if s.phase == MatchState.OVER and s.career < 0:
 				var hard := s.difficulty
 				s = Rules.new_match(randi(), s.full_scrap, s.clubs[1], s.clubs[0], s.humans)
 				s.difficulty = hard

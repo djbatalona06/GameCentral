@@ -2,7 +2,7 @@
 // npm run test:e2e            everything, several at once
 // npm run test:e2e -- link    only the scenes with "link" in their name
 import assert from 'node:assert/strict';
-import { mkdirSync, rmSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { serve } from '../../scripts/serve.mjs';
 import { launch, PHONE, play, playDrill, Player, sleep, throwPitch } from './helpers.mjs';
@@ -179,6 +179,84 @@ const scenes = {
     await p.tap('QUIT');
     await p.until((g) => g.menu === 'title', 'the title');
     assert.equal(await p.call('point', 'CONTINUE'), '', 'practice is never saved');
+  },
+
+  async 'career'(player) {
+    const p = await player();
+    await p.tap('CAREER');
+    await p.tap('Tin City Magpies');
+    await p.shot('career-new');
+    await p.tap('START CAREER');
+    let g = await p.until((x) => x.career === 'career', 'the career page');
+    assert.equal(await p.call('point', 'Upgrade power'), '', 'no tokens yet');
+    const club = g.season.club;
+    // Finishes the game being played with this score. It is the real ending, only sooner.
+    const finish = async (us, them, homers) => {
+      const { s } = await p.until(ready, 'the first pitch');
+      const slugs = [Array(9).fill(0), [0, 0, homers, 0, 0, 0, 0, 0, 0]];
+      await p.jump({ ...s, phase: 'GAME_OVER', inning: 3, half: 1, score: [them, us], line: [[them, 0, 0], [us, 0, 0]], slugs });
+      return p.until((x) => x.card === 'result', 'the result');
+    };
+    await p.tap('PLAY NEXT GAME');
+    g = await p.until(ready, 'the first pitch');
+    assert.equal(g.s.clubs[1], club);
+    await p.tap('Pause');
+    await p.tap('QUIT');
+    await p.stored('career_match', 'PRE_PITCH');
+    await p.reload();
+    await p.tap('CAREER');
+    await p.tap('CONTINUE GAME');
+    await finish(7, 2, 3);
+    await p.shot('career-result');
+    await p.tap('CAREER');
+    g = await p.until((x) => x.career === 'career', 'the career page again');
+    assert.equal(g.season.played, 1);
+    assert.ok(g.season.progress >= 245, 'win, runs and home runs all count');
+    await p.stored('career_', '\\"played\\":1');
+    await p.reload();
+    await p.tap('CAREER');
+    g = await p.until((x) => x.career === 'career', 'the saved career');
+    assert.equal(g.season.played, 1, 'a finished game counts once, even after a restart');
+    for (let i = 1; i < 14; i++) {
+      await p.tap('PLAY NEXT GAME');
+      await finish(i % 4 ? 8 : 1, 2, i % 4 ? 2 : 0);
+      await p.tap('CAREER');
+      await p.until((x) => x.career === 'career', 'the career page');
+    }
+    await p.shot('career-team-before');
+    await p.tap('Upgrade power');
+    await p.tap('BRICK');
+    await p.tap('SHADES');
+    await p.tap('GOLD CHAIN');
+    await p.shot('career-team');
+    for (const tab of ['SCHEDULE', 'RANKINGS']) { await p.tap(tab); await p.shot(`career-${tab.toLowerCase()}`); }
+    await p.tap('PLAY NEXT GAME');
+    g = await p.until(ready, 'the semi-final');
+    assert.equal(g.s.mods[1][0], 1, 'the upgrade is in the game');
+    await p.shot('career-kit');
+    await finish(5, 1, 1);
+    await p.tap('CAREER');
+    await p.tap('PLAY NEXT GAME');
+    await finish(6, 1, 1);
+    await p.tap('CAREER');
+    g = await p.until((x) => x.season.trophies?.length === 1, 'the trophies');
+    assert.equal(g.season.trophies[0].champion, club);
+    await p.shot('career-trophies');
+    const waiting = p.page.waitForEvent('download');
+    await p.tap('SAVE A COPY');
+    const copy = await (await waiting).path();
+    await p.tap('START YEAR 2');
+    await p.tap('TROPHIES');
+    const restore = async (file) => { const choosing = p.page.waitForEvent('filechooser'); await p.tap('RESTORE'); await (await choosing).setFiles(file); await p.until((x) => x.career === 'question', 'a question'); };
+    await restore({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{"game":"nope"}') });
+    await p.shot('career-bad-copy');
+    await p.tap('OK');
+    assert.equal((await p.peek()).season.year, 2, 'a bad file changes nothing');
+    await restore({ name: 'good.json', mimeType: 'application/json', buffer: readFileSync(copy) });
+    await p.tap('RESTORE IT');
+    assert.equal((await p.peek()).season.year, 1, 'the copy is back');
+    await p.tap('TITLE');
+    await p.until((x) => x.menu === 'title', 'the title');
   },
 
   async 'home run replay'(player) {

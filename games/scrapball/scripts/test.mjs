@@ -13,7 +13,7 @@ const run = (bin, args) => new Promise((ok) => {
 });
 
 await run(godot, ['--headless', '--import']);
-const suites = [['rules_test'], ['live_test'], ['app_test'], ...[0, 1, 2, 3].map((n) => ['season_test', String(n)])];
+const suites = [['rules_test'], ['live_test'], ['app_test'], ['career_test'], ...[0, 1, 2, 3].map((n) => ['season_test', String(n)])];
 const jobs = suites.map((s) => [s.join(' '), godot, ['--headless', '-s', 'tests/run.gd', '--', ...s]]);
 jobs.push(['the whole game opens', godot, ['--headless', '--quit-after', '5']]); // catches a script that does not compile
 jobs.push(['bush server and notes', process.execPath, ['--test', 'tests/bush.test.mjs']]);
