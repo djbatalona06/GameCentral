@@ -29,10 +29,15 @@ static func fence(at: Vector2) -> float:
 	return lerpf(field.fence.corner, field.fence.center, maxf(0.0, cos(2.0 * angle)))
 
 
+## Everyone who can pitch for a club: the starter, then the bullpen.
+static func staff(club: String) -> Array:
+	return [clubs[club].pitcher] + clubs[club].bullpen
+
+
 ## The player standing at fielding spot i (0 = pitcher) for a club.
-static func fielder(club: String, i: int) -> Dictionary:
+static func fielder(club: String, i: int, arm := 0) -> Dictionary:
 	if i == 0:
-		return {"name": clubs[club].pitcher.name, "speed": 0.4, "glove": 0.5, "arm": 0.7}
+		return {"name": staff(club)[arm].name, "speed": 0.4, "glove": 0.5, "arm": 0.7}
 	for p: Dictionary in clubs[club].lineup:
 		if p.pos == SPOTS[i]:
 			return p

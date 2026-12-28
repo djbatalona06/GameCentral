@@ -2,6 +2,7 @@
   "grifters": {
     "name": "Gravel Pit Grifters", "short": "GRIFTERS", "abbr": "GRV", "color": "#7a3550",
     "pitcher": { "name": "JUNK", "control": 0.6, "stuff": 0.55 },
+    "bullpen": [{ "name": "SMUDGE", "control": 0.45, "stuff": 0.75 }, { "name": "OLD PETE", "control": 0.75, "stuff": 0.3 }],
     "lineup": [
       { "name": "ROOK",     "pos": "SS", "bats": "R", "power": 0.4,  "contact": 0.7,  "speed": 0.85, "glove": 0.75, "arm": 0.7 },
       { "name": "MOSS",     "pos": "1B", "bats": "L", "power": 0.6,  "contact": 0.65, "speed": 0.4,  "glove": 0.6,  "arm": 0.45 },
@@ -17,6 +18,7 @@
   "haymakers": {
     "name": "Boiler Bay Haymakers", "short": "HAYMAKERS", "abbr": "BOI", "color": "#28586a",
     "pitcher": { "name": "RIVET", "control": 0.5, "stuff": 0.65 },
+    "bullpen": [{ "name": "CLINKER", "control": 0.4, "stuff": 0.8 }, { "name": "GAUGE", "control": 0.7, "stuff": 0.35 }],
     "lineup": [
       { "name": "WICK",  "pos": "CF", "bats": "L", "power": 0.35, "contact": 0.7,  "speed": 0.95, "glove": 0.75, "arm": 0.55 },
       { "name": "COG",   "pos": "2B", "bats": "R", "power": 0.45, "contact": 0.7,  "speed": 0.6,  "glove": 0.75, "arm": 0.55 },

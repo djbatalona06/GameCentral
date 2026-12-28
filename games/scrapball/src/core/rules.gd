@@ -12,7 +12,59 @@ static func new_match(seed_value: int, full_scrap: bool, home: String, away: Str
 	return s
 
 
+# ---------------------------------------------------------------- ratings
+
+const MOD := {"power": 0, "contact": 1, "speed": 2, "glove": 3, "arm": 3, "control": 4, "stuff": 4}
+const BUFF := {"power": 0, "contact": 1, "speed": 3}
+
+
+## How good someone is right now: born with it + career upgrades + dugout stars.
+## Every rule reads ratings through here, so an upgrade can never be forgotten somewhere.
+static func rating(s: MatchState, side: int, who: Dictionary, stat: String) -> float:
+	var t: Dictionary = Data.tuning.ratings
+	var n: float = who[stat] + t.upgrade * s.mods[side][MOD[stat]]
+	if side == s.half and BUFF.has(stat):
+		n += t.star * s.buffs[side][BUFF[stat]]
+	return clampf(n, 0.0, t.top)
+
+
+static func level(s: MatchState) -> Dictionary:
+	return Data.tuning.difficulty[s.difficulty]
+
+
+## How sharp the computer is. Computer against computer is always the middle setting.
+static func cpu_skill(s: MatchState) -> float:
+	return level(s).cpu if s.humans[0] or s.humans[1] else 1.0
+
+
+## A dugout game pays off the next time that side bats. Each one counts once per trip.
+static func finish_drill(s: MatchState, side: int, which: int, stars: int) -> bool:
+	var allowed: bool = s.benched[side] and side == s.fielding_side() or s.phase == MatchState.BREAK and side == s.half
+	if not allowed or which not in range(4) or s.drills[side][which]:
+		return false
+	s.drills[side][which] = 1
+	s.buffs[side][which] = clampi(stars, 0, 3)
+	return true
+
+
 # ---------------------------------------------------------------- pitching
+
+## 1 = fresh arm, 0 = nothing left.
+static func freshness(s: MatchState) -> float:
+	return clampf(s.stamina[s.fielding_side()] / float(Data.tuning.stamina.tired), 0.0, 1.0)
+
+
+static func can_change_pitcher(s: MatchState) -> bool:
+	return s.balls == 0 and s.strikes == 0 and s.pitcher_index[s.fielding_side()] < 2
+
+
+static func change_pitcher(s: MatchState) -> void:
+	if can_change_pitcher(s):
+		s.pitcher_index[s.fielding_side()] += 1
+		s.stamina[s.fielding_side()] = 100
+		s.loaded = 0
+
+
 
 static func can_load(s: MatchState) -> bool:
 	return s.full_scrap and s.loaded == 0
@@ -25,22 +77,29 @@ static func load_up(s: MatchState) -> void:
 
 
 ## Half-width of the release sweet spot, as a share of the whole ring.
-static func sweet_band(s: MatchState) -> float:
+## A harder throw leaves less room for error, and so does a tired arm.
+static func sweet_band(s: MatchState, power := 0.5) -> float:
 	var t: Dictionary = Data.tuning.pitching
-	return t.sweet_band * (t.loaded_band if s.loaded > 0 else 1.0)
+	var band: float = t.sweet_band * (t.loaded_band if s.loaded > 0 else 1.0) * lerpf(t.easy_band, t.hard_band, power)
+	if s.humans[s.fielding_side()] and not s.benched[s.fielding_side()]:
+		band *= level(s).band
+	return band * lerpf(Data.tuning.stamina.band, 1.0, freshness(s))
 
 
 ## Turns a chosen pitch, target and release error (-1 early .. 1 late) into a ball in flight.
 ## Strike-zone space: the zone runs from -1 to 1 both ways, y is up.
-static func deliver(s: MatchState, type: String, target: Vector2, error: float) -> Dictionary:
+## power runs from 0 (soft and safe) to 1 (all out).
+static func deliver(s: MatchState, type: String, target: Vector2, error: float, power := 0.5) -> Dictionary:
 	var t: Dictionary = Data.tuning.pitching
 	var kind: Dictionary = Data.tuning.pitches[type]
 	var rng := Rng.new(s.rng)
 	var loaded := s.loaded > 0
-	var band := sweet_band(s)
+	var side := s.fielding_side()
+	var fresh := freshness(s)
+	var band := sweet_band(s, power)
 	var miss := clampf((absf(error) - band) / (1.0 - band), 0.0, 1.0)
-	var control: float = s.pitcher().control
-	var scatter: float = (t.sweet_scatter + t.miss_scatter * miss) * (1.3 - 0.5 * control)
+	var control := rating(s, side, s.pitcher(), "control")
+	var scatter: float = (t.sweet_scatter + t.miss_scatter * miss) * (1.3 - 0.5 * control) * lerpf(Data.tuning.stamina.scatter, 1.0, fresh)
 	if loaded:
 		scatter *= t.loaded_scatter
 	var angle := rng.unit() * TAU
@@ -49,10 +108,12 @@ static func deliver(s: MatchState, type: String, target: Vector2, error: float) 
 	var wild: bool = loaded and absf(error) >= t.wild_error and rng.chance(t.wild_chance)
 	if wild:
 		at = Vector2(1.7 * s.side_sign(), -1.7)
-	var bend: float = (0.85 + 0.3 * s.pitcher().stuff) * (t.loaded_break if loaded else 1.0)
+	var bend: float = (0.85 + 0.3 * rating(s, side, s.pitcher(), "stuff")) * (t.loaded_break if loaded else 1.0)
+	var tiring: float = Data.tuning.stamina.per_pitch * lerpf(0.7, 1.3, power) * (1.0 if s.pitcher_index[side] == 0 else Data.tuning.stamina.relief)
+	s.stamina[side] = maxi(0, s.stamina[side] - roundi(tiring))
 	s.rng = rng.state
 	return {
-		"type": type, "x": at.x, "y": at.y, "time": kind.time, "loaded": loaded, "wild": wild,
+		"type": type, "x": at.x, "y": at.y, "time": kind.time * lerpf(t.soft_time, t.hard_time, power) * lerpf(Data.tuning.stamina.slow, 1.0, fresh), "loaded": loaded, "wild": wild,
 		"break_x": -kind.break_x * bend, "break_y": kind.break_y * bend,
 	}
 
@@ -73,11 +134,18 @@ static func can_lean(s: MatchState, flight: Dictionary) -> bool:
 # ---------------------------------------------------------------- at the plate
 
 static func swing_window(s: MatchState) -> float:
-	return Data.tuning.batting.swing_window * (Data.tuning.batting.fired_up if s.fired_up() else 1.0)
+	var easy: float = level(s).window if s.humans[s.half] else 1.0
+	return Data.tuning.batting.swing_window * easy * (Data.tuning.batting.fired_up if s.fired_up() else 1.0)
 
 
-## Settles one pitch. action: {do: "take" | "swing" | "lean", t, x, y}
-##   t is the timing error (-1 early .. 1 late), x/y is where the bat was aimed.
+## How far from the middle of the hit area a ball can be and still be touched, in strike-zone units.
+static func reach(s: MatchState, kind := 0) -> float:
+	var b: Dictionary = Data.tuning.batting
+	return b.reach * b.swings[kind].reach * (1.0 + b.reach_contact * (rating(s, s.half, s.batter(), "contact") - 0.55))
+
+
+## Settles one pitch. action: {do: "take" | "swing" | "lean", t, x, y, kind}
+##   t is the timing error (-1 early .. 1 late), x/y is where the bat was aimed, kind is 0 normal, 1 contact, 2 power.
 ## Returns {call, events, contact?}. When call is "in_play" a LivePlay must finish the job.
 static func plate(s: MatchState, flight: Dictionary, action: Dictionary, steal_from := 0) -> Dictionary:
 	var rng := Rng.new(s.rng)
@@ -90,15 +158,16 @@ static func plate(s: MatchState, flight: Dictionary, action: Dictionary, steal_f
 		"swing":
 			out.call = "whiff"
 			var aim := Vector2(flight.x - action.x, flight.y - action.y)
-			var t := absf(action.t)
-			var d: float = aim.length() / b.reach
+			var kind: int = action.get("kind", 0)
+			var t: float = absf(action.t) / b.swings[kind].window
+			var d := aim.length() / reach(s, kind)
 			if t < 1.0 and d < 1.0:
 				var quality := (1.0 - pow(t, 1.6)) * (1.0 - pow(d, 1.6))
 				if quality < b.foul_quality or t > b.foul_timing or rng.chance(b.foul_chance):
 					out.call = "foul"
 				else:
 					out.call = "in_play"
-					out.contact = _contact(s, rng, action.t, aim.y, quality)
+					out.contact = _contact(s, rng, action.t, aim.y, quality, b.swings[kind].exit + (b.perfect_exit if t < b.perfect and d < b.perfect else 0.0))
 		"lean":
 			if can_lean(s, flight) and absf(action.t) <= 1.0:
 				out.call = "hit_by_pitch"
@@ -120,9 +189,9 @@ static func plate(s: MatchState, flight: Dictionary, action: Dictionary, steal_f
 	return out
 
 
-static func _contact(s: MatchState, rng: Rng, t: float, under: float, quality: float) -> Dictionary:
+static func _contact(s: MatchState, rng: Rng, t: float, under: float, quality: float, extra: float) -> Dictionary:
 	var b: Dictionary = Data.tuning.batting
-	var speed: float = b.exit_base + b.exit_quality * quality + b.exit_power * (s.batter().power - 0.5) + b.exit_noise * rng.bell()
+	var speed: float = b.exit_base + b.exit_quality * quality + b.exit_power * (rating(s, s.half, s.batter(), "power") - 0.5) + extra + b.exit_noise * rng.bell()
 	speed = clampf(speed, 38.0, 114.0)
 	var hard: bool = speed >= b.hard_hit
 	if hard:
@@ -158,6 +227,7 @@ static func _settle_count(s: MatchState, rng: Rng, out: Dictionary, flight: Dict
 	if s.strikes == 3:
 		events.append({"e": "strikeout", "who": s.batter().name})
 		s.outs += 1
+		s.ks[s.fielding_side()][s.pitcher_index[s.fielding_side()]] += 1
 		next_batter(s)
 	if s.outs == 3:
 		return
@@ -182,7 +252,7 @@ static func can_steal(s: MatchState, from: int) -> bool:
 static func _steal(s: MatchState, rng: Rng, from: int, flight: Dictionary, events: Array) -> void:
 	var t: Dictionary = Data.tuning.steal
 	var runner := Data.batter(s.clubs[s.half], s.bases[from - 1])
-	var p: float = t.base + t.speed * (runner.speed - 0.5) - t.arm * (Data.fielder(s.clubs[1 - s.half], 1).arm - 0.5)
+	var p: float = t.base + t.speed * (rating(s, s.half, runner, "speed") - 0.5) - t.arm * (rating(s, 1 - s.half, Data.fielder(s.clubs[1 - s.half], 1), "arm") - 0.5)
 	p += t.heat if flight.type == "heat" else t.slow
 	p += t.third if from == 2 else 0.0
 	var safe := rng.chance(p)
@@ -237,6 +307,8 @@ static func finish_live(s: MatchState, live: LivePlay) -> Array:
 	s.errors[1 - side] += live.errors
 	if live.is_hit():
 		s.hits[side] += 1
+	if events.any(func(e: Dictionary) -> bool: return e.e == "home_run"):
+		s.slugs[side][s.bat_index[side]] += 1
 	s.bases = live.final_bases()
 	for d in live.dirty:
 		add_grudge(s, Data.tuning.grudge.attempt + (Data.tuning.grudge.success if d else 0))
@@ -283,6 +355,9 @@ static func _close_half(s: MatchState) -> bool:
 	if s.fired_side >= 0 and s.half_key() >= s.fired_until:
 		s.fired_side = -1
 		s.fired_until = -1
+	s.buffs[s.half] = [0, 0, 0, 0]
+	s.drills[s.half] = [0, 0, 0, 0]
+	s.benched = [false, false]
 	s.inning += s.half
 	s.half = 1 - s.half
 	s.line[s.half].append(0)
@@ -367,13 +442,16 @@ static func finish_scrap(s: MatchState, winner: int) -> void:
 # ---------------------------------------------------------------- the computer player
 
 static func cpu_pitch(s: MatchState) -> Dictionary:
+	if s.stamina[s.fielding_side()] < Data.tuning.stamina.cpu_change:
+		change_pitcher(s)
 	var rng := Rng.new(s.rng)
 	var behind := s.balls - s.strikes
 	var type: String = Data.PITCHES[0] if rng.chance(0.4 + 0.1 * behind) else Data.PITCHES[1 + rng.pick(2)]
 	var size := 1.28 if behind > 0 else (1.55 if s.strikes == 2 else 1.42)
 	var pick := {
 		"type": type, "x": rng.between(-size, size), "y": rng.between(-size, size),
-		"error": clampf(rng.bell() * Data.tuning.cpu.release_sd, -1.0, 1.0),
+		"error": clampf(rng.bell() * Data.tuning.cpu.release_sd / cpu_skill(s), -1.0, 1.0),
+		"power": rng.between(0.3, 0.7),
 		"load": can_load(s) and rng.chance(Data.tuning.cpu.load_chance),
 	}
 	s.rng = rng.state
@@ -392,12 +470,12 @@ static func cpu_bat(s: MatchState, flight: Dictionary) -> Dictionary:
 		out.do = "lean"
 		out.t = 0.0 if rng.chance(c.lean_success) else 2.0
 	elif not flight.wild and rng.chance(swing_at):
-		var hard: float = c.corner_penalty * reach + c.break_penalty * bend - 0.35 * (s.batter().contact - 0.5)
-		var ease := swing_window(s) / float(Data.tuning.batting.swing_window)
+		var hard: float = c.corner_penalty * reach + c.break_penalty * bend - 0.35 * (rating(s, s.half, s.batter(), "contact") - 0.5)
+		var ease := swing_window(s) / float(Data.tuning.batting.swing_window) * cpu_skill(s)
 		out.do = "swing"
 		out.t = rng.bell() * (c.timing_sd + hard) / ease
-		out.x = flight.x + rng.bell() * (c.aim_sd + hard * 0.5) * 0.7
-		out.y = flight.y + rng.bell() * (c.aim_sd + hard * 0.5) * 0.7
+		out.x = flight.x + rng.bell() * (c.aim_sd + hard * 0.5) * 0.7 / cpu_skill(s)
+		out.y = flight.y + rng.bell() * (c.aim_sd + hard * 0.5) * 0.7 / cpu_skill(s)
 	s.rng = rng.state
 	return out
 
@@ -406,7 +484,7 @@ static func cpu_steal(s: MatchState) -> int:
 	var rng := Rng.new(s.rng)
 	var go := 0
 	for from in [2, 1]:
-		if can_steal(s, from) and s.outs < 2 and Data.batter(s.clubs[s.half], s.bases[from - 1]).speed > 0.6:
+		if can_steal(s, from) and s.outs < 2 and rating(s, s.half, Data.batter(s.clubs[s.half], s.bases[from - 1]), "speed") > 0.6:
 			if rng.chance(Data.tuning.cpu.steal_chance):
 				go = from
 				break

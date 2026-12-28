@@ -7,7 +7,7 @@ static func pitch(s: MatchState, on_live := Callable()) -> Dictionary:
 	if pick.load:
 		Rules.load_up(s)
 	var steal := Rules.cpu_steal(s)
-	var flight := Rules.deliver(s, pick.type, Vector2(pick.x, pick.y), pick.error)
+	var flight := Rules.deliver(s, pick.type, Vector2(pick.x, pick.y), pick.error, pick.power)
 	var result := Rules.plate(s, flight, Rules.cpu_bat(s, flight), steal)
 	var events: Array = result.events
 	if result.call == "in_play":
