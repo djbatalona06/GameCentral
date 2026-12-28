@@ -76,6 +76,16 @@ export class Player {
   async shot(name) { if (this.shots) await this.page.screenshot({ path: `${this.shots}/${name}.png` }); }
 }
 
+// Three taps: wind up, set the power, hit the line.
+export async function throwPitch(p, power = 0.6) {
+  await p.tap('WIND UP');
+  await p.until((g) => g.mode !== 2 || g.meter[1] >= power || g.meter[0] === 2, 'the power', 6);
+  const { x, y } = await p.find('SET POWER', 1);
+  await p.page.touchscreen.tap(x, y);
+  await p.until((g) => g.mode !== 2 || g.meter[0] === 2 && g.meter[2] > -0.08, 'the line', 6);
+  await p.page.touchscreen.tap(x, y);
+}
+
 // Plays like a person with good timing until test(game) is true.
 export async function play(p, test, what, seconds = 50) {
   const end = Date.now() + seconds * 1000;
@@ -89,7 +99,7 @@ export async function play(p, test, what, seconds = 50) {
     else if (g.special === 'SignLift' && batting) await press('SKIP');
     else if (g.special === 'Scrap') await press('TAP!');
     else if (g.mode === 1 && !batting) {
-      await p.hold('HOLD TO', async () => { await p.until((x) => x.held > -0.1 || x.mode !== 2 && x.mode !== 1, 'the ring', 8); }).catch(() => {});
+      await throwPitch(p).catch(() => {});
     } else if (g.mode === 3 && batting && g.t > g.flight.time - 0.1) await press('SWING');
     else if (g.mode === 4 && !batting && g.live.held >= 0 && g.live.best > 0) {
       const base = `${g.live.held}${g.live.best}`;
@@ -98,4 +108,21 @@ export async function play(p, test, what, seconds = 50) {
     } else await sleep(20);
   }
   throw new Error(`Played ${seconds}s without reaching: ${what}. Saw ${JSON.stringify(await p.peek()).slice(0, 600)}`);
+}
+
+// Plays whichever dugout game is open, using the hint of where to press, until it is over.
+export async function playDrill(p, halfway = async () => {}) {
+  const at = ([x, y]) => { const v = p.page.viewportSize(); return { x: x * v.width, y: y * v.height }; };
+  let shown = false;
+  let down = false;
+  for (const end = Date.now() + 40000; Date.now() < end;) {
+    const g = (await p.peek()).drill;
+    if (g.which === undefined) return;
+    if (g.over || !g.at.length) { await sleep(8); continue; }
+    if (g.which === 1) { await p.touch(down ? 'touchMove' : 'touchStart', [at(g.at)]); down = true; }
+    else if (g.which === 2) { await p.touch('touchStart', [at(g.at)]); await sleep(60); if (!shown) { shown = true; await halfway(g); } await p.touch('touchEnd', []); await sleep(60); }
+    else await p.touch('touchStart', [at(g.at)]).then(() => p.touch('touchEnd', []));
+    if (!shown && (g.which !== 1 || g.score)) { shown = true; await halfway(g); }
+  }
+  throw new Error('The dugout game never ended');
 }

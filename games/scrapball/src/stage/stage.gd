@@ -1,9 +1,7 @@
 ## The pop-up-book ballpark. Shows what it is told and decides nothing about the game.
 class_name Stage extends Node2D
 
-const ZONE := Vector2(640, 512) ## middle of the strike zone on screen
-const ZONE_HALF := Vector2(62, 66) ## one unit of the rules' strike-zone space
-const CATCHER_DROP := 10.0
+signal replay_done
 
 var state := {} ## the last saved state we were shown
 var tags: Array[Tag] = [] ## one per fielding spot; 0 (the pitcher) stays empty
@@ -30,7 +28,14 @@ var _trail: Array[Sprite2D] = []
 var _ball_at := Vector3.ZERO
 var _feet := Sprite2D.new()
 var _zone := Node2D.new()
+var _park: Sprite2D
+var _pictures := {} ## parks already loaded
 var _crowd: Array[Sprite2D] = []
+var _crowd_top := 60.0
+var _mitt := Sprite2D.new()
+var _marks := Marks.new()
+var _film: Array = [] ## this play's snapshots, kept for a home run replay
+var _film_at := -1.0
 var _excited := 0.0
 var _clock := 0.0
 var _shake := 0.0
@@ -39,23 +44,11 @@ var _held := -1
 var _steal := 0
 
 
-## Field feet to screen pixels. The painted park uses the same numbers.
-static func to_screen(at: Vector2, up := 0.0) -> Vector2:
-	var c: Dictionary = Data.field.camera
-	var k: float = c.focal / maxf(20.0, at.y + c.back)
-	return Vector2(c.center_x + at.x * k, c.horizon + (c.height - up) * k)
-
-
-static func tall(at: Vector2) -> float:
-	var c: Dictionary = Data.field.camera
-	return 150.0 * pow(c.focal / maxf(20.0, at.y + c.back) / 7.7, 0.75)
-
-
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_picture("park", Vector2(-240, -120))
-	for n in ["crowd_a", "crowd_b"]:
-		_crowd.append(_picture(n, Vector2(-240, 60)))
+	_park = _sheet()
+	for i in 2:
+		_crowd.append(_sheet())
 	_cut(_feet, "fx/feet", self)
 	_cut(_ball_shadow, "fx/shadow", self)
 	_bodies.y_sort_enabled = true
@@ -71,6 +64,8 @@ func _ready() -> void:
 			_runners.append(a)
 	_zone.draw.connect(_draw_zone)
 	add_child(_zone)
+	_cut(_mitt, "fx/mitt", self)
+	_mitt.position = Vector2(640, 716)
 	for i in 5:
 		var s := Sprite2D.new()
 		_cut(s, "fx/ball", self)
@@ -85,19 +80,40 @@ func _ready() -> void:
 		tags.append(_tag())
 	for i in 4:
 		runner_tags.append(_tag())
+	add_child(_marks)
 	_cut(band, "fx/band", self)
 	_cut(ring, "fx/ring", self)
 	_cut(target, "fx/target", self)
+	look_from("wide")
 
 
-func _picture(file: String, at: Vector2) -> Sprite2D:
+func _sheet() -> Sprite2D:
 	var s := Sprite2D.new()
-	s.texture = load("res://assets/%s.webp" % file)
 	s.centered = false
-	s.position = at
-	s.scale = Vector2.ONE * 1760.0 / s.texture.get_width()
 	add_child(s)
 	return s
+
+
+## Move the camera. Everyone is put back where they were, as seen from the new place.
+func look_from(view: String) -> void:
+	if view == Cam.now and _park.texture:
+		return
+	Cam.use(view)
+	var layers := [_park] + _crowd
+	for i in 3:
+		var file := "res://assets/park/%s%s.webp" % [view, ["", "_a", "_b"][i]]
+		if not _pictures.has(file):
+			_pictures[file] = load(file)
+		layers[i].texture = _pictures[file]
+		layers[i].scale = Vector2.ONE * 1760.0 / _pictures[file].get_width()
+	_park.position = Vector2(-240, -120)
+	_crowd_top = 60.0 + Cam.c.lift
+	for c in _crowd:
+		c.position = Vector2(-240, _crowd_top)
+	_mitt.visible = Cam.c.has("mitt")
+	_zone.queue_redraw()
+	if not state.is_empty():
+		_place_everyone()
 
 
 func _cut(s: Sprite2D, frame: String, parent: Node) -> void:
@@ -116,7 +132,7 @@ func _tag() -> Tag:
 
 
 func _draw_zone() -> void:
-	var r := Rect2(ZONE - ZONE_HALF, ZONE_HALF * 2)
+	var r := Rect2(Cam.zone() - Cam.half(), Cam.half() * 2)
 	_zone.draw_rect(r, Color(Look.PAPER, 0.16))
 	for corner: Vector2 in [r.position, r.position + Vector2(r.size.x, 0), r.end, r.position + Vector2(0, r.size.y)]:
 		var inward := (r.get_center() - corner).sign()
@@ -125,9 +141,6 @@ func _draw_zone() -> void:
 			_zone.draw_rect(Rect2(corner - Vector2(w, w) / 2, Vector2(w, w)).expand(corner + Vector2(inward.x * 24, 0)), wide[1])
 			_zone.draw_rect(Rect2(corner - Vector2(w, w) / 2, Vector2(w, w)).expand(corner + Vector2(0, inward.y * 24)), wide[1])
 
-
-static func zone_point(x: float, y: float) -> Vector2:
-	return ZONE + Vector2(x * ZONE_HALF.x, -y * ZONE_HALF.y)
 
 
 # ---------------------------------------------------------------- between pitches
@@ -145,32 +158,45 @@ func set_up(s: Dictionary) -> void:
 		t.visible = false
 	var fielding: String = s.clubs[1 - s.half]
 	for i in 9:
-		_fielders[i].dress(fielding, Data.fielder(fielding, i))
+		_fielders[i].dress(fielding, Data.fielder(fielding, i, s.pitcher_index[1 - s.half]))
 		_spots[i] = Data.spot(i)
 		_busy[i] = 0.0
-		_rest(i)
 	var batting: String = s.clubs[s.half]
 	var up := Data.batter(batting, s.bat_index[s.half])
 	_runners[0].visible = true
 	_runners[0].dress(batting, up)
-	var side := 1.0 if up.bats == "R" else -1.0
-	_runners[0].place(Vector2(ZONE.x - side * 118, 640), 196)
-	_runners[0].strike("stance", side)
 	_runner_at = {}
 	for i in 3:
 		var a := _runners[i + 1]
 		a.visible = s.bases[i] >= 0
 		if a.visible:
 			a.dress(batting, Data.batter(batting, s.bases[i]))
-			var p := i + 1.0 + (0.1 if i < 2 else 0.06)
-			_put_runner(a, p)
-			a.strike("stand", 1.0)
 	_zone.visible = true
+	_marks.clear()
+	_film = []
+	_film_at = -1.0
+	_place_everyone()
 	show_tags(tags_wanted)
+
+
+func _place_everyone() -> void:
+	for i in 9:
+		_rest(i)
+	if not snapshot.is_empty():
+		return # the live play puts the runners down every frame
+	var side := 1.0 if Data.batter(state.clubs[state.half], state.bat_index[state.half]).bats == "R" else -1.0
+	var facing: float = side * Cam.c.toward
+	_runners[0].place(Vector2(Cam.zone().x - facing * Cam.c.batter[0], Cam.c.batter[1]), Cam.c.batter[2])
+	_runners[0].strike("stance" if flight.is_empty() or _runners[0].pose == "stance" else _runners[0].pose, facing)
+	for i in 3:
+		if state.bases[i] >= 0:
+			_put_runner(_runners[i + 1], i + 1.0 + (0.1 if i < 2 else 0.06))
+			_runners[i + 1].strike("stand", 1.0)
 
 
 ## The empty-ish park behind the title screen.
 func loiter() -> void:
+	look_from("wide")
 	set_up(MatchState.new().to_dict())
 	_zone.visible = false
 	for i in 9:
@@ -186,36 +212,41 @@ func everyone_visible() -> void:
 
 func _rest(i: int) -> void:
 	var a := _fielders[i]
-	var at := to_screen(_spots[i])
+	var at := Cam.to_screen(_spots[i])
+	var back: bool = Cam.c.toward < 0
+	a.visible = Cam.in_front(_spots[i])
 	if i == 1 and _spots[1].distance_to(Data.spot(1)) < 2.0:
-		a.place(at + Vector2(0, CATCHER_DROP), 165)
-		a.strike("crouch", 1.0)
+		a.visible = not Cam.c.catcher.is_empty() # the closest views look out through the catcher
+		if a.visible:
+			a.place(at + Vector2(0, Cam.c.catcher[0]), Cam.c.catcher[1])
+			a.strike("mitt" if back else "crouch", 1.0)
 		return
-	a.place(at, tall(_spots[i]))
-	a.strike("set" if i == 0 and snapshot.is_empty() else "ready", 1.0)
+	a.place(at, Cam.tall(_spots[i]))
+	a.strike(("set_back" if back else "set") if i == 0 and snapshot.is_empty() else "ready", 1.0)
 
 
 func _put_runner(a: Actor, p: float) -> void:
 	var at := LivePlay.runner_at(p)
-	a.place(to_screen(at), tall(at))
+	a.place(Cam.to_screen(at), Cam.tall(at))
+	a.visible = Cam.in_front(at)
 
 
 func show_tags(on: bool) -> void:
 	tags_wanted = on
 	var live := not snapshot.is_empty()
 	var chosen: int = snapshot.sel if live else state.get("selected", -1)
-	for i in range(1, 9):
-		tags[i].visible = on
+	for i in 9:
+		tags[i].visible = on and (live or Cam.now == "wide") # the close views keep the strike zone clear
 		if on:
-			var on_now := i == chosen or not live and chosen < 1 and i == 5
-			tags[i].write("%s · %s" % [Data.SPOTS[i], Data.fielder(state.clubs[1 - state.half], i).name], Tag.ON if on_now else (Tag.DIM if live else Tag.REST))
-	_feet.visible = on
+			var on_now := i == chosen or not live and chosen < 0 and i == 5
+			tags[i].write("%s · %s" % [Data.SPOTS[i], Data.fielder(state.clubs[1 - state.half], i, state.pitcher_index[1 - state.half]).name], Tag.ON if on_now else (Tag.DIM if live else Tag.REST))
+	_feet.visible = on and tags.any(func(t: Tag) -> bool: return t.visible and t.state == Tag.ON)
 
 
 func _move_tags() -> void:
 	if not tags_wanted:
 		return
-	for i in range(1, 9):
+	for i in 9:
 		var a := _fielders[i]
 		if i == 1 and a.pose == "crouch":
 			tags[1].position = a.position + Vector2(-118 * signf(_runners[0].position.x - a.position.x), 4)
@@ -229,24 +260,54 @@ func _move_tags() -> void:
 # ---------------------------------------------------------------- the pitch
 
 func wind_up() -> void:
-	_fielders[0].strike("kick")
+	_fielders[0].strike("kick_back" if Cam.c.toward < 0 else "kick")
 
 
 func pitch(f: Dictionary, steal: int) -> void:
 	flight = f
 	flight_time = 0.0
 	_steal = steal
-	_fielders[0].strike("release")
+	_fielders[0].strike("release_back" if Cam.c.toward < 0 else "release")
 	Sound.play("throw", 1.15 if f.type == "heat" else 0.9)
 
 
 ## Where the ball is on its way in. k runs from 0 (the hand) to 1 (the plate).
 func flight_point(k: float) -> Vector2:
-	var from := _fielders[0].position + Vector2(-22, -92)
-	var to := zone_point(flight.x, flight.y)
-	var near := k * 130.0 / (130.0 + 60.5 * (1.0 - k)) # far things look slow, near things look fast
-	var bend := Vector2(-flight.break_x * ZONE_HALF.x, -flight.break_y * ZONE_HALF.y) * sin(PI * near) * 1.15
+	var from := _fielders[0].position + Vector2(-22 * Cam.c.toward, -92) * _fielders[0].scale.x / 0.45
+	var to := Cam.zone_point(flight.x, flight.y)
+	var near := nearness(k)
+	var bend := Vector2(-flight.break_x * Cam.c.toward, -flight.break_y) * Cam.half() * sin(PI * near) * 1.15
 	return from.lerp(to, near) + bend
+
+
+## How far across the screen the ball has come: far things look slow and near things look fast.
+static func nearness(k: float) -> float:
+	var mound := 1.0 / Cam.depth(60.5)
+	return (1.0 / Cam.depth(60.5 * (1.0 - k)) - mound) / (1.0 / Cam.depth(0.0) - mound)
+
+
+## The spot on the zone that shows the hitter where this pitch will cross. It appears where the ball
+## would go if it flew straight, then slides to the truth as the pitch bends. null = not showing yet.
+func show_landing(starts: float) -> void:
+	var k: float = flight_time / flight.time
+	if k < starts:
+		_marks.landing = null
+	else:
+		var settled := smoothstep(starts, starts + Data.tuning.batting.marker_settle, k)
+		_marks.landing = Cam.zone_point(flight.x - flight.break_x * (1.0 - settled), flight.y + flight.break_y * (1.0 - settled))
+	_marks.queue_redraw()
+
+
+## The hit area around the hitter's aim: an oval exactly as big as the rules' reach.
+func show_bat(at: Vector2, reach: Vector2, kind: int) -> void:
+	_marks.bat = at
+	_marks.reach = reach * Cam.half()
+	_marks.kind = kind
+	_marks.queue_redraw()
+
+
+func hide_marks() -> void:
+	_marks.clear()
 
 
 func bat(what: String) -> void:
@@ -257,15 +318,20 @@ func bat(what: String) -> void:
 
 func contact(hard: bool) -> void:
 	_zone.visible = false
-	burst(_ball.position, 1.25 if hard else 0.7)
+	_marks.clear()
+	var bat_at := _ball.position
+	flight = {}
+	var same := Cam.now == "wide"
+	look_from("wide")
+	burst(bat_at if same else Cam.zone_point(0, 0), 1.25 if hard else 0.7)
 	Sound.play("crack" if hard else "tink", 1.0 if hard else 0.85)
 	Sound.buzz(35 if hard else 15)
 	if hard and not Settings.calm():
 		_shake = 1.0
 	_excited = 1.0
-	flight = {}
 	_ball_at = Vector3(0, 0, 3)
 	_runners[0].strike("follow")
+	_film = []
 
 
 func ring_at(where: Vector2, size: float, k: float) -> void:
@@ -287,6 +353,8 @@ func hide_ring() -> void:
 func follow(snap: Dictionary) -> void:
 	var first := snapshot.is_empty()
 	snapshot = snap
+	if _film_at < 0.0 and _film.size() < 240:
+		_film.append(snap)
 	if first:
 		_runners[0].visible = true
 		for r: Array in snap.r:
@@ -316,12 +384,12 @@ func _follow_live(delta: float) -> void:
 		var moved := was.distance_to(_spots[i])
 		_busy[i] -= delta
 		if _busy[i] > 0.0:
-			a.place(to_screen(_spots[i]), tall(_spots[i]))
+			a.place(Cam.to_screen(_spots[i]), Cam.tall(_spots[i]))
 		elif moved > delta * 3.0:
-			a.place(to_screen(_spots[i]), tall(_spots[i]))
+			a.place(Cam.to_screen(_spots[i]), Cam.tall(_spots[i]))
 			a.run(moved, 1.0 if want.x >= was.x else -1.0)
 		elif i == _held:
-			a.place(to_screen(_spots[i]), tall(_spots[i]))
+			a.place(Cam.to_screen(_spots[i]), Cam.tall(_spots[i]))
 			a.strike("stand", 1.0)
 		else:
 			_rest(i)
@@ -354,20 +422,20 @@ func _follow_live(delta: float) -> void:
 	var bounced := _ball_at.z > 1.2 and b.z <= 0.6 and _held < 0
 	_ball_at = _ball_at.lerp(b, k)
 	if bounced:
-		puff(to_screen(Vector2(b.x, b.y)), 1)
+		puff(Cam.to_screen(Vector2(b.x, b.y)), 1)
 		Sound.play("thump", 1.2)
 	_show_ball()
 
 
 func _show_ball() -> void:
 	var flat := Vector2(_ball_at.x, _ball_at.y)
-	var size := (9.0 + 0.055 * tall(flat)) / 52.0 * (1.25 if _held < 0 else 0.9)
-	var at := to_screen(flat, _ball_at.z)
+	var size := (9.0 + 0.055 * Cam.tall(flat)) / 52.0 * (1.25 if _held < 0 else 0.9)
+	var at := Cam.to_screen(flat, _ball_at.z)
 	_leave_trail(at, size, _held < 0)
 	_ball.visible = true
 	_ball.scale = Vector2.ONE * size
 	_ball_shadow.visible = _held < 0
-	_ball_shadow.position = to_screen(flat)
+	_ball_shadow.position = Cam.to_screen(flat)
 	_ball_shadow.scale = Vector2.ONE * size * 0.55
 
 
@@ -405,7 +473,7 @@ func runner_point(from: int) -> Vector2:
 	for a in _runners:
 		if a.visible and from > 0 and a == _runners[from]:
 			return a.position - Vector2(0, a.scale.y * 120)
-	return to_screen(Data.base(2))
+	return Cam.to_screen(Data.base(2))
 
 
 # ---------------------------------------------------------------- after the play
@@ -418,11 +486,11 @@ func celebrate(events: Array) -> void:
 			"strikeout", "whiff":
 				_runners[0].strike("stand")
 			"steal":
-				var at := to_screen(Data.base(e.from + 1))
+				var at := Cam.to_screen(Data.base(e.from + 1))
 				puff(at, 3)
 				Sound.play("skid")
 			"takeout":
-				puff(to_screen(Data.base(2)), 5)
+				puff(Cam.to_screen(Data.base(2)), 5)
 				Sound.play("skid")
 			"walk", "hbp", "single", "error": _excited = maxf(_excited, 0.6)
 	if good:
@@ -431,6 +499,46 @@ func celebrate(events: Array) -> void:
 			for a in _runners:
 				if a.visible:
 					a.strike("cheer")
+
+
+# ---------------------------------------------------------------- the home run, one more time
+
+func can_replay() -> bool:
+	return _film.size() > 20
+
+
+func replay() -> void:
+	look_from("zone")
+	_film_at = 0.0
+	snapshot = _film[0]
+	_held = -1
+	_runner_at = {}
+	for r: Array in snapshot.r:
+		_runner_at[int(r[0])] = r[1]
+	for i in 9:
+		_spots[i] = Vector2(snapshot.f[i * 2], snapshot.f[i * 2 + 1])
+	_ball_at = Vector3(0, 0, 3)
+	_runners[0].visible = true
+	_runners[0].place(Vector2(Cam.zone().x - _runners[0].facing * Cam.c.batter[0], Cam.c.batter[1]), Cam.c.batter[2])
+	_runners[0].strike("follow")
+	Sound.play("crack")
+
+
+## Plays the kept snapshots back at a slower speed.
+func _roll(delta: float) -> void:
+	_film_at += delta * Data.tuning.pace.replay_speed / LivePlay.DT
+	if _film_at >= _film.size():
+		stop_replay()
+	else:
+		follow(_film[int(_film_at)])
+
+
+func stop_replay() -> void:
+	if _film_at >= 0.0:
+		_film_at = -1.0
+		_film = []
+		look_from("wide")
+		replay_done.emit()
 
 
 func puff(at: Vector2, n: int) -> void:
@@ -468,14 +576,14 @@ func _process(delta: float) -> void:
 	if not Settings.calm():
 		_excited = maxf(0.0, _excited - delta * 0.5)
 		for i in 2:
-			_crowd[i].position.y = 60 - absf(sin(_clock * (3.0 + _excited * 6.0) + i * 1.6)) * (1.5 + _excited * 9.0)
+			_crowd[i].position.y = _crowd_top - absf(sin(_clock * (3.0 + _excited * 6.0) + i * 1.6)) * (1.5 + _excited * 9.0)
 		_shake = maxf(0.0, _shake - delta * 6.0)
 		_bodies.position = Vector2(sin(_clock * 90) * 6, cos(_clock * 70) * 5) * _shake
 	if not flight.is_empty():
 		flight_time += delta
 		var k := flight_time / float(flight.time)
 		if k < 1.12:
-			var size := lerpf(0.2, 0.62, clampf(k, 0, 1) * clampf(k, 0, 1))
+			var size := lerpf(Cam.c.ball[0], Cam.c.ball[1], nearness(clampf(k, 0, 1)))
 			_leave_trail(flight_point(minf(k, 1.0)), size, true)
 			_ball.visible = true
 			_ball.scale = Vector2.ONE * size
@@ -483,5 +591,7 @@ func _process(delta: float) -> void:
 			_put_runner(_runners[_steal], _steal + minf(0.96, 0.1 + flight_time * 0.42))
 			_runners[_steal].run(delta * 26.0, -1.0)
 	elif not snapshot.is_empty():
+		if _film_at >= 0.0:
+			_roll(delta)
 		_follow_live(delta)
 	_move_tags()

@@ -6,23 +6,31 @@ function makeAtlas() {
   const items = [];
   const add = (name, w, h, draw, extra = {}) => items.push({ name, w, h, draw, extra });
 
-  for (const [id, club] of Object.entries(DATA.clubs)) {
+  // Shirts and caps are printed in pure magenta. The game's jersey shader swaps it for the club's colour,
+  // so one set of people dresses every club.
+  const KEY = '#ff00ff';
+  {
     for (const pose of Object.keys(POSES)) {
       const wide = pose === 'swing' ? 440 : pose === 'follow' ? 400 : pose === 'stance' ? 300 : 260;
       const tall = pose === 'cheer' || pose === 'catch' || pose === 'stance' || pose === 'follow' ? 320 : 250;
-      add(`${id}/${pose}`, wide, tall, (g) => {
+      add(`people/${pose}`, wide, tall, (g) => {
         g.translate(wide / 2, tall - 16);
         g.scale(SCALE, SCALE);
-        drawPose(g, pose, club.color);
+        drawPose(g, pose, KEY);
       }, { head: POSES[pose].head.map((v) => v * SCALE), view: POSES[pose].view });
     }
-    for (const view of ['front', 'side', 'back']) FACES.forEach((_, i) => add(`${id}/head${i}/${view}`, 116, 116, (g) => {
+    for (const view of ['front', 'side', 'back']) FACES.forEach((_, i) => add(`people/head${i}/${view}`, 116, 116, (g) => {
       g.translate(58 - (view === 'side' ? 6 : 0), 64);
       g.scale(SCALE, SCALE);
-      drawHead(g, i, club.color, view);
+      drawHead(g, i, KEY, view);
     }, { dx: view === 'side' ? 6 : 0 }));
-    add(`${id}/crest`, 260, 260, (g) => crest(g, id, club.color));
+    for (const what of ['shades', 'eyeblack', 'chain']) for (const view of ['front', 'side']) add(`wear/${what}/${view}`, 116, 116, (g) => {
+      g.translate(58 - (view === 'side' ? 6 : 0), what === 'chain' ? 40 : 64);
+      g.scale(SCALE, SCALE);
+      wear(g, what, view);
+    }, { dx: view === 'side' ? 6 : 0, dy: what === 'chain' ? 24 : 0 });
   }
+  for (const [id, club] of Object.entries(DATA.clubs)) add(`${id}/crest`, 260, 260, (g) => crest(g, id, club.color));
 
   // Printed-paper panels. Each is stretched from its middle, so the edges stay sharp.
   const rand = seeded(7);
@@ -90,6 +98,13 @@ function makeAtlas() {
 
   // On the field.
   add('fx/ball', 64, 64, (g) => stitched(g, 32, 32, 26));
+  add('fx/bigcap', 230, 150, (g) => {
+    shape(g, (c) => { c.moveTo(24, 118); c.quadraticCurveTo(16, 18, 104, 16); c.quadraticCurveTo(182, 20, 178, 112); c.closePath(); }, STAMP, 6);
+    shape(g, (c) => { c.moveTo(120, 108); c.quadraticCurveTo(190, 92, 220, 122); c.quadraticCurveTo(200, 138, 112, 126); c.closePath(); }, shade(STAMP, -0.3), 6);
+    line2(g, [[104, 20], [116, 108]], 4, INK); line2(g, [[60, 34], [52, 114]], 4, INK);
+    shape(g, (c) => c.arc(104, 16, 8, 0, 7), PAPER, 4);
+  });
+  add('fx/mitt', 260, 220, (g) => { g.translate(130, 118); shape(g, (c) => { c.moveTo(-92, 100); c.quadraticCurveTo(-112, -30, -58, -76); c.quadraticCurveTo(0, -112, 58, -76); c.quadraticCurveTo(112, -30, 92, 100); c.closePath(); }, LEATHER, 5); shape(g, (c) => c.ellipse(0, 6, 56, 52, 0, 0, 7), shade(LEATHER, -0.35), 3); for (let i = -2; i <= 2; i++) line2(g, [[i * 26, -86 + Math.abs(i) * 9], [i * 23, -52 + Math.abs(i) * 8]], 5, shade(LEATHER, -0.4)); });
   add('fx/shadow', 128, 48, (g) => { const r = g.createRadialGradient(64, 64, 8, 64, 64, 62); r.addColorStop(0, 'rgba(27,33,28,.55)'); r.addColorStop(0.7, 'rgba(27,33,28,.42)'); r.addColorStop(1, 'rgba(27,33,28,0)'); g.scale(1, 0.375); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
   add('fx/ring', 256, 256, (g) => { circle(g, 128, 128, 116, 16, INK); circle(g, 128, 128, 116, 8, PAPER); });
   add('fx/band', 256, 256, (g) => { circle(g, 128, 128, 100, 40, INK); circle(g, 128, 128, 100, 31, '#2C7E8F'); circle(g, 128, 128, 100, 13, '#8FC6CC'); });
@@ -138,7 +153,7 @@ function stitched(g, x, y, r) {
   g.restore();
 }
 
-// Club badges: a raccoon in a hat for the Grifters, a steam-powered fist for the Haymakers.
+// Club badges, one drawing each.
 function crest(g, id, club) {
   g.translate(130, 130);
   shape(g, (c) => c.arc(0, 0, 116, 0, 7), club, 6);
@@ -152,6 +167,8 @@ function crest(g, id, club) {
     line2(g, [[0, 32], [0, 40], [12, 43]], 4, INK);
     shape(g, (c) => { c.moveTo(-50, -34); c.quadraticCurveTo(-44, -78, 0, -78); c.quadraticCurveTo(44, -78, 50, -34); c.quadraticCurveTo(0, -52, -50, -34); }, MUSTARD, 5);
     shape(g, (c) => { c.moveTo(-54, -34); c.quadraticCurveTo(0, -60, 72, -28); c.quadraticCurveTo(20, -30, -54, -34); }, shade(MUSTARD, -0.25), 5);
+  } else if (CRESTS[id]) {
+    CRESTS[id](g);
   } else {
     for (const [x, y, r] of [[-56, -44, 17], [-34, -62, 21], [0, -72, 18], [40, -58, 20], [60, -34, 13]]) shape(g, (c) => c.arc(x, y, r, 0, 7), PAPER, 5);
     for (const [x, y, r] of [[-50, -40, 14], [-32, -58, 18], [0, -66, 16], [38, -54, 17]]) shape(g, (c) => c.arc(x, y, r, 0, 7), PAPER, 0);
@@ -162,6 +179,58 @@ function crest(g, id, club) {
     shape(g, (c) => c.roundRect(-54, 2, 62, 25, 12), '#D9A074', 5);
   }
 }
+
+const eyes = (g, x, y, r = 8, gap = 2) => { for (const s of [-1, 1]) { shape(g, (c) => c.arc(s * x, y, r, 0, 7), PAPER, 3); shape(g, (c) => c.arc(s * (x - gap), y + 1, r * 0.45, 0, 7), INK, 0); } };
+const CRESTS = {
+  canaries(g) { // a canary with a miner's lamp
+    shape(g, (c) => { c.moveTo(-70, 66); c.quadraticCurveTo(-76, -10, -34, -34); c.quadraticCurveTo(10, -56, 40, -18); c.quadraticCurveTo(58, 30, 14, 66); c.quadraticCurveTo(-24, 84, -70, 66); }, '#F3CF5B', 5);
+    shape(g, (c) => { c.moveTo(-62, 28); c.quadraticCurveTo(-30, 4, -4, 30); c.quadraticCurveTo(-20, 62, -62, 60); c.closePath(); }, MUSTARD, 4);
+    shape(g, (c) => { c.moveTo(38, -14); c.lineTo(76, -2); c.lineTo(38, 14); c.closePath(); }, CLAY, 4);
+    shape(g, (c) => c.arc(16, -8, 7, 0, 7), INK, 0); shape(g, (c) => c.arc(18, -10, 2.4, 0, 7), PAPER, 0);
+    shape(g, (c) => { c.moveTo(-34, -30); c.quadraticCurveTo(-26, -70, 8, -66); c.quadraticCurveTo(38, -58, 40, -24); c.quadraticCurveTo(4, -44, -34, -30); }, '#8D8574', 5);
+    shape(g, (c) => c.arc(28, -48, 12, 0, 7), PAPER, 4); for (const a of [-0.9, -0.4, 0.1]) line2(g, [[28 + Math.cos(a) * 20, -48 + Math.sin(a) * 20], [28 + Math.cos(a) * 36, -48 + Math.sin(a) * 36]], 5, PAPER);
+  },
+  moles(g) { // a mole coming up with a shovel
+    line2(g, [[52, -74], [28, 58]], 17, INK); line2(g, [[52, -74], [28, 58]], 9, WOOD);
+    shape(g, (c) => { c.moveTo(36, -86); c.lineTo(72, -80); c.lineTo(66, -46); c.quadraticCurveTo(48, -30, 34, -52); c.closePath(); }, '#A9C7C4', 5);
+    shape(g, (c) => { c.moveTo(-58, 58); c.quadraticCurveTo(-64, -34, -10, -44); c.quadraticCurveTo(42, -36, 38, 58); c.closePath(); }, '#4A3A34', 5);
+    shape(g, (c) => c.ellipse(-10, 8, 25, 19, 0, 0, 7), '#D9B48A', 4); shape(g, (c) => c.ellipse(-10, -2, 12, 8, 0, 0, 7), '#E59A8C', 3);
+    for (const x of [-32, 12]) shape(g, (c) => c.arc(x, -14, 4.5, 0, 7), PAPER, 0);
+    shape(g, (c) => c.rect(-17, 18, 14, 13), PAPER, 2.5);
+    for (const x of [-52, 26]) for (let i = 0; i < 3; i++) shape(g, (c) => c.ellipse(x + i * 9, 48, 6, 13, 0, 0, 7), '#E59A8C', 3);
+    shape(g, (c) => { c.moveTo(-84, 72); c.quadraticCurveTo(-60, 42, -30, 58); c.quadraticCurveTo(0, 46, 34, 58); c.quadraticCurveTo(66, 44, 84, 72); c.quadraticCurveTo(0, 104, -84, 72); }, CLAY, 5);
+  },
+  snappers(g) { // a snapping turtle head on
+    shape(g, (c) => c.ellipse(0, -14, 76, 60, 0, 0, 7), '#8A6B47', 5);
+    for (const [x, y] of [[0, -42], [-38, -28], [38, -28]]) shape(g, (c) => { for (let i = 0; i < 6; i++) c.lineTo(x + Math.cos(i * 1.047) * 18, y + Math.sin(i * 1.047) * 16); c.closePath(); }, WOOD, 3);
+    shape(g, (c) => { c.moveTo(-46, 8); c.quadraticCurveTo(-40, -22, 0, -22); c.quadraticCurveTo(40, -22, 46, 8); c.lineTo(34, 56); c.quadraticCurveTo(0, 82, -34, 56); c.closePath(); }, '#7FA95C', 5);
+    shape(g, (c) => { c.moveTo(-34, 26); c.lineTo(0, 14); c.lineTo(34, 26); c.quadraticCurveTo(28, 58, 0, 62); c.quadraticCurveTo(-28, 58, -34, 26); }, INK, 0);
+    for (const s of [-1, 0, 1]) shape(g, (c) => { c.moveTo(s * 18 - 7, 22); c.lineTo(s * 18 + 7, 22); c.lineTo(s * 18, 37); c.closePath(); }, PAPER, 0);
+    eyes(g, 24, 0, 9); line2(g, [[-38, -15], [-15, -6]], 7, INK); line2(g, [[38, -15], [15, -6]], 7, INK);
+  },
+  barnacles(g) { // an anchor and a very old rope
+    for (const [w, c] of [[31, INK], [19, '#A9C7C4']]) { line2(g, [[0, -52], [0, 66]], w, c); line2(g, [[-32, -28], [32, -28]], w, c); g.beginPath(); g.arc(0, 14, 54, 0.25, Math.PI - 0.25); g.lineWidth = w; g.strokeStyle = c; g.stroke(); circle(g, 0, -66, 15, w * 0.62, c); }
+    for (const [w, c] of [[17, INK], [9, WOOD]]) { g.beginPath(); g.moveTo(-58, -48); g.bezierCurveTo(60, -30, -60, 20, 52, 38); g.lineWidth = w; g.strokeStyle = c; g.stroke(); }
+    for (const [x, y, r] of [[-20, 54, 11], [18, 62, 9], [6, -6, 8]]) { shape(g, (c) => c.arc(x, y, r, 0, 7), PAPER, 3); shape(g, (c) => c.arc(x, y, r * 0.4, 0, 7), INK, 0); }
+  },
+  roosters(g) { // mid-crow
+    for (const [x, y] of [[-26, -62], [-4, -72], [18, -62]]) shape(g, (c) => c.arc(x, y, 17, 0, 7), STAMP, 5);
+    shape(g, (c) => { c.moveTo(-60, 74); c.quadraticCurveTo(-52, -52, -4, -54); c.quadraticCurveTo(44, -48, 38, 8); c.quadraticCurveTo(38, 52, 20, 80); c.closePath(); }, PAPER, 5);
+    shape(g, (c) => { c.moveTo(34, -26); c.lineTo(80, -40); c.lineTo(46, -8); c.lineTo(76, 12); c.lineTo(34, 8); c.closePath(); }, MUSTARD, 5);
+    shape(g, (c) => c.ellipse(28, 34, 13, 21, 0.2, 0, 7), STAMP, 4);
+    shape(g, (c) => c.arc(8, -22, 8, 0, 7), INK, 0); line2(g, [[-6, -40], [20, -32]], 6, INK);
+    for (const y of [36, 54]) line2(g, [[-42, y], [-30, y + 10], [-16, y], [-2, y + 10]], 5, '#D9B48A');
+  },
+  magpies(g) { // a magpie making off with a spoon
+    shape(g, (c) => { c.moveTo(-86, 50); c.lineTo(-30, 14); c.lineTo(-20, 40); c.closePath(); }, '#2C7E8F', 5);
+    shape(g, (c) => { c.moveTo(-46, 52); c.quadraticCurveTo(-46, -40, 6, -50); c.quadraticCurveTo(44, -46, 40, -8); c.quadraticCurveTo(38, 56, -10, 68); c.closePath(); }, INK, 3);
+    shape(g, (c) => c.ellipse(12, 32, 23, 28, 0.2, 0, 7), PAPER, 0);
+    shape(g, (c) => { c.moveTo(-40, 40); c.quadraticCurveTo(-30, 0, 0, 10); c.quadraticCurveTo(-6, 44, -40, 40); }, '#2C7E8F', 3);
+    shape(g, (c) => { c.moveTo(36, -34); c.lineTo(78, -22); c.lineTo(38, -12); c.closePath(); }, '#8D8574', 4);
+    shape(g, (c) => c.arc(18, -26, 7, 0, 7), PAPER, 0); shape(g, (c) => c.arc(20, -26, 3.2, 0, 7), INK, 0);
+    line2(g, [[66, -24], [64, 40]], 13, INK); line2(g, [[66, -24], [64, 40]], 6, MUSTARD); shape(g, (c) => c.ellipse(63, 52, 14, 19, 0, 0, 7), MUSTARD, 4);
+  },
+};
 
 // Home-screen icons: a stitched ball with a black eye.
 function makeIcons() {

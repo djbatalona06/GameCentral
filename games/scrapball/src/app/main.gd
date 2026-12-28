@@ -17,6 +17,7 @@ var _warned := false
 var _back := Callable() ## where help and settings return to
 var _special: Control = null ## the Sign Lift or Scrap card
 var _special_layer := CanvasLayer.new()
+var _dugout: Dugout = null
 var _edges := Vector4.ZERO
 var _by := [false, false]
 
@@ -39,6 +40,7 @@ func _ready() -> void:
 	game.save_failed.connect(_on_save_failed)
 	view.ask.connect(_ask)
 	view.pause_pressed.connect(_pause)
+	view.dugout_pressed.connect(func() -> void: _ask({"m": "bench", "on": true}))
 	cards.chose.connect(_on_choice)
 	menus.chose.connect(_on_choice)
 	browser.hidden_away.connect(func() -> void:
@@ -66,7 +68,8 @@ func _ready() -> void:
 
 func _fit() -> void:
 	var size := get_viewport().get_visible_rect().size
-	stage.position = ((size - Vector2(1280, 720)) / 2).round()
+	stage.position = ((size - Vector2(1280, 720)) / 2).round() if _dugout == null else _dugout.window().position
+	stage.scale = Vector2.ONE * (1.0 if _dugout == null else Dugout.SCALE)
 	var scale_down := 1280.0 / maxf(1.0, DisplayServer.window_get_size().x) if size.x <= 1280 else 720.0 / maxf(1.0, DisplayServer.window_get_size().y)
 	for frame: MarginContainer in [view.frame, cards.frame, menus.frame]:
 		for i in 4:
@@ -85,10 +88,13 @@ func _title(note := "") -> void:
 	_playing = false
 	get_tree().paused = false
 	game.s = null
+	game.practice = -1
+	view.practising = false
 	_role = SOLO
 	view.visible = false
 	cards.clear()
 	_close_special()
+	_close_dugout()
 	stage.loiter()
 	stage.hide_ring()
 	stage.target.visible = false
@@ -123,6 +129,16 @@ func _on_choice(what: String, value: Variant) -> void:
 			else:
 				menus.setup(false)
 		"setup": menus.setup(false)
+		"practice": menus.practice()
+		"practice_half": _practice(value)
+		"practice_dugout": _open_dugout(true)
+		"practice_signs":
+			menus.clear()
+			var lift := SignLift.new(range(4).map(func(_i: int) -> int: return randi() % 4), true)
+			lift.done.connect(func(_ok: bool) -> void:
+				_close_special()
+				menus.practice())
+			_open_special(lift)
 		"bush": browser.open_bush() if browser.there else menus.ask_slip("nope", "Bush Connect needs the web version.", [["OK", "title", "mustard"]])
 		"title":
 			_leave()
@@ -138,7 +154,7 @@ func _on_choice(what: String, value: Variant) -> void:
 		"quit":
 			if _role != SOLO and _playing:
 				menus.ask_slip("leave", "Leave the game? Linked games are not saved.", [["STAY", "stay", "mustard"], ["LEAVE", "title", "paper"]])
-			elif _playing and game.s and game.mid_play():
+			elif _playing and game.s and game.mid_play() and game.practice < 0:
 				menus.ask_slip("leave", "Quit now? This play will start again from the pitch when you come back.", [["STAY", "stay", "mustard"], ["QUIT", "title", "paper"]])
 			else:
 				_leave()
@@ -160,12 +176,69 @@ func _on_choice(what: String, value: Variant) -> void:
 
 func _start(picks: Dictionary) -> void:
 	Settings.put("club", picks.club)
+	Settings.put("foe", picks.foe)
 	Settings.put("full_scrap", picks.full)
-	var other: String = Data.clubs.keys().filter(func(id: String) -> bool: return id != picks.club)[0]
+	Settings.put("difficulty", float(picks.hard))
 	_enter_match()
 	var friend := _role == HOST
 	game.saving = not friend
-	game.begin(Rules.new_match(randi(), picks.full, picks.club, other, [friend, true]), [MatchController.FAR if friend else MatchController.CPU, MatchController.HERE])
+	var s := Rules.new_match(randi(), picks.full, picks.club, picks.foe, [friend, true])
+	s.difficulty = picks.hard
+	game.begin(s, [MatchController.FAR if friend else MatchController.CPU, MatchController.HERE])
+
+
+## One half of baseball that never ends and is never saved.
+func _practice(half: int) -> void:
+	_enter_match()
+	view.practising = true
+	game.practice = half
+	game.saving = false
+	var s := Rules.new_match(randi(), false, Settings.values.club, Settings.values.foe, [false, true])
+	s.difficulty = int(Settings.values.difficulty)
+	game.begin(Rules.practice(s, half), [MatchController.CPU, MatchController.HERE])
+
+
+# ---------------------------------------------------------------- the dugout
+
+func _open_dugout(practice: bool) -> void:
+	_close_dugout()
+	menus.clear()
+	_dugout = Dugout.new(Settings.values.club if practice else view.s.clubs[_my_side()], _my_side(), practice)
+	_dugout.pause_pressed.connect(_pause)
+	_dugout.left.connect(func() -> void:
+		if practice:
+			_close_dugout()
+			menus.practice()
+		else:
+			_ask({"m": "bench", "on": false}))
+	_dugout.earned.connect(func(which: int, stars: int) -> void: _ask({"m": "drill", "game": which, "stars": stars}))
+	_dugout.free.connect(func() -> void:
+		_close_dugout()
+		_open_phase(view.s))
+	_special_layer.add_child(_dugout)
+	_fit()
+
+
+func _close_dugout() -> void:
+	if _dugout:
+		_dugout.queue_free()
+		_dugout = null
+		_fit()
+
+
+## Keeps the dugout screen in step with what the game says. A mini game still going when the half ends
+## gets to finish first; the break card waits for it.
+func _mind_dugout(s: Dictionary, moved_on: bool) -> void:
+	var inside: bool = s.benched[_my_side()]
+	if inside and _dugout == null:
+		_open_dugout(false)
+	elif not inside and _dugout and moved_on:
+		if s.phase == MatchState.BREAK and _dugout.game:
+			_dugout.closing = true
+		else:
+			_close_dugout()
+	if _dugout:
+		_dugout.show_state(s)
 
 
 func _leave() -> void:
@@ -224,13 +297,20 @@ func _show(message: Dictionary) -> void:
 		"go":
 			if not _playing:
 				_enter_match()
+			view.hear(message)
+			_mind_dugout(message.s, true)
 			_open_phase(message.s)
+			return
 	view.hear(message)
+	if message.has("s"):
+		_mind_dugout(message.s, message.m != "result")
 
 
 func _open_phase(s: Dictionary) -> void:
 	cards.clear()
 	_close_special()
+	if _dugout and _dugout.closing:
+		return # opened again when the mini game is done
 	var mine: bool = int(s.half) == _my_side()
 	match s.phase:
 		MatchState.BREAK:
@@ -328,7 +408,15 @@ func _peek() -> String:
 		"paused": get_tree().paused, "mode": view.mode, "s": view.s, "flight": stage.flight, "t": stage.flight_time, "live": stage.snapshot,
 		"draws": Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), "fps": Performance.get_monitor(Performance.TIME_FPS),
 		"cpu": Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, "size": [get_viewport().get_visible_rect().size.x, get_viewport().get_visible_rect().size.y],
-		"held": view.throw_error(), "stage": [stage.position.x, stage.position.y]})
+		"meter": [view._meter.step, view._meter.level(), view._meter.error()], "cam": Cam.now, "replay": view._replaying, "drill": _peek_drill(), "stage": [stage.position.x, stage.position.y]})
+
+
+func _peek_drill() -> Dictionary:
+	if _dugout == null or _dugout.game == null:
+		return {}
+	var at := _dugout.game.hint()
+	var on_screen := (_dugout.game.global_position + at) / get_viewport().get_visible_rect().size
+	return {"which": _dugout.which, "score": _dugout.game.score, "over": _dugout.game.over, "at": [on_screen.x, on_screen.y] if at.x >= 0 else []}
 
 
 func _jump(text: String) -> String:

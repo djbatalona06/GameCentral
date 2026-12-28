@@ -28,6 +28,13 @@ static func rating(s: MatchState, side: int, who: Dictionary, stat: String) -> f
 	return clampf(n, 0.0, t.top)
 
 
+## The dugout games, in the same order as MatchState.buffs.
+const DRILLS: Array[Dictionary] = [
+	{"name": "TEE TOSS", "stat": "POWER"}, {"name": "PINE TAR", "stat": "CONTACT"},
+	{"name": "SEED SPIT", "stat": "VISION"}, {"name": "CAP SHUFFLE", "stat": "SPEED"},
+]
+
+
 static func level(s: MatchState) -> Dictionary:
 	return Data.tuning.difficulty[s.difficulty]
 
@@ -45,6 +52,21 @@ static func finish_drill(s: MatchState, side: int, which: int, stars: int) -> bo
 	s.drills[side][which] = 1
 	s.buffs[side][which] = clampi(stars, 0, 3)
 	return true
+
+
+## A practice half that never ends. After every play the runs, outs, runners and tired arm are wiped away.
+static func practice(from: MatchState, half: int) -> MatchState:
+	var s := new_match(from.rng, false, from.clubs[1], from.clubs[0], from.humans)
+	s.half = half
+	s.line = [[0], [0]] if half == 1 else [[0], []]
+	s.phase = pre_pitch(s)
+	s.difficulty = from.difficulty
+	s.selected = from.selected
+	s.bat_index = from.bat_index
+	if from.half == half:
+		s.balls = from.balls
+		s.strikes = from.strikes
+	return s
 
 
 # ---------------------------------------------------------------- pitching
@@ -157,7 +179,7 @@ static func plate(s: MatchState, flight: Dictionary, action: Dictionary, steal_f
 	match action.do:
 		"swing":
 			out.call = "whiff"
-			var aim := Vector2(flight.x - action.x, flight.y - action.y)
+			var aim := Vector2((flight.x - action.x) / b.oval, (flight.y - action.y) * b.oval)
 			var kind: int = action.get("kind", 0)
 			var t: float = absf(action.t) / b.swings[kind].window
 			var d := aim.length() / reach(s, kind)

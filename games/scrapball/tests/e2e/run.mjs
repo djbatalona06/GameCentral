@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { serve } from '../../scripts/serve.mjs';
-import { launch, PHONE, play, Player, sleep } from './helpers.mjs';
+import { launch, PHONE, play, playDrill, Player, sleep, throwPitch } from './helpers.mjs';
 
 const shots = resolve(import.meta.dirname, 'screenshots');
 rmSync(shots, { recursive: true, force: true });
@@ -129,6 +129,71 @@ const scenes = {
     const after = await p.until((g) => g.special !== 'Scrap', 'the scrap to end', 5);
     assert.ok(after.s.fired_side >= 0, 'somebody is fired up');
     assert.ok(after.s.grudge < 100, "the grudge meter was emptied"); // the CPU may already be adding to it
+  },
+
+  async 'every camera'(player) {
+    const p = await player();
+    const s = await start(p);
+    const seen = async (side) => {
+      const views = new Set();
+      for (let i = 0; i < 5; i++) { const g = await p.until(ready, 'a pitch'); views.add(g.cam); await p.shot(`${side}-${g.cam}`); await p.tap('CAMERA'); }
+      assert.deepEqual([...views].sort(), ['behind', 'eyes', 'high', 'wide', 'zone']);
+    };
+    await seen('pitch');
+    await throwPitch(p);
+    await p.until((g) => g.mode === 3 || g.mode === 0, 'the pitch');
+    await p.jump({ ...s, half: 1, line: [[0], []], phase: 'HALF_INNING_BREAK', full_scrap: false, grudge: 0, loaded: 0 });
+    await p.tap('CONTINUE');
+    await p.until((g) => g.special || g.mode === 1, 'the bats');
+    if ((await p.peek()).special) await p.tap('SKIP');
+    const quick = async () => { const views = new Set(); for (let i = 0; i < 40 && views.size < 5; i++) { const g = await p.until(ready, 'a pitch'); if (!views.has(g.cam)) { views.add(g.cam); await p.shot(`bat-${g.cam}`); } await p.tap('CAMERA').catch(() => {}); } assert.equal(views.size, 5); };
+    await quick();
+  },
+
+  async 'the dugout'(player) {
+    const p = await player();
+    await start(p);
+    await p.tap('DUGOUT');
+    await p.until((g) => g.s.benched[1], 'the bench');
+    await p.shot('dugout');
+    await p.tap('CAP SHUFFLE');
+    await playDrill(p, () => p.shot('dugout-caps'));
+    const g = await p.until((x) => x.s.drills[1][3] === 1, 'the stars to count');
+    assert.ok(g.s.buffs[1][3] > 0, 'a boost was won');
+    await p.tap('TAKE THE FIELD');
+    await p.until((x) => !x.s.benched[1], 'the field');
+    await play(p, (x) => x.card === 'break' || x.s.outs > 0 || x.s.half === 1, 'an out', 55);
+  },
+
+  async 'practice'(player) {
+    const p = await player();
+    await p.tap('PRACTICE');
+    await p.shot('practice');
+    await p.tap('DUGOUT GAMES');
+    for (const name of ['TEE TOSS', 'PINE TAR', 'SEED SPIT']) { await p.tap(name); await playDrill(p, () => p.shot(`practice-${name.toLowerCase().replace(' ', '-')}`)); }
+    await p.tap('DONE');
+    await p.tap('HITTING');
+    let n = 0;
+    await play(p, (g) => g.mode === 1 && ++n > 2 && g.s.half === 1 && g.s.outs === 0, 'some practice swings');
+    await p.tap('Pause');
+    await p.tap('QUIT');
+    await p.until((g) => g.menu === 'title', 'the title');
+    assert.equal(await p.call('point', 'CONTINUE'), '', 'practice is never saved');
+  },
+
+  async 'home run replay'(player) {
+    const p = await player();
+    const s = await start(p);
+    // With these dice the computer's first pitch is hit out. We come out of the dugout to watch it go.
+    await p.jump({ ...s, rng: 12, clubs: ['grifters', 'haymakers'], benched: [false, true], selected: -1 });
+    await p.until((g) => g.mode === 4, 'the ball in play');
+    await p.tap('TAKE THE FIELD');
+    await p.until((g) => g.replay && g.cam === 'zone', 'the replay', 25);
+    await sleep(500);
+    await p.shot('replay');
+    await p.page.touchscreen.tap(420, 200);
+    const g = await p.until(ready, 'the next pitch', 8);
+    assert.deepEqual(g.s.score, [1, 0]);
   },
 
   async 'result and play again'(player) {

@@ -1,34 +1,130 @@
 {
   "grifters": {
-    "name": "Gravel Pit Grifters", "short": "GRIFTERS", "abbr": "GRV", "color": "#7a3550",
-    "pitcher": { "name": "JUNK", "control": 0.6, "stuff": 0.55 },
-    "bullpen": [{ "name": "SMUDGE", "control": 0.45, "stuff": 0.75 }, { "name": "OLD PETE", "control": 0.75, "stuff": 0.3 }],
+    "name": "Gravel Pit Grifters", "short": "GRIFTERS", "abbr": "GRV", "color": "#7a3550", "rival": "haymakers",
+    "pitcher": {"name": "JUNK", "control": 0.6, "stuff": 0.55},
+    "bullpen": [{"name": "SMUDGE", "control": 0.45, "stuff": 0.75}, {"name": "OLD PETE", "control": 0.75, "stuff": 0.3}],
     "lineup": [
-      { "name": "ROOK",     "pos": "SS", "bats": "R", "power": 0.4,  "contact": 0.7,  "speed": 0.85, "glove": 0.75, "arm": 0.7 },
-      { "name": "MOSS",     "pos": "1B", "bats": "L", "power": 0.6,  "contact": 0.65, "speed": 0.4,  "glove": 0.6,  "arm": 0.45 },
-      { "name": "BULL",     "pos": "LF", "bats": "R", "power": 0.85, "contact": 0.55, "speed": 0.45, "glove": 0.45, "arm": 0.6 },
-      { "name": "HOSS",     "pos": "DH", "bats": "R", "power": 0.95, "contact": 0.45, "speed": 0.2,  "glove": 0.3,  "arm": 0.5 },
-      { "name": "PEAK",     "pos": "CF", "bats": "L", "power": 0.5,  "contact": 0.6,  "speed": 0.9,  "glove": 0.8,  "arm": 0.65 },
-      { "name": "TANK",     "pos": "2B", "bats": "R", "power": 0.65, "contact": 0.5,  "speed": 0.4,  "glove": 0.6,  "arm": 0.55 },
-      { "name": "DOC",      "pos": "RF", "bats": "R", "power": 0.55, "contact": 0.55, "speed": 0.55, "glove": 0.6,  "arm": 0.85 },
-      { "name": "CHIP",     "pos": "3B", "bats": "R", "power": 0.5,  "contact": 0.5,  "speed": 0.5,  "glove": 0.65, "arm": 0.75 },
-      { "name": "SPLINTER", "pos": "C",  "bats": "R", "power": 0.45, "contact": 0.45, "speed": 0.3,  "glove": 0.7,  "arm": 0.8 }
+      {"name": "ROOK", "pos": "SS", "bats": "R", "power": 0.4, "contact": 0.7, "speed": 0.85, "glove": 0.75, "arm": 0.7},
+      {"name": "MOSS", "pos": "1B", "bats": "L", "power": 0.6, "contact": 0.65, "speed": 0.4, "glove": 0.6, "arm": 0.45},
+      {"name": "BULL", "pos": "LF", "bats": "R", "power": 0.85, "contact": 0.55, "speed": 0.45, "glove": 0.45, "arm": 0.6},
+      {"name": "HOSS", "pos": "DH", "bats": "R", "power": 0.95, "contact": 0.45, "speed": 0.2, "glove": 0.3, "arm": 0.5},
+      {"name": "PEAK", "pos": "CF", "bats": "L", "power": 0.5, "contact": 0.6, "speed": 0.9, "glove": 0.8, "arm": 0.65},
+      {"name": "TANK", "pos": "2B", "bats": "R", "power": 0.65, "contact": 0.5, "speed": 0.4, "glove": 0.6, "arm": 0.55},
+      {"name": "DOC", "pos": "RF", "bats": "R", "power": 0.55, "contact": 0.55, "speed": 0.55, "glove": 0.6, "arm": 0.85},
+      {"name": "CHIP", "pos": "3B", "bats": "R", "power": 0.5, "contact": 0.5, "speed": 0.5, "glove": 0.65, "arm": 0.75},
+      {"name": "SPLINTER", "pos": "C", "bats": "R", "power": 0.45, "contact": 0.45, "speed": 0.3, "glove": 0.7, "arm": 0.8}
     ]
   },
   "haymakers": {
-    "name": "Boiler Bay Haymakers", "short": "HAYMAKERS", "abbr": "BOI", "color": "#28586a",
-    "pitcher": { "name": "RIVET", "control": 0.5, "stuff": 0.65 },
-    "bullpen": [{ "name": "CLINKER", "control": 0.4, "stuff": 0.8 }, { "name": "GAUGE", "control": 0.7, "stuff": 0.35 }],
+    "name": "Boiler Bay Haymakers", "short": "HAYMAKERS", "abbr": "BOI", "color": "#28586a", "rival": "grifters",
+    "pitcher": {"name": "RIVET", "control": 0.5, "stuff": 0.65},
+    "bullpen": [{"name": "CLINKER", "control": 0.4, "stuff": 0.8}, {"name": "GAUGE", "control": 0.7, "stuff": 0.35}],
     "lineup": [
-      { "name": "WICK",  "pos": "CF", "bats": "L", "power": 0.35, "contact": 0.7,  "speed": 0.95, "glove": 0.75, "arm": 0.55 },
-      { "name": "COG",   "pos": "2B", "bats": "R", "power": 0.45, "contact": 0.7,  "speed": 0.6,  "glove": 0.75, "arm": 0.55 },
-      { "name": "ANVIL", "pos": "1B", "bats": "R", "power": 0.9,  "contact": 0.5,  "speed": 0.25, "glove": 0.5,  "arm": 0.5 },
-      { "name": "LOCO",  "pos": "DH", "bats": "L", "power": 0.9,  "contact": 0.45, "speed": 0.35, "glove": 0.3,  "arm": 0.5 },
-      { "name": "FLINT", "pos": "3B", "bats": "R", "power": 0.65, "contact": 0.55, "speed": 0.5,  "glove": 0.6,  "arm": 0.8 },
-      { "name": "GUS",   "pos": "RF", "bats": "R", "power": 0.6,  "contact": 0.55, "speed": 0.5,  "glove": 0.5,  "arm": 0.75 },
-      { "name": "BARGE", "pos": "LF", "bats": "R", "power": 0.75, "contact": 0.45, "speed": 0.3,  "glove": 0.4,  "arm": 0.6 },
-      { "name": "PIKE",  "pos": "SS", "bats": "R", "power": 0.4,  "contact": 0.55, "speed": 0.75, "glove": 0.8,  "arm": 0.75 },
-      { "name": "SOOT",  "pos": "C",  "bats": "R", "power": 0.5,  "contact": 0.4,  "speed": 0.3,  "glove": 0.65, "arm": 0.75 }
+      {"name": "WICK", "pos": "CF", "bats": "L", "power": 0.35, "contact": 0.7, "speed": 0.95, "glove": 0.75, "arm": 0.55},
+      {"name": "COG", "pos": "2B", "bats": "R", "power": 0.45, "contact": 0.7, "speed": 0.6, "glove": 0.75, "arm": 0.55},
+      {"name": "ANVIL", "pos": "1B", "bats": "R", "power": 0.9, "contact": 0.5, "speed": 0.25, "glove": 0.5, "arm": 0.5},
+      {"name": "LOCO", "pos": "DH", "bats": "L", "power": 0.9, "contact": 0.45, "speed": 0.35, "glove": 0.3, "arm": 0.5},
+      {"name": "FLINT", "pos": "3B", "bats": "R", "power": 0.65, "contact": 0.55, "speed": 0.5, "glove": 0.6, "arm": 0.8},
+      {"name": "GUS", "pos": "RF", "bats": "R", "power": 0.6, "contact": 0.55, "speed": 0.5, "glove": 0.5, "arm": 0.75},
+      {"name": "BARGE", "pos": "LF", "bats": "R", "power": 0.75, "contact": 0.45, "speed": 0.3, "glove": 0.4, "arm": 0.6},
+      {"name": "PIKE", "pos": "SS", "bats": "R", "power": 0.4, "contact": 0.55, "speed": 0.75, "glove": 0.8, "arm": 0.75},
+      {"name": "SOOT", "pos": "C", "bats": "R", "power": 0.5, "contact": 0.4, "speed": 0.3, "glove": 0.65, "arm": 0.75}
+    ]
+  },
+  "canaries": {
+    "name": "Coal Hollow Canaries", "short": "CANARIES", "abbr": "COA", "color": "#b8862b", "rival": "moles",
+    "pitcher": {"name": "CAGE", "control": 0.65, "stuff": 0.5},
+    "bullpen": [{"name": "SEAM", "control": 0.5, "stuff": 0.7}, {"name": "LANTERN", "control": 0.8, "stuff": 0.25}],
+    "lineup": [
+      {"name": "CHIRP", "pos": "CF", "bats": "L", "power": 0.3, "contact": 0.75, "speed": 0.95, "glove": 0.8, "arm": 0.6},
+      {"name": "PERCH", "pos": "2B", "bats": "R", "power": 0.35, "contact": 0.75, "speed": 0.75, "glove": 0.75, "arm": 0.55},
+      {"name": "TWEED", "pos": "LF", "bats": "L", "power": 0.55, "contact": 0.65, "speed": 0.7, "glove": 0.55, "arm": 0.55},
+      {"name": "SHAFT", "pos": "1B", "bats": "R", "power": 0.8, "contact": 0.5, "speed": 0.35, "glove": 0.55, "arm": 0.5},
+      {"name": "DUSTY", "pos": "DH", "bats": "L", "power": 0.75, "contact": 0.55, "speed": 0.45, "glove": 0.3, "arm": 0.5},
+      {"name": "SEED", "pos": "3B", "bats": "R", "power": 0.5, "contact": 0.6, "speed": 0.6, "glove": 0.65, "arm": 0.75},
+      {"name": "YOLK", "pos": "RF", "bats": "R", "power": 0.55, "contact": 0.55, "speed": 0.65, "glove": 0.55, "arm": 0.75},
+      {"name": "WREN", "pos": "SS", "bats": "R", "power": 0.35, "contact": 0.6, "speed": 0.85, "glove": 0.8, "arm": 0.7},
+      {"name": "NIB", "pos": "C", "bats": "R", "power": 0.4, "contact": 0.5, "speed": 0.4, "glove": 0.7, "arm": 0.75}
+    ]
+  },
+  "moles": {
+    "name": "Tunnel Hill Moles", "short": "MOLES", "abbr": "TUN", "color": "#7b5535", "rival": "canaries",
+    "pitcher": {"name": "BURROW", "control": 0.45, "stuff": 0.7},
+    "bullpen": [{"name": "GRIT", "control": 0.35, "stuff": 0.85}, {"name": "INCH", "control": 0.8, "stuff": 0.3}],
+    "lineup": [
+      {"name": "DIG", "pos": "SS", "bats": "R", "power": 0.4, "contact": 0.65, "speed": 0.6, "glove": 0.85, "arm": 0.8},
+      {"name": "SPADE", "pos": "2B", "bats": "L", "power": 0.45, "contact": 0.65, "speed": 0.5, "glove": 0.85, "arm": 0.65},
+      {"name": "CLOD", "pos": "LF", "bats": "R", "power": 0.85, "contact": 0.45, "speed": 0.35, "glove": 0.5, "arm": 0.65},
+      {"name": "BOULDER", "pos": "DH", "bats": "R", "power": 1.0, "contact": 0.4, "speed": 0.15, "glove": 0.3, "arm": 0.5},
+      {"name": "MUDGE", "pos": "1B", "bats": "L", "power": 0.75, "contact": 0.5, "speed": 0.3, "glove": 0.65, "arm": 0.55},
+      {"name": "PICK", "pos": "3B", "bats": "R", "power": 0.6, "contact": 0.5, "speed": 0.45, "glove": 0.8, "arm": 0.8},
+      {"name": "LOAM", "pos": "CF", "bats": "R", "power": 0.45, "contact": 0.6, "speed": 0.75, "glove": 0.85, "arm": 0.65},
+      {"name": "ROOT", "pos": "RF", "bats": "R", "power": 0.6, "contact": 0.5, "speed": 0.4, "glove": 0.6, "arm": 0.85},
+      {"name": "SHALE", "pos": "C", "bats": "R", "power": 0.55, "contact": 0.4, "speed": 0.2, "glove": 0.85, "arm": 0.85}
+    ]
+  },
+  "snappers": {
+    "name": "Swamp Fork Snappers", "short": "SNAPPERS", "abbr": "SWF", "color": "#2f7a4f", "rival": "barnacles",
+    "pitcher": {"name": "GULP", "control": 0.55, "stuff": 0.6},
+    "bullpen": [{"name": "REED", "control": 0.75, "stuff": 0.4}, {"name": "CHOMP", "control": 0.4, "stuff": 0.8}],
+    "lineup": [
+      {"name": "SKEETER", "pos": "CF", "bats": "L", "power": 0.35, "contact": 0.65, "speed": 1.0, "glove": 0.75, "arm": 0.55},
+      {"name": "MIRE", "pos": "SS", "bats": "R", "power": 0.5, "contact": 0.65, "speed": 0.65, "glove": 0.75, "arm": 0.7},
+      {"name": "JAWS", "pos": "DH", "bats": "R", "power": 0.95, "contact": 0.5, "speed": 0.25, "glove": 0.3, "arm": 0.5},
+      {"name": "STUMP", "pos": "1B", "bats": "R", "power": 0.85, "contact": 0.5, "speed": 0.2, "glove": 0.55, "arm": 0.5},
+      {"name": "CATTAIL", "pos": "RF", "bats": "L", "power": 0.55, "contact": 0.6, "speed": 0.6, "glove": 0.6, "arm": 0.8},
+      {"name": "BOG", "pos": "LF", "bats": "R", "power": 0.7, "contact": 0.5, "speed": 0.4, "glove": 0.45, "arm": 0.6},
+      {"name": "FROG", "pos": "2B", "bats": "R", "power": 0.4, "contact": 0.65, "speed": 0.75, "glove": 0.7, "arm": 0.55},
+      {"name": "PADDLE", "pos": "3B", "bats": "R", "power": 0.55, "contact": 0.5, "speed": 0.5, "glove": 0.65, "arm": 0.75},
+      {"name": "MOSSY", "pos": "C", "bats": "R", "power": 0.5, "contact": 0.45, "speed": 0.25, "glove": 0.7, "arm": 0.75}
+    ]
+  },
+  "barnacles": {
+    "name": "Rust Harbor Barnacles", "short": "BARNACLES", "abbr": "RST", "color": "#2b3f73", "rival": "snappers",
+    "pitcher": {"name": "BRINE", "control": 0.7, "stuff": 0.5},
+    "bullpen": [{"name": "SQUALL", "control": 0.4, "stuff": 0.85}, {"name": "TIDE", "control": 0.85, "stuff": 0.25}],
+    "lineup": [
+      {"name": "GULL", "pos": "CF", "bats": "L", "power": 0.4, "contact": 0.7, "speed": 0.85, "glove": 0.8, "arm": 0.65},
+      {"name": "KNOT", "pos": "2B", "bats": "R", "power": 0.4, "contact": 0.75, "speed": 0.55, "glove": 0.75, "arm": 0.6},
+      {"name": "HARPOON", "pos": "3B", "bats": "R", "power": 0.75, "contact": 0.55, "speed": 0.45, "glove": 0.65, "arm": 0.9},
+      {"name": "WALRUS", "pos": "DH", "bats": "L", "power": 1.0, "contact": 0.4, "speed": 0.15, "glove": 0.3, "arm": 0.5},
+      {"name": "ANCHOR", "pos": "1B", "bats": "R", "power": 0.85, "contact": 0.45, "speed": 0.2, "glove": 0.6, "arm": 0.5},
+      {"name": "SALTY", "pos": "LF", "bats": "R", "power": 0.6, "contact": 0.6, "speed": 0.5, "glove": 0.5, "arm": 0.65},
+      {"name": "RIGGER", "pos": "SS", "bats": "R", "power": 0.4, "contact": 0.6, "speed": 0.75, "glove": 0.8, "arm": 0.7},
+      {"name": "BUOY", "pos": "RF", "bats": "R", "power": 0.55, "contact": 0.55, "speed": 0.55, "glove": 0.6, "arm": 0.75},
+      {"name": "HULL", "pos": "C", "bats": "R", "power": 0.5, "contact": 0.45, "speed": 0.2, "glove": 0.75, "arm": 0.8}
+    ]
+  },
+  "roosters": {
+    "name": "Early Falls Roosters", "short": "ROOSTERS", "abbr": "EAR", "color": "#b5352b", "rival": "magpies",
+    "pitcher": {"name": "SPUR", "control": 0.5, "stuff": 0.7},
+    "bullpen": [{"name": "DAWN", "control": 0.7, "stuff": 0.45}, {"name": "COMB", "control": 0.4, "stuff": 0.8}],
+    "lineup": [
+      {"name": "STRUT", "pos": "CF", "bats": "R", "power": 0.5, "contact": 0.65, "speed": 0.9, "glove": 0.7, "arm": 0.6},
+      {"name": "FEATHER", "pos": "SS", "bats": "L", "power": 0.4, "contact": 0.7, "speed": 0.75, "glove": 0.75, "arm": 0.65},
+      {"name": "BRAWL", "pos": "DH", "bats": "R", "power": 0.95, "contact": 0.45, "speed": 0.4, "glove": 0.3, "arm": 0.5},
+      {"name": "CROW", "pos": "LF", "bats": "R", "power": 0.8, "contact": 0.5, "speed": 0.5, "glove": 0.45, "arm": 0.6},
+      {"name": "BARNEY", "pos": "1B", "bats": "L", "power": 0.75, "contact": 0.55, "speed": 0.3, "glove": 0.55, "arm": 0.5},
+      {"name": "SCRATCH", "pos": "3B", "bats": "R", "power": 0.6, "contact": 0.55, "speed": 0.55, "glove": 0.6, "arm": 0.75},
+      {"name": "KERNEL", "pos": "RF", "bats": "R", "power": 0.6, "contact": 0.5, "speed": 0.6, "glove": 0.5, "arm": 0.8},
+      {"name": "PECK", "pos": "2B", "bats": "R", "power": 0.4, "contact": 0.6, "speed": 0.7, "glove": 0.7, "arm": 0.55},
+      {"name": "COOP", "pos": "C", "bats": "R", "power": 0.5, "contact": 0.45, "speed": 0.35, "glove": 0.65, "arm": 0.75}
+    ]
+  },
+  "magpies": {
+    "name": "Tin City Magpies", "short": "MAGPIES", "abbr": "TIN", "color": "#75559a", "rival": "roosters",
+    "pitcher": {"name": "SHINY", "control": 0.65, "stuff": 0.55},
+    "bullpen": [{"name": "SWIPE", "control": 0.45, "stuff": 0.75}, {"name": "TRINKET", "control": 0.8, "stuff": 0.3}],
+    "lineup": [
+      {"name": "FLIT", "pos": "CF", "bats": "L", "power": 0.35, "contact": 0.7, "speed": 1.0, "glove": 0.75, "arm": 0.55},
+      {"name": "PILFER", "pos": "2B", "bats": "R", "power": 0.4, "contact": 0.65, "speed": 0.9, "glove": 0.7, "arm": 0.55},
+      {"name": "SPOON", "pos": "LF", "bats": "R", "power": 0.6, "contact": 0.6, "speed": 0.65, "glove": 0.5, "arm": 0.6},
+      {"name": "BANGLE", "pos": "DH", "bats": "L", "power": 0.85, "contact": 0.5, "speed": 0.4, "glove": 0.3, "arm": 0.5},
+      {"name": "KETTLE", "pos": "1B", "bats": "R", "power": 0.8, "contact": 0.5, "speed": 0.3, "glove": 0.55, "arm": 0.5},
+      {"name": "WASHER", "pos": "3B", "bats": "R", "power": 0.55, "contact": 0.55, "speed": 0.6, "glove": 0.65, "arm": 0.75},
+      {"name": "BUTTON", "pos": "SS", "bats": "R", "power": 0.4, "contact": 0.6, "speed": 0.85, "glove": 0.75, "arm": 0.7},
+      {"name": "TINKER", "pos": "RF", "bats": "R", "power": 0.55, "contact": 0.55, "speed": 0.6, "glove": 0.55, "arm": 0.8},
+      {"name": "FOIL", "pos": "C", "bats": "R", "power": 0.45, "contact": 0.5, "speed": 0.4, "glove": 0.7, "arm": 0.75}
     ]
   }
 }

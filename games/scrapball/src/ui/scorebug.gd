@@ -54,7 +54,7 @@ func _draw() -> void:
 
 func _club(side: int, x: float) -> void:
 	var club: Dictionary = Data.clubs[s.clubs[side]]
-	draw_rect(Rect2(x, 12, 14, 46), Color(club.color))
+	draw_rect(Rect2(x, 12, 14, 46), Look.colour(s.clubs[side]))
 	_text(Look.slab, club.abbr, x + 22, 34, 86)
 
 

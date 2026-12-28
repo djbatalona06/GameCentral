@@ -11,8 +11,13 @@ static var frames: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
 static var slab: Font = load("res://assets/fonts/alfa-slab-one.woff2")
 static var semi: Font = load("res://assets/fonts/barlow-condensed-600.woff2")
 static var bold: Font = load("res://assets/fonts/barlow-condensed-700.woff2")
+static var kits := {} ## club -> {color, wear}: what a career club has changed about its uniform
 static var _art := {}
 static var _boxes := {}
+
+
+static func colour(club: String) -> Color:
+	return Color(kits.get(club, Data.clubs[club]).color)
 
 
 static func region(name: String) -> Rect2:

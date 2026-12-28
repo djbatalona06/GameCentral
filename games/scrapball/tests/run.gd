@@ -6,7 +6,8 @@ var failed := 0
 var passed := 0
 
 
-func _init() -> void:
+## Not _init: by now the autoloads (Sound) exist, so screens can be tested too.
+func _initialize() -> void:
 	# Suites and season shards can run side by side: -- season_test 0  /  -- season_test 1 …
 	var args := OS.get_cmdline_user_args()
 	for file: String in [args[0]] if args else ["rules_test", "live_test", "app_test", "season_test"]:
