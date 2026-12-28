@@ -1,5 +1,7 @@
 // Draws every ballplayer from joints and thick lines. Runs inside a browser page (see art.mjs).
 // One unit is 1/100 of a standing player. 0,0 is between the feet; up is negative.
+// Jerseys are drawn in KEY, a pink nothing else uses; the game swaps it for the club's colour (src/stage/jersey.gdshader).
+const KEY = '#FF00FF';
 const INK = '#1B211C', PAPER = '#F5E6C4', MUSTARD = '#EFB63C', STAMP = '#B43C22', CLAY = '#B55A36';
 const HAND = '#B97F56', WOOD = '#C98F4E', LEATHER = '#8A4B26';
 
@@ -131,8 +133,6 @@ function torso(g, hip, neck, club, view, number) {
 const POSES = {
   ready: { view: 'front', hip: [0, -34], neck: [0, -58], head: [0, -70], feet: [[-17, 0], [17, 0]], knees: [1, -1], hands: [[-15, -34], [17, -32]], elbows: [1, -1], glove: 1 },
   stand: { view: 'front', hip: [0, -40], neck: [0, -66], head: [0, -79], feet: [[-9, 0], [10, 0]], knees: [1, -1], hands: [[-17, -40], [21, -38]], elbows: [1, -1] },
-  run1: { view: 'side', hip: [-2, -38], neck: [7, -62], head: [11, -75], feet: [[-25, -14], [23, -4]], knees: [-1, -1], hands: [[24, -50], [-17, -44]], elbows: [-1, -1], shoulders: 3 },
-  run2: { view: 'side', hip: [-1, -41], neck: [7, -65], head: [11, -78], feet: [[7, 0], [-6, -14]], knees: [-1, -1], hands: [[-6, -40], [20, -45]], elbows: [-1, -1], shoulders: 3 },
   catch: { view: 'front', hip: [0, -39], neck: [2, -64], head: [0, -77], feet: [[-13, 0], [13, 0]], knees: [1, -1], hands: [[-19, -58], [16, -96]], elbows: [1, 1], glove: 1 },
   scoop: { view: 'front', hip: [0, -30], neck: [1, -50], head: [1, -60], feet: [[-20, 0], [20, 0]], knees: [1, -1], hands: [[-7, -18], [7, -12]], elbows: [1, -1], glove: 1 },
   throw: { view: 'side', hip: [0, -38], neck: [6, -62], head: [6, -76], feet: [[-20, 0], [24, 0]], knees: [-1, -1], hands: [[36, -66], [-10, -52]], elbows: [1, -1], glove: 1, shoulders: 5 },
@@ -149,6 +149,32 @@ const POSES = {
   cheer: { view: 'front', hip: [0, -41], neck: [0, -67], head: [0, -80], feet: [[-12, 0], [12, 0]], knees: [1, -1], hands: [[-25, -99], [25, -99]], elbows: [-1, 1] },
 };
 
+// A pose part of the way from one to another, for the frames in between.
+function between(a, b, k, more = {}) {
+  const mix = (p, q) => Array.isArray(p) ? p.map((v, i) => mix(v, q[i])) : p + (q - p) * k;
+  const from = POSES[a], to = POSES[b], out = { ...(k < 0.5 ? from : to) };
+  for (const part of ['hip', 'neck', 'head', 'feet', 'hands', 'bat']) if (from[part] !== undefined && to[part] !== undefined) out[part] = mix(from[part], to[part]);
+  return { ...out, ...more };
+}
+
+// Eight frames of running: each foot sweeps back along the ground, then lifts and swings through.
+for (let i = 0; i < 8; i++) {
+  const turn = i * Math.PI / 4;
+  const foot = (a) => [Math.cos(a) * 24 - 1, -Math.max(0, -Math.sin(a)) * 17];
+  const up = Math.abs(Math.sin(turn)) * 3.5;
+  const swing = Math.cos(turn);
+  POSES[`run${i}`] = { view: 'side', hip: [-1, -37.5 - up], neck: [8, -61.5 - up], head: [12, -74.5 - up], feet: [foot(turn), foot(turn + Math.PI)], knees: [-1, -1],
+    hands: [[3 - swing * 20, -47 - up - Math.abs(swing) * 3], [4 + swing * 20, -46 - up - Math.abs(swing) * 3]], elbows: [-1, -1], shoulders: 3 };
+}
+POSES.wind = between('set', 'kick', 0.5);
+POSES.stride = between('kick', 'release', 0.5, { hands: [[-24, -58], [16, -60]] });
+POSES.finish = { ...POSES.release, hip: [4, -30], neck: [9, -50], head: [10, -61], hands: [[14, -24], [27, -38]], elbows: [-1, -1] };
+POSES.cock = { ...POSES.throw, hip: [-3, -38], neck: [-1, -63], head: [1, -77], hands: [[-27, -72], [22, -60]], elbows: [-1, -1] };
+POSES.coil = { ...POSES.stance, hip: [-5, -35], neck: [-4, -59], head: [2, -72], feet: [[-17, 0], [12, -6]], hands: [[-18, -60], [-14, -64]], bat: -2.25 };
+POSES.cut = between('coil', 'swing', 0.6, { bat: -0.75 });
+POSES.sweep = between('swing', 'follow', 0.5, { bat: -1.2 });
+const BAT_BEHIND = ['stance', 'coil', 'follow', 'sweep'], BAT_IN_FRONT = ['cut', 'swing', 'lean'];
+
 function drawPose(g, name, club, number = '7') {
   const p = POSES[name];
   const spread = p.shoulders ?? 13;
@@ -159,7 +185,7 @@ function drawPose(g, name, club, number = '7') {
   const far = 0, near = 1;
   const limbArm = (i) => arm(g, shoulder(i ? 1 : -1), p.hands[i], p.elbows[i], club, p.glove === i);
   if (p.view === 'side') limbArm(far);
-  if (name === 'stance' || name === 'follow') bat(g, p.hands[1], p.bat);
+  if (BAT_BEHIND.includes(name)) bat(g, p.hands[1], p.bat);
   leg(g, [p.hip[0] - hipOff, p.hip[1]], p.feet[far], p.knees[far], club, toes[0]);
   leg(g, [p.hip[0] + hipOff, p.hip[1]], p.feet[near], p.knees[near], club, toes[1]);
   torso(g, p.hip, p.neck, club, p.view, number);
@@ -168,7 +194,7 @@ function drawPose(g, name, club, number = '7') {
     line(g, [[13, p.neck[1] + 6], [-12, p.hip[1] - 2]], 4, INK, false);
   }
   if (p.view !== 'side') limbArm(far);
-  if (name === 'swing' || name === 'lean') bat(g, p.hands[1], p.bat);
+  if (BAT_IN_FRONT.includes(name)) bat(g, p.hands[1], p.bat);
   limbArm(near);
   if (p.pad) {
     const elbow = joint(shoulder(1), p.hands[1], 16, 15, p.elbows[1]);

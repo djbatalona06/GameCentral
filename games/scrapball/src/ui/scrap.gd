@@ -22,9 +22,11 @@ var _title := Look.label("BENCHES CLEAR!", 84, Look.PAPER, Look.slab)
 var _tap := Look.button("TAP!", "mustard", 60)
 var _pips: Array = [[], []]
 var _shove := [0.0, 0.0]
+var _prize := false ## beating the computer is worth a point of Toughness
 
 
-func _init(clubs: Array, my_side: int, rival: String) -> void:
+func _init(clubs: Array, my_side: int, rival: String, against_cpu: bool) -> void:
+	_prize = against_cpu
 	_side = my_side
 	_names = ["YOU", rival]
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -77,8 +79,8 @@ func _init(clubs: Array, my_side: int, rival: String) -> void:
 		p.pivot_offset = Vector2(105, 105)
 		_panel.add_child(p)
 	_ring.visible = false
-	_word.position = Vector2(-200, 150)
-	_word.size = Vector2(400, 60)
+	_word.position = Vector2(-400, 150)
+	_word.size = Vector2(800, 60)
 	_word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_word.add_theme_color_override("font_outline_color", Look.INK)
 	_word.add_theme_constant_override("outline_size", 14)
@@ -114,7 +116,7 @@ func _process(delta: float) -> void:
 			var a := _actors[i]
 			var who := i % 2
 			a.rotation = sin(_clock * 9.0 + i * 1.7) * 0.05
-			a.get_child(1).position.x = sin(_clock * 13.0 + i) * 3.0 + _shove[who] * 34.0
+			a.rig.position.x = sin(_clock * 13.0 + i) * 3.0 + _shove[who] * 34.0
 	for who in 2:
 		_shove[who] = maxf(0.0, _shove[who] - delta * 4.0)
 	if _over:
@@ -167,6 +169,8 @@ func show_hits(msg: Dictionary) -> void:
 		_over = true
 		_band.visible = false
 		_tap.visible = false
-		_word.text = ""
+		_word.position.y = 62
+		_word.add_theme_font_size_override("font_size", 40)
+		_word.text = "TOUGHNESS +1: HIT & THROW" if _prize and msg.winner == _side else ""
 		_title.text = "YOU'RE FIRED UP!" if msg.winner == _side else "%s FIRED UP!" % _names[1]
 		Sound.play("win" if msg.winner == _side else "lose")

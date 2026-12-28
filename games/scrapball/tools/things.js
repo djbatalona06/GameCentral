@@ -6,23 +6,22 @@ function makeAtlas() {
   const items = [];
   const add = (name, w, h, draw, extra = {}) => items.push({ name, w, h, draw, extra });
 
-  for (const [id, club] of Object.entries(DATA.clubs)) {
-    for (const pose of Object.keys(POSES)) {
-      const wide = pose === 'swing' ? 440 : pose === 'follow' ? 400 : pose === 'stance' ? 300 : 260;
-      const tall = pose === 'cheer' || pose === 'catch' || pose === 'stance' || pose === 'follow' ? 320 : 250;
-      add(`${id}/${pose}`, wide, tall, (g) => {
-        g.translate(wide / 2, tall - 16);
-        g.scale(SCALE, SCALE);
-        drawPose(g, pose, club.color);
-      }, { head: POSES[pose].head.map((v) => v * SCALE), view: POSES[pose].view });
-    }
-    for (const view of ['front', 'side', 'back']) FACES.forEach((_, i) => add(`${id}/head${i}/${view}`, 116, 116, (g) => {
-      g.translate(58 - (view === 'side' ? 6 : 0), 64);
+  for (const pose of Object.keys(POSES)) {
+    const swinging = ['swing', 'cut', 'sweep'].includes(pose);
+    const wide = swinging ? 440 : pose === 'follow' ? 400 : ['stance', 'coil'].includes(pose) ? 320 : 260;
+    const tall = swinging || ['cheer', 'catch', 'stance', 'coil', 'follow'].includes(pose) ? 320 : 250;
+    add(`body/${pose}`, wide, tall, (g) => {
+      g.translate(wide / 2, tall - 16);
       g.scale(SCALE, SCALE);
-      drawHead(g, i, club.color, view);
-    }, { dx: view === 'side' ? 6 : 0 }));
-    add(`${id}/crest`, 260, 260, (g) => crest(g, id, club.color));
+      drawPose(g, pose, KEY);
+    }, { head: POSES[pose].head.map((v) => v * SCALE), view: POSES[pose].view });
   }
+  for (const view of ['front', 'side', 'back']) FACES.forEach((_, i) => add(`head${i}/${view}`, 116, 116, (g) => {
+    g.translate(58 - (view === 'side' ? 6 : 0), 64);
+    g.scale(SCALE, SCALE);
+    drawHead(g, i, KEY, view);
+  }, { dx: view === 'side' ? 6 : 0 }));
+  for (const [id, club] of Object.entries(DATA.clubs)) add(`${id}/crest`, 260, 260, (g) => crest(g, id, club.color));
 
   // Printed-paper panels. Each is stretched from its middle, so the edges stay sharp.
   const rand = seeded(7);
@@ -138,12 +137,74 @@ function stitched(g, x, y, r) {
   g.restore();
 }
 
-// Club badges: a raccoon in a hat for the Grifters, a steam-powered fist for the Haymakers.
+// Club badges, one picture each.
+const eyes = (g, x, y, r) => { for (const s of [-1, 1]) { shape(g, (c) => c.arc(s * x, y, r, 0, 7), PAPER, 4); shape(g, (c) => c.arc(s * x, y, r * 0.45, 0, 7), INK, 0); } };
+const BADGES = {
+  // A cartoon bomb with a burglar's mask and a lit fuse.
+  banditos(g) {
+    line2(g, [[30, -44], [44, -66], [64, -62]], 9, '#C98F4E');
+    shape(g, (c) => { for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, r = i % 2 ? 8 : 20; c.lineTo(66 + Math.cos(a) * r, -62 + Math.sin(a) * r); } c.closePath(); }, MUSTARD, 4);
+    shape(g, (c) => c.arc(0, 14, 58, 0, 7), '#5B5A63', 5);
+    shape(g, (c) => { c.moveTo(-58, -6); c.quadraticCurveTo(0, -24, 58, -6); c.quadraticCurveTo(62, 14, 50, 24); c.quadraticCurveTo(24, 26, 0, 12); c.quadraticCurveTo(-24, 26, -50, 24); c.quadraticCurveTo(-62, 14, -58, -6); }, INK, 0);
+    eyes(g, 25, 4, 11);
+    line2(g, [[-22, 46], [4, 50], [24, 40]], 6, PAPER);
+  },
+  // A hare at full ears.
+  jackrabbits(g) {
+    for (const s of [-1, 1]) { shape(g, (c) => c.ellipse(s * 24, -46, 14, 42, s * 0.22, 0, 7), '#D9B48A', 5); shape(g, (c) => c.ellipse(s * 24, -42, 6, 28, s * 0.22, 0, 7), '#E59A8C', 0); }
+    shape(g, (c) => c.ellipse(0, 26, 46, 44, 0, 0, 7), '#D9B48A', 5);
+    eyes(g, 20, 16, 10);
+    shape(g, (c) => c.roundRect(-11, 48, 22, 20, 4), PAPER, 4); line2(g, [[0, 50], [0, 66]], 3, INK);
+    for (const s of [-1, 1]) shape(g, (c) => c.ellipse(s * 13, 42, 15, 11, 0, 0, 7), PAPER, 0);
+    shape(g, (c) => c.ellipse(0, 33, 8, 6, 0, 0, 7), INK, 0);
+  },
+  // A crab with two big claws, which never drops anything.
+  snappers(g) {
+    for (const side of [-1, 1]) {
+      const s = 1;
+      g.save(); g.scale(side, 1);
+      for (const y of [30, 46]) line2(g, [[s * 40, y], [s * 66, y + 12]], 8, INK);
+      line2(g, [[s * 40, 8], [s * 60, -14]], 12, INK);
+      shape(g, (c) => { c.moveTo(s * 60, -10); c.arc(s * 54, -40, 28, 1.1, -1.9, false); c.lineTo(s * 54, -38); c.closePath(); }, '#E8A07A', 5);
+      line2(g, [[s * 15, 4], [s * 15, -14]], 6, INK);
+      g.restore();
+    }
+    shape(g, (c) => c.ellipse(0, 28, 54, 36, 0, 0, 7), '#E8A07A', 5);
+    eyes(g, 15, -16, 11);
+    line2(g, [[-18, 36], [0, 43], [18, 36]], 6, INK);
+  },
+  // A baseball with a tail of fire.
+  comets(g) {
+    for (const [c1, r] of [[STAMP, 1], [MUSTARD, 0.68], [PAPER, 0.36]]) shape(g, (c) => { c.moveTo(-34 * r + 14, 52 * r + 8); c.quadraticCurveTo(-60 * r, -10, -78 * r, -58 * r - 8); c.quadraticCurveTo(-34 * r, -40 * r, -18 * r, -74 * r); c.quadraticCurveTo(0, -36 * r, 34 * r + 6, -64 * r); c.quadraticCurveTo(60 * r, -20, 66 * r + 6, 18); c.closePath(); }, c1, r === 1 ? 5 : 0);
+    stitched(g, 26, 26, 44);
+  },
+  // An owl, wide awake.
+  owls(g) {
+    for (const s of [-1, 1]) shape(g, (c) => { c.moveTo(s * 20, -44); c.lineTo(s * 58, -72); c.lineTo(s * 56, -16); c.closePath(); }, '#8A4B26', 5);
+    shape(g, (c) => c.ellipse(0, 10, 60, 62, 0, 0, 7), '#8A4B26', 5);
+    shape(g, (c) => c.ellipse(0, 48, 32, 24, 0, 0, 7), '#D9B48A', 0);
+    eyes(g, 26, -8, 25);
+    shape(g, (c) => { c.moveTo(-10, 12); c.lineTo(10, 12); c.lineTo(0, 32); c.closePath(); }, MUSTARD, 4);
+  },
+  // A one-eyed stray dog.
+  strays(g) {
+    shape(g, (c) => c.ellipse(0, 6, 50, 54, 0, 0, 7), '#C9BD9F', 5);
+    shape(g, (c) => c.ellipse(22, -8, 20, 22, 0, 0, 7), '#8A4B26', 0);
+    for (const s of [-1, 1]) shape(g, (c) => { c.moveTo(s * 26, -44); c.quadraticCurveTo(s * 74, -54, s * 66, 14); c.quadraticCurveTo(s * 44, 12, s * 40, -18); c.closePath(); }, '#8A4B26', 5);
+    shape(g, (c) => c.arc(-20, -8, 10, 0, 7), PAPER, 4); shape(g, (c) => c.arc(-20, -8, 4.5, 0, 7), INK, 0);
+    line2(g, [[14, -16], [30, 0]], 6, INK); line2(g, [[30, -16], [14, 0]], 6, INK);
+    shape(g, (c) => c.ellipse(0, 34, 30, 22, 0, 0, 7), PAPER, 4);
+    shape(g, (c) => c.ellipse(0, 22, 13, 9, 0, 0, 7), INK, 0);
+    line2(g, [[0, 30], [0, 42]], 4, INK);
+    shape(g, (c) => c.roundRect(2, 44, 16, 22, 8), '#E59A8C', 4);
+  },
+};
 function crest(g, id, club) {
   g.translate(130, 130);
   shape(g, (c) => c.arc(0, 0, 116, 0, 7), club, 6);
   circle(g, 0, 0, 100, 5, PAPER);
-  if (id === 'grifters') {
+  if (BADGES[id]) BADGES[id](g);
+  else if (id === 'grifters') {
     for (const s of [-1, 1]) shape(g, (c) => c.ellipse(s * 46, -26, 20, 26, s * 0.5, 0, 7), '#8D8574', 5);
     shape(g, (c) => { c.moveTo(-62, 2); c.quadraticCurveTo(-54, -42, 0, -42); c.quadraticCurveTo(54, -42, 62, 2); c.quadraticCurveTo(40, 44, 0, 58); c.quadraticCurveTo(-40, 44, -62, 2); }, '#A99C7C', 5);
     for (const s of [-1, 1]) { shape(g, (c) => { c.moveTo(s * 6, -4); c.quadraticCurveTo(s * 34, -26, s * 58, 4); c.quadraticCurveTo(s * 36, 26, s * 12, 16); c.closePath(); }, INK, 0); shape(g, (c) => c.arc(s * 29, 3, 7, 0, 7), PAPER, 0); shape(g, (c) => c.arc(s * 27, 4, 3.4, 0, 7), INK, 0); }

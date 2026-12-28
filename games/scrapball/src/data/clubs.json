@@ -1,32 +1,138 @@
 {
   "grifters": {
     "name": "Gravel Pit Grifters", "short": "GRIFTERS", "abbr": "GRV", "color": "#7a3550",
-    "pitcher": { "name": "JUNK", "control": 0.6, "stuff": 0.55 },
+    "style": "TRICKSTERS", "stats": {"hit": 6, "throw": 6, "field": 5, "run": 3},
+    "perk": {"text": "LOAD UP lasts 5 pitches, not 3", "loaded_pitches": 2},
+    "pitcher": {"name": "JUNK", "control": 0.6, "stuff": 0.55},
     "lineup": [
-      { "name": "ROOK",     "pos": "SS", "bats": "R", "power": 0.4,  "contact": 0.7,  "speed": 0.85, "glove": 0.75, "arm": 0.7 },
-      { "name": "MOSS",     "pos": "1B", "bats": "L", "power": 0.6,  "contact": 0.65, "speed": 0.4,  "glove": 0.6,  "arm": 0.45 },
-      { "name": "BULL",     "pos": "LF", "bats": "R", "power": 0.85, "contact": 0.55, "speed": 0.45, "glove": 0.45, "arm": 0.6 },
-      { "name": "HOSS",     "pos": "DH", "bats": "R", "power": 0.95, "contact": 0.45, "speed": 0.2,  "glove": 0.3,  "arm": 0.5 },
-      { "name": "PEAK",     "pos": "CF", "bats": "L", "power": 0.5,  "contact": 0.6,  "speed": 0.9,  "glove": 0.8,  "arm": 0.65 },
-      { "name": "TANK",     "pos": "2B", "bats": "R", "power": 0.65, "contact": 0.5,  "speed": 0.4,  "glove": 0.6,  "arm": 0.55 },
-      { "name": "DOC",      "pos": "RF", "bats": "R", "power": 0.55, "contact": 0.55, "speed": 0.55, "glove": 0.6,  "arm": 0.85 },
-      { "name": "CHIP",     "pos": "3B", "bats": "R", "power": 0.5,  "contact": 0.5,  "speed": 0.5,  "glove": 0.65, "arm": 0.75 },
-      { "name": "SPLINTER", "pos": "C",  "bats": "R", "power": 0.45, "contact": 0.45, "speed": 0.3,  "glove": 0.7,  "arm": 0.8 }
+      {"name": "ROOK", "pos": "SS", "bats": "R", "power": 0.4, "contact": 0.7, "speed": 0.85, "glove": 0.75, "arm": 0.7},
+      {"name": "MOSS", "pos": "1B", "bats": "L", "power": 0.6, "contact": 0.65, "speed": 0.4, "glove": 0.6, "arm": 0.45},
+      {"name": "BULL", "pos": "LF", "bats": "R", "power": 0.85, "contact": 0.55, "speed": 0.45, "glove": 0.45, "arm": 0.6},
+      {"name": "HOSS", "pos": "DH", "bats": "R", "power": 0.95, "contact": 0.45, "speed": 0.2, "glove": 0.3, "arm": 0.5},
+      {"name": "PEAK", "pos": "CF", "bats": "L", "power": 0.5, "contact": 0.6, "speed": 0.9, "glove": 0.8, "arm": 0.65},
+      {"name": "TANK", "pos": "2B", "bats": "R", "power": 0.65, "contact": 0.5, "speed": 0.4, "glove": 0.6, "arm": 0.55},
+      {"name": "DOC", "pos": "RF", "bats": "R", "power": 0.55, "contact": 0.55, "speed": 0.55, "glove": 0.6, "arm": 0.85},
+      {"name": "CHIP", "pos": "3B", "bats": "R", "power": 0.5, "contact": 0.5, "speed": 0.5, "glove": 0.65, "arm": 0.75},
+      {"name": "SPLINTER", "pos": "C", "bats": "R", "power": 0.45, "contact": 0.45, "speed": 0.3, "glove": 0.7, "arm": 0.8}
     ]
   },
   "haymakers": {
     "name": "Boiler Bay Haymakers", "short": "HAYMAKERS", "abbr": "BOI", "color": "#28586a",
-    "pitcher": { "name": "RIVET", "control": 0.5, "stuff": 0.65 },
+    "style": "SLUGGERS", "stats": {"hit": 8, "throw": 4, "field": 5, "run": 3},
+    "perk": {"text": "Every hit comes off the bat harder", "exit": 1},
+    "pitcher": {"name": "RIVET", "control": 0.5, "stuff": 0.65},
     "lineup": [
-      { "name": "WICK",  "pos": "CF", "bats": "L", "power": 0.35, "contact": 0.7,  "speed": 0.95, "glove": 0.75, "arm": 0.55 },
-      { "name": "COG",   "pos": "2B", "bats": "R", "power": 0.45, "contact": 0.7,  "speed": 0.6,  "glove": 0.75, "arm": 0.55 },
-      { "name": "ANVIL", "pos": "1B", "bats": "R", "power": 0.9,  "contact": 0.5,  "speed": 0.25, "glove": 0.5,  "arm": 0.5 },
-      { "name": "LOCO",  "pos": "DH", "bats": "L", "power": 0.9,  "contact": 0.45, "speed": 0.35, "glove": 0.3,  "arm": 0.5 },
-      { "name": "FLINT", "pos": "3B", "bats": "R", "power": 0.65, "contact": 0.55, "speed": 0.5,  "glove": 0.6,  "arm": 0.8 },
-      { "name": "GUS",   "pos": "RF", "bats": "R", "power": 0.6,  "contact": 0.55, "speed": 0.5,  "glove": 0.5,  "arm": 0.75 },
-      { "name": "BARGE", "pos": "LF", "bats": "R", "power": 0.75, "contact": 0.45, "speed": 0.3,  "glove": 0.4,  "arm": 0.6 },
-      { "name": "PIKE",  "pos": "SS", "bats": "R", "power": 0.4,  "contact": 0.55, "speed": 0.75, "glove": 0.8,  "arm": 0.75 },
-      { "name": "SOOT",  "pos": "C",  "bats": "R", "power": 0.5,  "contact": 0.4,  "speed": 0.3,  "glove": 0.65, "arm": 0.75 }
+      {"name": "WICK", "pos": "CF", "bats": "L", "power": 0.35, "contact": 0.7, "speed": 0.95, "glove": 0.75, "arm": 0.55},
+      {"name": "COG", "pos": "2B", "bats": "R", "power": 0.45, "contact": 0.7, "speed": 0.6, "glove": 0.75, "arm": 0.55},
+      {"name": "ANVIL", "pos": "1B", "bats": "R", "power": 0.9, "contact": 0.5, "speed": 0.25, "glove": 0.5, "arm": 0.5},
+      {"name": "LOCO", "pos": "DH", "bats": "L", "power": 0.9, "contact": 0.45, "speed": 0.35, "glove": 0.3, "arm": 0.5},
+      {"name": "FLINT", "pos": "3B", "bats": "R", "power": 0.65, "contact": 0.55, "speed": 0.5, "glove": 0.6, "arm": 0.8},
+      {"name": "GUS", "pos": "RF", "bats": "R", "power": 0.6, "contact": 0.55, "speed": 0.5, "glove": 0.5, "arm": 0.75},
+      {"name": "BARGE", "pos": "LF", "bats": "R", "power": 0.75, "contact": 0.45, "speed": 0.3, "glove": 0.4, "arm": 0.6},
+      {"name": "PIKE", "pos": "SS", "bats": "R", "power": 0.4, "contact": 0.55, "speed": 0.75, "glove": 0.8, "arm": 0.75},
+      {"name": "SOOT", "pos": "C", "bats": "R", "power": 0.5, "contact": 0.4, "speed": 0.3, "glove": 0.65, "arm": 0.75}
+    ]
+  },
+  "banditos": {
+    "name": "Back Alley Banditos", "short": "BANDITOS", "abbr": "BAN", "color": "#3a3350",
+    "style": "BRAWLERS", "stats": {"hit": 6, "throw": 5, "field": 4, "run": 5},
+    "perk": {"text": "GRUDGE starts half full", "grudge_start": 50},
+    "pitcher": {"name": "DUSTER", "control": 0.5, "stuff": 0.6},
+    "lineup": [
+      {"name": "KNUCKLE", "pos": "2B", "bats": "R", "power": 0.5, "contact": 0.65, "speed": 0.7, "glove": 0.6, "arm": 0.55},
+      {"name": "SLIM", "pos": "CF", "bats": "L", "power": 0.4, "contact": 0.65, "speed": 0.9, "glove": 0.7, "arm": 0.6},
+      {"name": "BRICK", "pos": "1B", "bats": "R", "power": 0.85, "contact": 0.5, "speed": 0.3, "glove": 0.5, "arm": 0.5},
+      {"name": "MAULER", "pos": "DH", "bats": "L", "power": 0.95, "contact": 0.45, "speed": 0.3, "glove": 0.3, "arm": 0.5},
+      {"name": "SCAR", "pos": "3B", "bats": "R", "power": 0.65, "contact": 0.55, "speed": 0.5, "glove": 0.6, "arm": 0.75},
+      {"name": "DUKE", "pos": "RF", "bats": "R", "power": 0.6, "contact": 0.55, "speed": 0.5, "glove": 0.55, "arm": 0.8},
+      {"name": "MUTT", "pos": "LF", "bats": "R", "power": 0.7, "contact": 0.5, "speed": 0.4, "glove": 0.45, "arm": 0.6},
+      {"name": "SHIV", "pos": "SS", "bats": "R", "power": 0.4, "contact": 0.6, "speed": 0.75, "glove": 0.8, "arm": 0.7},
+      {"name": "CLAMP", "pos": "C", "bats": "R", "power": 0.5, "contact": 0.45, "speed": 0.3, "glove": 0.7, "arm": 0.75}
+    ]
+  },
+  "jackrabbits": {
+    "name": "Dust Road Jackrabbits", "short": "JACKRABBITS", "abbr": "JAX", "color": "#a35a2a",
+    "style": "SPEEDSTERS", "stats": {"hit": 3, "throw": 5, "field": 4, "run": 8},
+    "perk": {"text": "Steals work far more often", "steal": 0.12},
+    "pitcher": {"name": "SKEET", "control": 0.55, "stuff": 0.5},
+    "lineup": [
+      {"name": "ZIP", "pos": "CF", "bats": "L", "power": 0.35, "contact": 0.7, "speed": 0.95, "glove": 0.75, "arm": 0.55},
+      {"name": "DART", "pos": "SS", "bats": "R", "power": 0.4, "contact": 0.7, "speed": 0.85, "glove": 0.75, "arm": 0.7},
+      {"name": "HOP", "pos": "2B", "bats": "L", "power": 0.45, "contact": 0.65, "speed": 0.8, "glove": 0.7, "arm": 0.55},
+      {"name": "THUMPER", "pos": "1B", "bats": "R", "power": 0.9, "contact": 0.5, "speed": 0.35, "glove": 0.5, "arm": 0.5},
+      {"name": "BOLT", "pos": "RF", "bats": "R", "power": 0.6, "contact": 0.55, "speed": 0.7, "glove": 0.55, "arm": 0.75},
+      {"name": "SPUR", "pos": "3B", "bats": "R", "power": 0.6, "contact": 0.55, "speed": 0.55, "glove": 0.6, "arm": 0.75},
+      {"name": "CLOVER", "pos": "DH", "bats": "L", "power": 0.85, "contact": 0.5, "speed": 0.4, "glove": 0.3, "arm": 0.5},
+      {"name": "SAGE", "pos": "LF", "bats": "R", "power": 0.6, "contact": 0.5, "speed": 0.55, "glove": 0.5, "arm": 0.6},
+      {"name": "BURR", "pos": "C", "bats": "R", "power": 0.45, "contact": 0.4, "speed": 0.35, "glove": 0.7, "arm": 0.8}
+    ]
+  },
+  "snappers": {
+    "name": "Canal Street Snappers", "short": "SNAPPERS", "abbr": "SNP", "color": "#b8443a",
+    "style": "GOLD GLOVES", "stats": {"hit": 6, "throw": 4, "field": 7, "run": 3},
+    "perk": {"text": "Hardly ever drop the ball", "errors": 0.2},
+    "pitcher": {"name": "BRINE", "control": 0.6, "stuff": 0.55},
+    "lineup": [
+      {"name": "PINCH", "pos": "SS", "bats": "R", "power": 0.4, "contact": 0.7, "speed": 0.75, "glove": 0.85, "arm": 0.75},
+      {"name": "TIDE", "pos": "CF", "bats": "L", "power": 0.45, "contact": 0.65, "speed": 0.85, "glove": 0.85, "arm": 0.65},
+      {"name": "ANCHOR", "pos": "1B", "bats": "L", "power": 0.85, "contact": 0.5, "speed": 0.3, "glove": 0.65, "arm": 0.5},
+      {"name": "BUOY", "pos": "DH", "bats": "R", "power": 0.9, "contact": 0.45, "speed": 0.3, "glove": 0.3, "arm": 0.5},
+      {"name": "CLEAT", "pos": "3B", "bats": "R", "power": 0.6, "contact": 0.55, "speed": 0.5, "glove": 0.7, "arm": 0.8},
+      {"name": "GAFF", "pos": "RF", "bats": "R", "power": 0.6, "contact": 0.55, "speed": 0.5, "glove": 0.65, "arm": 0.8},
+      {"name": "WHARF", "pos": "LF", "bats": "R", "power": 0.65, "contact": 0.5, "speed": 0.45, "glove": 0.55, "arm": 0.6},
+      {"name": "SHELL", "pos": "2B", "bats": "R", "power": 0.45, "contact": 0.6, "speed": 0.6, "glove": 0.8, "arm": 0.55},
+      {"name": "BARNEY", "pos": "C", "bats": "R", "power": 0.5, "contact": 0.4, "speed": 0.3, "glove": 0.75, "arm": 0.75}
+    ]
+  },
+  "comets": {
+    "name": "Smelter Town Comets", "short": "COMETS", "abbr": "COM", "color": "#3b4f9e",
+    "style": "FIREBALLERS", "stats": {"hit": 5, "throw": 8, "field": 3, "run": 4},
+    "perk": {"text": "HEAT gets there faster", "heat": 0.86},
+    "pitcher": {"name": "BLAZE", "control": 0.5, "stuff": 0.7},
+    "lineup": [
+      {"name": "ORBIT", "pos": "CF", "bats": "L", "power": 0.4, "contact": 0.7, "speed": 0.9, "glove": 0.75, "arm": 0.6},
+      {"name": "FUSE", "pos": "2B", "bats": "R", "power": 0.45, "contact": 0.65, "speed": 0.65, "glove": 0.7, "arm": 0.55},
+      {"name": "METEOR", "pos": "LF", "bats": "R", "power": 0.85, "contact": 0.5, "speed": 0.45, "glove": 0.45, "arm": 0.65},
+      {"name": "CRATER", "pos": "DH", "bats": "R", "power": 0.95, "contact": 0.45, "speed": 0.25, "glove": 0.3, "arm": 0.5},
+      {"name": "NOVA", "pos": "3B", "bats": "L", "power": 0.65, "contact": 0.55, "speed": 0.5, "glove": 0.6, "arm": 0.85},
+      {"name": "RAY", "pos": "RF", "bats": "R", "power": 0.55, "contact": 0.6, "speed": 0.55, "glove": 0.55, "arm": 0.9},
+      {"name": "SLAG", "pos": "1B", "bats": "R", "power": 0.75, "contact": 0.5, "speed": 0.3, "glove": 0.55, "arm": 0.5},
+      {"name": "SPARK", "pos": "SS", "bats": "R", "power": 0.4, "contact": 0.6, "speed": 0.8, "glove": 0.75, "arm": 0.8},
+      {"name": "ASH", "pos": "C", "bats": "R", "power": 0.45, "contact": 0.4, "speed": 0.3, "glove": 0.65, "arm": 0.85}
+    ]
+  },
+  "owls": {
+    "name": "Lantern Hill Owls", "short": "OWLS", "abbr": "OWL", "color": "#c08a1e",
+    "style": "SHARP EYES", "stats": {"hit": 6, "throw": 4, "field": 5, "run": 5},
+    "perk": {"text": "A bigger sight at the plate", "reach": 1.08},
+    "pitcher": {"name": "PROF", "control": 0.65, "stuff": 0.5},
+    "lineup": [
+      {"name": "HOOT", "pos": "2B", "bats": "L", "power": 0.4, "contact": 0.8, "speed": 0.6, "glove": 0.7, "arm": 0.55},
+      {"name": "BLINK", "pos": "SS", "bats": "R", "power": 0.4, "contact": 0.75, "speed": 0.75, "glove": 0.75, "arm": 0.7},
+      {"name": "TALON", "pos": "LF", "bats": "R", "power": 0.75, "contact": 0.6, "speed": 0.45, "glove": 0.5, "arm": 0.6},
+      {"name": "DUSK", "pos": "1B", "bats": "L", "power": 0.8, "contact": 0.6, "speed": 0.3, "glove": 0.55, "arm": 0.5},
+      {"name": "WISE", "pos": "RF", "bats": "R", "power": 0.55, "contact": 0.65, "speed": 0.5, "glove": 0.55, "arm": 0.75},
+      {"name": "LAMP", "pos": "DH", "bats": "R", "power": 0.8, "contact": 0.5, "speed": 0.3, "glove": 0.3, "arm": 0.5},
+      {"name": "PERCH", "pos": "3B", "bats": "R", "power": 0.55, "contact": 0.6, "speed": 0.5, "glove": 0.6, "arm": 0.75},
+      {"name": "GLIDE", "pos": "CF", "bats": "R", "power": 0.4, "contact": 0.6, "speed": 0.9, "glove": 0.8, "arm": 0.6},
+      {"name": "MOTH", "pos": "C", "bats": "L", "power": 0.4, "contact": 0.5, "speed": 0.35, "glove": 0.7, "arm": 0.75}
+    ]
+  },
+  "strays": {
+    "name": "Last Chance Strays", "short": "STRAYS", "abbr": "STR", "color": "#66707a",
+    "style": "COMEBACK KIDS", "stats": {"hit": 5, "throw": 5, "field": 5, "run": 5},
+    "perk": {"text": "Swing better when they are losing", "rally": 1.25},
+    "pitcher": {"name": "PATCH", "control": 0.55, "stuff": 0.6},
+    "lineup": [
+      {"name": "SCOUT", "pos": "CF", "bats": "R", "power": 0.45, "contact": 0.65, "speed": 0.9, "glove": 0.7, "arm": 0.6},
+      {"name": "MANGE", "pos": "2B", "bats": "R", "power": 0.45, "contact": 0.65, "speed": 0.6, "glove": 0.7, "arm": 0.55},
+      {"name": "RUFUS", "pos": "1B", "bats": "L", "power": 0.85, "contact": 0.5, "speed": 0.3, "glove": 0.55, "arm": 0.5},
+      {"name": "TINY", "pos": "DH", "bats": "R", "power": 0.95, "contact": 0.45, "speed": 0.25, "glove": 0.3, "arm": 0.5},
+      {"name": "BISCUIT", "pos": "3B", "bats": "R", "power": 0.6, "contact": 0.6, "speed": 0.5, "glove": 0.6, "arm": 0.75},
+      {"name": "LUCKY", "pos": "RF", "bats": "L", "power": 0.55, "contact": 0.6, "speed": 0.6, "glove": 0.55, "arm": 0.75},
+      {"name": "BONES", "pos": "LF", "bats": "R", "power": 0.7, "contact": 0.5, "speed": 0.4, "glove": 0.5, "arm": 0.6},
+      {"name": "WHISK", "pos": "SS", "bats": "R", "power": 0.4, "contact": 0.6, "speed": 0.8, "glove": 0.8, "arm": 0.7},
+      {"name": "OTIS", "pos": "C", "bats": "R", "power": 0.5, "contact": 0.45, "speed": 0.3, "glove": 0.7, "arm": 0.8}
     ]
   }
 }

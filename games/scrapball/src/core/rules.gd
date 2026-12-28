@@ -9,6 +9,8 @@ static func new_match(seed_value: int, full_scrap: bool, home: String, away: Str
 	s.full_scrap = full_scrap
 	s.clubs = [away, home]
 	s.humans = humans.duplicate()
+	if full_scrap:
+		s.grudge = int(maxf(Data.perk(home, "grudge_start", 0), Data.perk(away, "grudge_start", 0)))
 	return s
 
 
@@ -20,7 +22,7 @@ static func can_load(s: MatchState) -> bool:
 
 static func load_up(s: MatchState) -> void:
 	if can_load(s):
-		s.loaded = Data.tuning.pitching.loaded_pitches
+		s.loaded = int(Data.tuning.pitching.loaded_pitches + Data.perk(s.clubs[1 - s.half], "loaded_pitches", 0))
 		add_grudge(s, Data.tuning.grudge.attempt)
 
 
@@ -50,9 +52,10 @@ static func deliver(s: MatchState, type: String, target: Vector2, error: float) 
 	if wild:
 		at = Vector2(1.7 * s.side_sign(), -1.7)
 	var bend: float = (0.85 + 0.3 * s.pitcher().stuff) * (t.loaded_break if loaded else 1.0)
+	var time: float = kind.time * (Data.perk(s.clubs[1 - s.half], "heat", 1.0) if type == "heat" else 1.0)
 	s.rng = rng.state
 	return {
-		"type": type, "x": at.x, "y": at.y, "time": kind.time, "loaded": loaded, "wild": wild,
+		"type": type, "x": at.x, "y": at.y, "time": time, "loaded": loaded, "wild": wild,
 		"break_x": -kind.break_x * bend, "break_y": kind.break_y * bend,
 	}
 
@@ -73,7 +76,14 @@ static func can_lean(s: MatchState, flight: Dictionary) -> bool:
 # ---------------------------------------------------------------- at the plate
 
 static func swing_window(s: MatchState) -> float:
-	return Data.tuning.batting.swing_window * (Data.tuning.batting.fired_up if s.fired_up() else 1.0)
+	var rally := Data.perk(s.clubs[s.half], "rally", 1.0) if s.behind() else 1.0
+	return Data.tuning.batting.swing_window * rally * (Data.tuning.batting.fired_up if s.fired_up() else 1.0)
+
+
+## How far from the ball the sight can be and still make contact. The sight on screen is drawn this big.
+static func reach(s: MatchState) -> float:
+	var b: Dictionary = Data.tuning.batting
+	return b.reach * Data.perk(s.clubs[s.half], "reach", 1.0) * (1.0 + b.reach_contact * (s.batter().contact - 0.55))
 
 
 ## Settles one pitch. action: {do: "take" | "swing" | "lean", t, x, y}
@@ -91,7 +101,7 @@ static func plate(s: MatchState, flight: Dictionary, action: Dictionary, steal_f
 			out.call = "whiff"
 			var aim := Vector2(flight.x - action.x, flight.y - action.y)
 			var t := absf(action.t)
-			var d: float = aim.length() / b.reach
+			var d: float = aim.length() / reach(s)
 			if t < 1.0 and d < 1.0:
 				var quality := (1.0 - pow(t, 1.6)) * (1.0 - pow(d, 1.6))
 				if quality < b.foul_quality or t > b.foul_timing or rng.chance(b.foul_chance):
@@ -123,6 +133,7 @@ static func plate(s: MatchState, flight: Dictionary, action: Dictionary, steal_f
 static func _contact(s: MatchState, rng: Rng, t: float, under: float, quality: float) -> Dictionary:
 	var b: Dictionary = Data.tuning.batting
 	var speed: float = b.exit_base + b.exit_quality * quality + b.exit_power * (s.batter().power - 0.5) + b.exit_noise * rng.bell()
+	speed += Data.perk(s.clubs[s.half], "exit", 0.0)
 	speed = clampf(speed, 38.0, 114.0)
 	var hard: bool = speed >= b.hard_hit
 	if hard:
@@ -182,7 +193,8 @@ static func can_steal(s: MatchState, from: int) -> bool:
 static func _steal(s: MatchState, rng: Rng, from: int, flight: Dictionary, events: Array) -> void:
 	var t: Dictionary = Data.tuning.steal
 	var runner := Data.batter(s.clubs[s.half], s.bases[from - 1])
-	var p: float = t.base + t.speed * (runner.speed - 0.5) - t.arm * (Data.fielder(s.clubs[1 - s.half], 1).arm - 0.5)
+	var p: float = t.base + t.speed * (runner.speed - 0.5) - t.arm * (Data.boost(Data.fielder(s.clubs[1 - s.half], 1), "throw", s.tough[1 - s.half]).arm - 0.5)
+	p += Data.perk(s.clubs[s.half], "steal", 0.0)
 	p += t.heat if flight.type == "heat" else t.slow
 	p += t.third if from == 2 else 0.0
 	var safe := rng.chance(p)
@@ -355,10 +367,17 @@ static func scrap_score(away: Array, home: Array) -> Dictionary:
 	return {"pips": pips, "winner": -1}
 
 
+## A person who beats the computer in a scrap gets +1 throwing and +1 hitting for the rest of the game.
+static func beat_the_cpu(s: MatchState, winner: int) -> bool:
+	return s.humans[winner] and not s.humans[1 - winner]
+
+
 static func finish_scrap(s: MatchState, winner: int) -> void:
 	s.grudge = 0
 	s.fired_side = winner
 	s.fired_until = s.half_key() + (0 if winner == s.half else 1)
+	if beat_the_cpu(s, winner):
+		s.tough[winner] = mini(s.tough[winner] + 1, Data.tuning.scrap.tough_max)
 	s.highlights = (s.highlights + ["%s won the scrap" % Data.clubs[s.clubs[winner]].short]).slice(-3)
 	s.phase = MatchState.BREAK if s.after_scrap else pre_pitch(s)
 	s.after_scrap = false
@@ -393,6 +412,7 @@ static func cpu_bat(s: MatchState, flight: Dictionary) -> Dictionary:
 		out.t = 0.0 if rng.chance(c.lean_success) else 2.0
 	elif not flight.wild and rng.chance(swing_at):
 		var hard: float = c.corner_penalty * reach + c.break_penalty * bend - 0.35 * (s.batter().contact - 0.5)
+		hard += c.speed_penalty * (Data.tuning.pitches[flight.type].time / flight.time - 1.0)
 		var ease := swing_window(s) / float(Data.tuning.batting.swing_window)
 		out.do = "swing"
 		out.t = rng.bell() * (c.timing_sd + hard) / ease

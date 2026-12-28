@@ -53,7 +53,7 @@ S-02  Setup              │
 
 ## 3. Starting a game
 
-1. On **S-02 Setup**, the two original club cards sit side by side. Tapping one marks it as the player's club; the other becomes the CPU. The player is always the home team.
+1. On **S-02 Setup**, the eight club cards sit in two rows. Tapping one marks it as the player's club and shows its stats and special trick. The CPU gets a random club; the CPU button changes it. The player is always the home team.
 2. The **Scrap rules** control has two states:
    - **Full Scrap** — dirty actions are on. Selected on a first run.
    - **Clean** — dirty actions, Sign Lift, Grudge and scraps are off.

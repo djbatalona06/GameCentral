@@ -6,8 +6,8 @@ Each phase ends with a check that has to pass before the next one starts.
 
 | # | Phase | What it makes | How it is checked |
 |---|---|---|---|
-| 1 | Rules | Match state, dice, count, outs, runs, Grudge (`src/core/`) | `rules_test`: 49 checks |
-| 2 | Live play | Ball flight, fielders, runners, throws, double plays | `live_test`: 212 checks |
+| 1 | Rules | Match state, dice, count, outs, runs, Grudge (`src/core/`) | `rules_test`: 149 checks |
+| 2 | Live play | Ball flight, fielders, runners, throws, double plays | `live_test`: 364 checks |
 | 3 | Balance | Numbers in `src/data/tuning.json` | `season_test`: hundreds of computer games; runs, double plays and scraps per game stay in range |
 | 4 | The match | Turns, saving, CPU players, two seats (`src/app/`) | `app_test`: whole games by robot, alone and linked, with a player leaving at five different moments |
 | 5 | Pictures and sound | Everything drawn and played by code in `tools/` | Looked at by eye |
