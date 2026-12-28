@@ -21,6 +21,10 @@ async function open(opts, name) {
 }
 const playing = (page) => page.waitForFunction(() => window.low.sim?.time > 0.05 && document.getElementById("loading").hidden, null, { timeout: 30_000 });
 const sim = (page, fn) => page.evaluate(`(() => { const s = window.low.sim, p = s?.player; return (${fn}); })()`);
+/** Waits by the game's own clock, so a slow computer gives the same answer as a fast one. */
+const pass = async (page, secs) => { const t = await sim(page, "s.time"); await page.waitForFunction((end) => window.low.sim.time >= end, t + secs, { timeout: 30_000 }); };
+/** Turns or resizes the phone. Browsers refuse to resize a full-screen window, so leave full screen first. */
+const resize = async (page, size) => { await page.evaluate(() => document.fullscreenElement && document.exitFullscreen()); await page.setViewportSize(size); await page.waitForTimeout(300); };
 /** Puts Wren somewhere, so the test can get to the interesting part quickly. */
 const put = (page, x, y, z = 0) => page.evaluate(([x, y, z]) => Object.assign(window.low.sim.player, { x, y, z, move: null, speed: 0, hidden: false }), [x, y, z]);
 const small = (page, root) => page.evaluate((root) => [...document.querySelectorAll(`${root} button`)].filter((b) => b.offsetParent && !b.disabled).map((b) => [b.id || b.textContent, b.getBoundingClientRect()]).filter(([, r]) => r.width < 47.5 || r.height < 47.5).map(([n, r]) => `${n} ${r.width | 0}x${r.height | 0}`), root);
@@ -38,18 +42,18 @@ async function phone() {
   check("phone: nothing hangs off the screen", !(await outside(page, "#hud")).length, (await outside(page, "#hud")).join(", "));
   // Two thumbs at once: push right on the stick while holding Run.
   const [rx, ry] = await middle("[data-press=run]"), x0 = await sim(page, "p.x");
-  await touch("touchStart", [[150, 280, 1]]); await touch("touchMove", [[195, 280, 1]]); await page.waitForTimeout(500);
-  const walk = await sim(page, "p.speed"); await touch("touchStart", [[195, 280, 1], [rx, ry, 2]]); await page.waitForTimeout(400);
+  await touch("touchStart", [[150, 280, 1]]); await touch("touchMove", [[195, 280, 1]]); await pass(page, 0.5);
+  const walk = await sim(page, "p.speed"); await touch("touchStart", [[195, 280, 1], [rx, ry, 2]]); await pass(page, 0.4);
   const run = await sim(page, "[p.running, p.speed, p.x, p.move?.kind]"); await shot("run"); await touch("touchEnd", []);
   check("phone: the stick walks and Run runs", walk > 2 && (run[0] || run[3]) && run[2] > x0 + 1, `walk ${walk.toFixed(1)}, run ${run[1].toFixed(1)}`);
-  await page.waitForTimeout(600); const still = await sim(page, "p.x"); await page.waitForTimeout(300);
+  await pass(page, 0.6); const still = await sim(page, "p.x"); await pass(page, 0.3);
   check("phone: letting go stops", (await sim(page, "p.x")) === still && !(await sim(page, "p.running")));
   await page.tap("[data-press=sneak]"); await page.waitForTimeout(150); check("phone: Sneak stays on after one tap", await page.evaluate(() => document.querySelector("[data-press=sneak]").classList.contains("on")));
-  await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(300);
+  await resize(page, { width: 390, height: 844 });
   const t = await sim(page, "s.time"); await page.waitForTimeout(400);
   check("phone: turning upright pauses and asks to turn back", (await page.isVisible("#rotate")) && (await sim(page, "s.time")) === t); await shot("upright");
-  await page.setViewportSize(PHONE.viewport); await page.waitForTimeout(200); check("phone: turning back shows the pause menu", (await page.isVisible("#paused")) && !(await page.isVisible("#rotate"))); await shot("paused");
-  await page.tap("#resume"); await page.waitForTimeout(500); check("phone: Resume carries on", (await sim(page, "s.time")) > t);
+  await resize(page, PHONE.viewport); check("phone: turning back shows the pause menu", (await page.isVisible("#paused")) && !(await page.isVisible("#rotate"))); await shot("paused");
+  await page.tap("#resume"); await pass(page, 0.3); check("phone: Resume carries on", (await sim(page, "s.time")) > t);
   check("phone: the city fills the screen again after turning", await page.evaluate(() => { const c = window.low.game.scene.getScene("mission").cameras.main, r = document.querySelector("#stage canvas").getBoundingClientRect(); return Math.round(r.width) === innerWidth && Math.round(r.height) === innerHeight && c.width === window.low.game.scale.width; }));
   await page.tap("#pause"); await page.tap("#paused [data-dialog=settings]"); await shot("settings");
   check("phone: settings targets are big enough", !(await small(page, "#settings")).length);
@@ -58,14 +62,14 @@ async function phone() {
   // Caught, then back to the checkpoint.
   await page.evaluate(() => { const s = window.low.sim; s.player.hp = 1; s.player.safe = 0; s.player.move = null; s.hurt(s.guards[0]); }); await page.waitForSelector("#caught[open]"); await shot("caught");
   await page.tap("#retry"); await page.waitForFunction(() => window.low.sim.status === "play" && window.low.sim.time > 0.05); check("phone: Try again restarts from the checkpoint", (await sim(page, "p.hp")) === 3);
-  await page.setViewportSize({ width: 667, height: 375 }); await page.waitForTimeout(300); check("phone: fits a small iPhone", !(await outside(page, "#hud")).length, (await outside(page, "#hud")).join(", ")); await shot("small");
+  await resize(page, { width: 667, height: 375 }); check("phone: fits a small iPhone", !(await outside(page, "#hud")).length, (await outside(page, "#hud")).join(", ")); await shot("small");
   await done();
 }
 
 async function desk() {
   const { page, shot, done } = await open(DESK, "desk");
   await page.click("#start"); await page.click("#brief-start"); await playing(page);
-  await page.keyboard.down("KeyD"); await page.waitForTimeout(400); await page.keyboard.down("ShiftLeft"); await page.waitForFunction(() => window.low.sim.player.x > 7, null, { timeout: 15_000 });
+  await page.keyboard.down("KeyD"); await pass(page, 0.4); await page.keyboard.down("ShiftLeft"); await page.waitForFunction(() => window.low.sim.player.x > 7, null, { timeout: 30_000 });
   check("desk: keys walk, run and jump the first planter", true); await page.keyboard.up("KeyD"); await page.keyboard.up("ShiftLeft");
   const goal = await sim(page, "s.open[0]"); await put(page, goal.x, goal.y, goal.z); await page.waitForTimeout(150); await shot("goal");
   await page.keyboard.down("KeyE"); await page.waitForFunction(() => window.low.sim.done.length === 1, null, { timeout: 8000 }); await page.keyboard.up("KeyE"); check("desk: holding the button picks up the parcel", true);
@@ -105,8 +109,8 @@ async function offline() {
 }
 
 const only = process.argv[2], acts = { phone, desk, tourA: () => tour(["m1", "m2", "m3"]), tourB: () => tour(["m4", "m5"]), offline };
-const jobs = Object.entries(acts).filter(([k]) => !only || k.startsWith(only)).map(([k, fn]) => fn().catch((e) => check(`${k} finished`, false, e.message.split("\n").slice(0, 3).join(" "))));
-await Promise.all(jobs);
+// One at a time: several copies drawing at once starve each other on a computer with no graphics card.
+for (const [k, act] of Object.entries(acts)) if (!only || k.startsWith(only)) await act().catch((e) => check(`${k} finished`, false, e.message.split("\n").slice(0, 3).join(" ")));
 await browser.close();
 console.log(failed ? `\n${failed} checks failed` : "\nAll checks passed");
 process.exit(failed ? 1 : 0);
