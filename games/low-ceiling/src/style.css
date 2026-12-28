@@ -115,7 +115,7 @@ textarea { width: 100%; font: 14px/1.4 ui-monospace, monospace; background: var(
 #map-area { position: relative; max-height: 58dvh; aspect-ratio: 146 / 64.4; max-width: 100%; margin: auto; }
 #map-area img { display: block; width: 100%; height: 100%; border-radius: 6px; filter: brightness(1.15); }
 #map-pins li { position: absolute; translate: -50% -50%; width: 18px; height: 18px; border: 3px solid #10171c; background: var(--dim); }
-#map-pins .place { width: auto; height: auto; border: 0; background: none; font: 400 0.72rem/1.1 "Krona One", sans-serif; text-align: center; text-shadow: 0 1px 3px #000, 0 0 5px #000, 0 0 9px #000; }
+#map-pins .place { z-index: 1; width: auto; height: auto; border: 0; background: none; font: 400 0.72rem/1.1 "Krona One", sans-serif; text-align: center; text-shadow: 0 1px 3px #000, 0 0 5px #000, 0 0 9px #000; }
 #map-pins .me { border-radius: 50%; background: #fff; width: 22px; height: 22px; border-width: 5px; z-index: 2; }
 #map-pins .door, #map-key .door::before { background: var(--slate-3); rotate: 45deg; }
 #map-pins .next, #map-key .next::before { background: var(--amber); rotate: 45deg; }
