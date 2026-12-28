@@ -1,14 +1,15 @@
-# Publishes Meridian (and Riftbound in a sub-folder) as a free website on GitHub Pages:
+# Publishes Meridian (with Riftbound and Low Ceiling in sub-folders) as a free website on GitHub Pages:
 #   https://djbatalona06.github.io/GameCentral/
 #   https://djbatalona06.github.io/GameCentral/riftbound/
+#   https://djbatalona06.github.io/GameCentral/low-ceiling/
 # iPhone players open that link in Safari and choose "Add to Home Screen" to install it.
 # One-time setup: repository Settings -> Pages -> Source: "GitHub Actions".
-name: Website (Meridian + Riftbound)
+name: Website (Meridian + Riftbound + Low Ceiling)
 
 on:
   push:
     branches: [main]
-    paths: ["games/meridian/**", "games/riftbound/**", ".github/workflows/meridian-pages.yml"]
+    paths: ["games/meridian/**", "games/riftbound/**", "games/low-ceiling/**", ".github/workflows/meridian-pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -37,6 +38,7 @@ jobs:
           cache-dependency-path: |
             games/meridian/package-lock.json
             games/riftbound/package-lock.json
+            games/low-ceiling/package-lock.json
 
       - run: npm ci
       - run: npm test
@@ -50,6 +52,15 @@ jobs:
           npm test
           npm run build
           cp -r dist ../meridian/dist/riftbound
+
+      # Low Ceiling joins the same site under /low-ceiling/.
+      - name: Build Low Ceiling
+        working-directory: games/low-ceiling
+        run: |
+          npm ci
+          npm test
+          npm run build
+          cp -r dist ../meridian/dist/low-ceiling
 
       - uses: actions/upload-pages-artifact@v3
         with:

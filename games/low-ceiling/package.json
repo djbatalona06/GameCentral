@@ -1,0 +1,29 @@
+{
+  "name": "low-ceiling",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Low Ceiling: an original rooftop stealth game set in a rainy, half-flooded Pacific Northwest city in 2041",
+  "author": "GameCentral",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 4176 --strictPort",
+    "test": "vitest run",
+    "e2e": "node tests/e2e/smoke.mjs",
+    "art": "python3 tools/art.py"
+  },
+  "dependencies": {
+    "@fontsource/krona-one": "^6.0.0",
+    "@fontsource/overpass": "^6.0.1",
+    "phaser": "^4.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "playwright": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-pwa": "^1.3.0",
+    "vitest": "^5.1.2"
+  }
+}

@@ -12,10 +12,11 @@ Free games you can play in your web browser or download to your phone or compute
 | **Riftbound** | A pixel-style 3D adventure. Explore a valley with a team of creature friends, wake up new ones at glowing shrines (no luck, nothing to buy), and build a little village that keeps collecting things while you are away. | **[Play in your browser](https://djbatalona06.github.io/GameCentral/riftbound/)** (once this change is published) |
 | **Aether Vault** | A quick one-handed dungeon game where your weapon is a slot machine. Spin, hold the reels you like, strike, and rig the machine in your favour. Free, nothing to buy, works offline. | Coming online once this change is published ([how to run it now](games/aether-vault/README.md)) |
 | **Scrapball** | Baseball with dirty tricks. Pitch, hit, field and turn double plays, then load up the ball or start a scrap at the mound. Eight clubs, each with its own strengths. Play the computer with no internet, or link two phones side by side. | Coming online once this change is published ([how to run it now](games/scrapball/README.md)) |
+| **Low Ceiling** | Sneak and climb across the rainy rooftops of a half-flooded city in 2041. Dodge guards and drones, hide in the clouds, and uncover who is choosing which streets go under water. Works offline. | **[Play in your browser](https://djbatalona06.github.io/GameCentral/low-ceiling/)** (once this change is published) |
 | **HeartBeat** | A life tracker for two people: look after a shared pet together, finish quests, share moods, workouts and calendars, and send each other nudges. | **[Open HeartBeat](https://heartbeat-eop.pages.dev/)** |
 | **Duck Hunt** | A take on the classic duck-shooting game: three modes, 99 rounds, and it works without internet once it has loaded. | **[Play Duck Hunt](https://og-duxkhunt.vercel.app/)** |
 
-All six run in any modern web browser. On a phone you can also add them to your Home Screen so they open like an app.
+All seven run in any modern web browser. On a phone you can also add them to your Home Screen so they open like an app.
 
 ## Installing Meridian
 
@@ -54,4 +55,4 @@ You can change every button in **Settings → Controls**.
 
 ---
 
-<sub>Making changes to a game? The developer notes are in [`games/meridian/README.md`](games/meridian/README.md), [`games/riftbound/README.md`](games/riftbound/README.md), [`games/aether-vault/README.md`](games/aether-vault/README.md) and [`games/scrapball/README.md`](games/scrapball/README.md).</sub>
+<sub>Making changes to a game? The developer notes are in [`games/meridian/README.md`](games/meridian/README.md), [`games/riftbound/README.md`](games/riftbound/README.md), [`games/aether-vault/README.md`](games/aether-vault/README.md), [`games/scrapball/README.md`](games/scrapball/README.md) and [`games/low-ceiling/README.md`](games/low-ceiling/README.md).</sub>
