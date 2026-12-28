@@ -23,7 +23,7 @@ describe.each(levelIds)("%s", (id) => {
     const level = loadLevel(id), sim = new Sim(level), p = sim.player, all = graph(sim.world, level.spawn), number = new Map(all.map((n, i) => [n, i]));
     const film: { poses: Pose[]; wet: boolean }[] = []; // the patrols, with nobody there to disturb them
     for (let i = 0; i <= LIMIT * 60; i++) { if (i % (STEP * 60) === 0) film.push({ poses: sim.guards.map((g) => ({ x: g.x, y: g.y, face: g.face })), wet: sim.downpour }); p.hidden = true; sim.tick(idle()); sim.events.length = 0; }
-    p.hidden = false;
+    p.hidden = false; sim.crowd.folk = []; // passers-by get in a guard's way now and then; do not count on it
     const at = (t: number) => film[Math.min(t, film.length - 1)], out = new Set<number>(), hides = new Set(all.filter((n) => sim.hideSpots.some((h) => near(h, 1.2)(n))));
     /** How much closer to being noticed a moment here brings you. Negative means guards are forgetting. */
     const notice = (n: Node, t: number, noisy: boolean) => {

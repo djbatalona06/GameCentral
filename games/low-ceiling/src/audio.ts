@@ -120,6 +120,28 @@ export class Audio {
       case "objective": [69, 74, 77, 81].forEach((n, i) => this.tone(b, "sine", hz(n), t + i * 0.09, 0.8, 0.17)); break;
       case "letter": [81, 86].forEach((n, i) => this.tone(b, "sine", hz(n), t + i * 0.1, 0.7, 0.15)); break;
       case "downpour": this.puff(b, "lowpass", 190, t, 3.2, 1.1, 0.6, 50); this.tone(b, "sine", 48, t, 2.4, 0.4, { to: 30, attack: 0.15 }); break;
+      case "wallrun": case "swing": this.puff(b, "bandpass", 600, t, 0.4, 0.24, 0.8, 2000); if (e.kind === "swing") this.tone(b, "triangle", 520, t + 0.1, 0.12, 0.1); break;
+      case "zip": this.tone(b, "sawtooth", 300, t, 0.9, 0.07, { to: 900, cut: 1600 }); this.puff(b, "bandpass", 2400, t, 0.9, 0.12, 3, 4200); break;
+      case "hang": case "roll": this.puff(b, "lowpass", 600, t, 0.16, 0.3, 0.8, 250); break;
+      case "dodge": this.puff(b, "bandpass", 900, t, 0.18, 0.22, 0.8, 2600); break;
+      case "jab": case "sweep": case "kick": this.puff(b, "bandpass", e.kind === "jab" ? 1800 : 1100, t, e.kind === "jab" ? 0.09 : 0.18, 0.2, 0.9, 500); break;
+      case "windup": if (e.id === "heavy") { this.tone(b, "sawtooth", 150, t, 0.5, 0.3 * v, { to: 300, cut: 1200 }); this.tone(b, "sawtooth", 158, t, 0.5, 0.3 * v, { to: 312, cut: 1200 }); } else this.tone(b, "triangle", 620, t, 0.12, 0.2 * v, { to: 820 }); break; // the two sound different on purpose
+      case "hit": this.tone(b, "sine", 190, t, 0.12, 0.5, { to: 60 }); this.puff(b, "bandpass", 1300, t, 0.06, 0.4, 0.8); break;
+      case "block": case "read": this.puff(b, "lowpass", 900, t, 0.08, 0.35); this.tone(b, "triangle", 240, t, 0.08, 0.16); break;
+      case "parry": this.tone(b, "triangle", 1250, t, 0.16, 0.22); this.puff(b, "highpass", 4000, t, 0.05, 0.25); break;
+      case "perfect": for (const n of [86, 93]) this.tone(b, "sine", hz(n), t, 0.7, 0.2); this.puff(b, "highpass", 5000, t, 0.08, 0.3); break;
+      case "open": this.tone(b, "sine", 880, t, 0.25, 0.14, { to: 1320 }); break;
+      case "slam": this.tone(b, "sine", 110, t, 0.3, 0.6, { to: 38 }); this.puff(b, "lowpass", 1400, t, 0.3, 0.5, 0.7, 200); break;
+      case "splash": this.puff(b, "bandpass", 700, t, 0.6, 0.6, 0.6, 2600); this.puff(b, "lowpass", 500, t + 0.1, 0.5, 0.4); break;
+      case "heal": this.tone(b, "sine", hz(69), t, 0.5, 0.1, { attack: 0.1 }); break;
+      case "flee": for (let i = 0; i < 4; i++) this.tone(b, "triangle", 500 + Math.random() * 400, t + i * 0.05, 0.2, 0.07 * v, { to: 400 }); break;
+      case "wanted": for (let i = 0; i < 3; i++) { this.tone(b, "square", 780, t + i * 0.3, 0.14, 0.07, { cut: 1800 }); this.tone(b, "square", 590, t + 0.15 + i * 0.3, 0.14, 0.07, { cut: 1800 }); } break;
+      case "clear": [69, 74].forEach((n, i) => this.tone(b, "sine", hz(n), t + i * 0.14, 0.6, 0.14)); break;
+      case "ask": this.tone(b, "sine", 700, t, 0.12, 0.2, { to: 1200 }); this.tone(b, "sine", 900, t + 0.16, 0.16, 0.2, { to: 1500 }); break;
+      case "jobfound": [74, 77].forEach((n, i) => this.tone(b, "triangle", hz(n), t + i * 0.12, 0.4, 0.16)); break;
+      case "jobdone": [69, 74, 78, 81].forEach((n, i) => this.tone(b, "triangle", hz(n), t + i * 0.09, 0.7, 0.18)); break;
+      case "joblost": [65, 62].forEach((n, i) => this.tone(b, "triangle", hz(n), t + i * 0.16, 0.4, 0.16)); break;
+      case "dash": this.tone(b, "square", 990, t, 0.35, 0.09, { cut: 2600 }); break;
       case "won": [62, 69, 74, 77, 81, 86].forEach((n, i) => this.tone(b, "triangle", hz(n), t + i * 0.12, 1.4, 0.15)); break;
     }
   }

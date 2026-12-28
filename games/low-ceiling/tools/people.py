@@ -58,8 +58,8 @@ class Figure:
 
 # ---- poses -------------------------------------------------------------------------------------
 # hip height drop, lean forward, leg swing L/R, knee bend L/R, arm swing L/R, elbow L/R, twist, arm out
-def pose(drop=0, lean=0, legs=(0, 0), knees=(0, 0), arms=(0, 0), elbows=(0.25, 0.25), twist=0, out=0.12, lift=0, pitch=0, head=0):
-    return dict(drop=drop, lean=lean, legs=legs, knees=knees, arms=arms, elbows=elbows, twist=twist, out=out, lift=lift, pitch=pitch, head=head)
+def pose(drop=0, lean=0, legs=(0, 0), knees=(0, 0), arms=(0, 0), elbows=(0.25, 0.25), twist=0, out=0.12, lift=0, pitch=0, head=0, tube=0, roll=0):
+    return dict(drop=drop, lean=lean, legs=legs, knees=knees, arms=arms, elbows=elbows, twist=twist, out=out, lift=lift, pitch=pitch, head=head, tube=tube, roll=roll)
 
 def cycle(n, stride, knee, arm, lean, bob, drop=0, elbow=0.4):
     out = []
@@ -87,16 +87,44 @@ AIM = [pose(legs=(0.2, -0.2), arms=(1.5, 1.35), elbows=(0.05, 0.3), lean=0.05)]
 DOWN = [pose(pitch=1.5, drop=0.66, legs=(0.2, -0.1), knees=(0.5, 0.2), arms=(0.9, -0.3), elbows=(0.4, 0.8), out=0.5)]
 LOOK = [pose(head=0.6), pose(head=-0.6)]
 
-SHEETS = {
-    "wren": IDLE + WALK + RUN + SNEAK + CROUCH + AIR + CLIMB + STRIKE + USE + DOWN,
-    "walker": IDLE + WALK + RUN + AIM + DOWN + LOOK, "auditor": IDLE + WALK + RUN + AIM + DOWN + LOOK,
-    "spotter": IDLE + AIM + DOWN + LOOK, "vane": IDLE + WALK + RUN + AIM + DOWN + LOOK,
-    "folk0": IDLE + WALK, "folk1": IDLE + WALK, "folk2": IDLE + WALK,
+# Fighting and fancy footwork. tube=1 puts the message tube in the right hand.
+JAB = [pose(lean=.1, legs=(.45, -.3), knees=(.4, .3), arms=(1.3, .5), elbows=(1.6, 1.9), twist=-.4), pose(lean=.35, legs=(.7, -.5), knees=(.6, .1), arms=(.9, 1.5), elbows=(1.7, .05), twist=.55)]
+SWEEP = [pose(lean=.1, legs=(.4, -.4), knees=(.5, .4), arms=(1.0, -.9), elbows=(1.2, .5), twist=-.8, tube=1), pose(drop=.08, lean=.45, legs=(.8, -.6), knees=(.8, .2), arms=(.3, 1.35), elbows=(.9, .1), twist=.9, out=.4, tube=1)]
+KICK = [pose(lean=-.1, legs=(-.1, 1.3), knees=(.2, 1.9), arms=(.7, .5), elbows=(1.5, 1.5)), pose(lean=-.4, legs=(-.35, 1.55), knees=(.15, .05), arms=(.5, -.5), elbows=(1.2, .8), out=.5)]
+PARRY = [pose(drop=.06, lean=.05, legs=(.35, -.35), knees=(.5, .4), arms=(1.9, 2.0), elbows=(.9, .8), twist=.2, tube=1)]
+ROLL = [pose(drop=.2, lean=.95, legs=(.9, .1), knees=(1.3, 1.2), arms=(1.4, 1.2), elbows=(.6, .6)), pose(drop=.44, lean=1.7, legs=(1.7, 1.5), knees=(2.3, 2.2), arms=(1.6, 1.6), elbows=(1.6, 1.6)), pose(drop=.3, lean=.7, legs=(1.1, .2), knees=(1.7, 1.4), arms=(.4, .8), elbows=(.7, .7))]
+THROW = [pose(drop=.08, lean=.2, legs=(.6, -.2), knees=(.7, .4), arms=(1.5, 1.5), elbows=(.5, .5)), pose(drop=.12, lean=.8, legs=(.3, -.6), knees=(.6, .3), arms=(1.2, 1.0), elbows=(.1, .1), twist=1.0)]
+SPIN = [pose(lean=.1, legs=(.3, -.3), knees=(.4, .4), arms=(.3, -.5), elbows=(.6, .1), twist=-1.1, out=.9, tube=1), pose(lean=.2, legs=(.7, -.6), knees=(.5, .3), arms=(-.3, 1.4), elbows=(.4, .0), twist=1.0, out=.9, tube=1)]
+TRIP = [pose(drop=.3, lean=.35, legs=(1.6, .2), knees=(.1, 1.7), arms=(-.5, .5), elbows=(.3, .6), out=.6)]
+HOLD = [pose(lean=.15, legs=(.3, -.3), knees=(.3, .3), arms=(1.6, 1.5), elbows=(1.1, 1.3))]
+STOMP = [pose(lean=.3, legs=(1.2, 1.1), knees=(1.5, 1.6), arms=(2.3, 2.1), elbows=(.3, .3), out=.4)]
+HANG = [pose(legs=(.1, -.05), knees=(.3, .5), arms=(2.95, 2.95), elbows=(.05, .05), out=.05), pose(legs=(.3, -.15), knees=(.5, .2), arms=(2.75, 3.05), elbows=(.3, .0), out=.15)]
+ZIP = [pose(lean=-.15, legs=(.9, .7), knees=(.7, .9), arms=(2.9, 2.9), elbows=(.05, .05), out=-.1)]
+SWING = [pose(lean=.35, legs=(-.6, -.5), knees=(.7, .6), arms=(2.8, 2.8), elbows=(.05, .05), out=.05), pose(lean=-.35, legs=(1.1, .9), knees=(.4, .6), arms=(2.7, 2.7), elbows=(.05, .05), out=.05)]
+WALLRUN = [pose(lean=.35, legs=(1.0, -.7), knees=(.9, .7), arms=(.4, 1.7), elbows=(1.2, .1), out=.5, roll=.35), pose(lean=.35, legs=(-.7, 1.0), knees=(.7, .9), arms=(.8, 1.5), elbows=(1.2, .1), out=.5, roll=.35)]
+# What guards do back.
+BLOWS = [pose(lean=-.1, legs=(.3, -.4), knees=(.3, .4), arms=(.8, -1.1), elbows=(.9, .7), twist=-.6), pose(lean=.5, legs=(.7, -.5), knees=(.6, .2), arms=(-.3, 1.3), elbows=(.6, .1), twist=.6),
+         pose(lean=-.25, legs=(.35, -.35), knees=(.3, .4), arms=(2.8, 2.9), elbows=(.4, .4), out=.05)]
+REEL = [pose(lean=-.45, legs=(-.3, .6), knees=(.5, .3), arms=(1.2, .7), elbows=(.3, .3), out=.8)]
+OPEN = [pose(drop=.34, lean=.5, legs=(1.2, -.1), knees=(1.4, 1.7), arms=(.5, .2), elbows=(.3, .3), head=.4)]
+SHIELD = [pose(lean=.1, legs=(.3, -.3), knees=(.3, .3), arms=(1.4, 1.6), elbows=(1.0, .9))]
+FALL = [pose(pitch=.8, drop=.3, legs=(.8, .3), knees=(.6, .4), arms=(1.6, 1.0), elbows=(.3, .3), out=.8)]
+PLAY = [pose(arms=(1.2, 1.0), elbows=(1.3, 1.5), head=.25), pose(arms=(1.2, .8), elbows=(1.3, 1.7), head=-.2, lean=.08)]
+
+GUARD = IDLE + WALK + RUN + AIM + DOWN + LOOK + BLOWS + REEL + OPEN + SHIELD + FALL
+SHEETS = {  # new poses go on the end: src/view/scene.ts counts from the front
+    "wren": IDLE + WALK + RUN + SNEAK + CROUCH + AIR + CLIMB + STRIKE + USE + DOWN
+        + JAB + SWEEP + KICK + PARRY + ROLL + THROW + SPIN + TRIP + HOLD + STOMP + HANG + ZIP + SWING + WALLRUN,
+    "walker": GUARD, "auditor": GUARD, "vane": GUARD,
+    "spotter": IDLE + AIM + DOWN + LOOK + REEL + OPEN + FALL,
+    "folk0": IDLE + WALK + RUN, "folk1": IDLE + WALK + RUN, "folk2": IDLE + WALK + RUN,
+    "busker": IDLE + PLAY, "dockhand": IDLE + STRIKE, "runner": IDLE + RUN,
 }
 
 def person(root, look, p):
     """One posed figure, about 1.5 units tall."""
-    f = Figure(root); h = look.get("height", 1.0); w = look.get("width", 1.0)
+    if p["roll"]: root = root @ R(0, p["roll"], 0)
+    f = Figure(root); f.tube = p["tube"]; h = look.get("height", 1.0); w = look.get("width", 1.0)
     C = {k: mat("c_" + v, v) for k, v in look["colors"].items()}
     glow = lambda c, s=4: mat("g_" + c, c, glow=s)
     body = T(0, 0, p["lift"]) @ T(0, 0, (0.72 - p["drop"]) * h)
@@ -120,6 +148,7 @@ def person(root, look, p):
         el = sh @ T(0, 0, -0.27 * h) @ R(-p["elbows"][i], 0, 0)
         f.add(el @ T(0, 0, -0.11 * h), "cyl", (0.115 * w, 0.115 * w, 0.26 * h), C["sleeve"], 1.1)
         f.add(el @ T(0, 0, -0.26 * h), "ball", (0.12, 0.12, 0.13), C["hands"])
+        if side == 1 and p["tube"]: f.add(el @ T(0, -.02, -0.42 * h), "cyl", (.13, .13, .62), C["bag"]); f.add(el @ T(0, -.02, -0.72 * h), "cyl", (.14, .14, .06), mat("tubecap", "ff3d9a", .5, glow=.6))
         if side == 1 and look.get("hold"): look["hold"](f, el @ T(0, 0, -0.27 * h), C, glow)
         if side == -1 and look.get("umbrella") and not p["pitch"]:
             top = root @ T(-0.12, -0.04, 0)
@@ -139,8 +168,9 @@ def wren_head(f, m, C, glow):  # big curls under a small courier cap, brim flipp
     f.add(m @ T(0, -.055, .165) @ R(-1.0, 0, 0), "box", (.2, .09, .025), C["trim"])
     for x in (-.055, .055): f.add(m @ T(x, -.135, .0), "ball", (.035, .02, .045), C["hair"])
 def wren_extra(f, c, C, glow, h, w):  # teal message tube slung across the back
-    f.add(c @ T(.03, .2, .3) @ R(0, .75, 0), "cyl", (.15, .15, .56), C["bag"])
-    f.add(c @ T(.22, .2, .49) @ R(0, .75, 0), "cyl", (.16, .16, .05), mat("tubecap", "ff3d9a", .5, glow=.6))
+    if not f.tube:
+        f.add(c @ T(.03, .2, .3) @ R(0, .75, 0), "cyl", (.15, .15, .56), C["bag"])
+        f.add(c @ T(.22, .2, .49) @ R(0, .75, 0), "cyl", (.16, .16, .05), mat("tubecap", "ff3d9a", .5, glow=.6))
     f.add(c @ T(0, -.005, .28) @ R(0, .75, 0), "box", (.07, .33, .58), C["bag"])
     f.add(c @ T(0, -.135, .5) @ R(.5, 0, 0), "box", (.26, .09, .07), C["trim"])
 
@@ -177,6 +207,15 @@ def vane_extra(f, c, C, glow, h, w):
 
 def folk_head(f, m, C, glow): f.add(m @ T(0, .04, .05), "ball", (.31, .32, .31), C["hair"])
 
+# Friends of the Understory. Each has one big, bright shape so you can pick them out of a crowd.
+def busker_head(f, m, C, glow): folk_head(f, m, C, glow); f.add(m @ T(0, .02, .16), "ball", (.4, .4, .14), C["hat"]); f.add(m @ T(.12, -.06, .26), "ball", (.12, .06, .2), C["trim"])
+def busker_extra(f, c, C, glow, h, w):  # a squeeze-box
+    f.add(c @ T(0, -.24, .2), "box", (.42, .16, .28), C["trim"]); f.add(c @ T(0, -.25, .2), "box", (.2, .19, .31), C["hat"]); f.add(c @ T(.16, -.33, .2), "box", (.05, .03, .2), glow("fff2c8", 2))
+def dock_head(f, m, C, glow): folk_head(f, m, C, glow); f.add(m @ T(0, 0, .1), "ball", (.36, .37, .24), C["hat"]); f.add(m @ T(0, -.1, -.1), "ball", (.26, .16, .2), C["hair"])
+def dock_extra(f, c, C, glow, h, w):
+    for z in (.18, .36): f.add(c @ T(0, 0, z), "box", (.45 * w, .32 * w, .05), glow("fff2c8", 1.6))
+def runner_head(f, m, C, glow): folk_head(f, m, C, glow); f.add(m @ T(0, .02, .12), "ball", (.33, .34, .2), C["hat"]); f.add(m @ T(0, .2, .16), "ball", (.16, .16, .16), C["trim"])
+
 def folk(coat, hair, skin, umbrella): return dict(head=folk_head, umbrella=True, skirt=.3, colors=dict(coat=coat, sleeve=coat, legs="2c3440", boots="1b2028", hands=skin, skin=skin, hair=hair, umbrella=umbrella))
 
 CAST = {
@@ -185,6 +224,9 @@ CAST = {
     "spotter": dict(head=spotter_head, hold=rifle, skirt=.42, height=1.04, colors=dict(coat="6b4a78", sleeve="7d598b", legs="2b2433", boots="17141d", hands="2b2433", skin="b98a6c")),
     "auditor": dict(head=auditor_head, extra=auditor_extra, hold=ledger, skirt=.56, height=1.14, width=1.05, colors=dict(coat="d8d2c4", sleeve="cbc4b4", legs="4a453d", boots="2a2722", hands="3a352e", skin="a87c5f", hat="efe9da", sash="c43d3d")),
     "vane": dict(head=vane_head, extra=vane_extra, skirt=.46, height=1.08, colors=dict(coat="8c1f3f", sleeve="7a1a37", legs="1d1a22", boots="0f0d12", hands="e0b79a", skin="e0b79a", hair="d9dde2", collar="e8e2d2")),
+    "busker": dict(head=busker_head, extra=busker_extra, skirt=.3, colors=dict(coat="7a2f8f", sleeve="7a2f8f", legs="2c3440", boots="1b2028", hands="7a4e36", skin="7a4e36", hair="141414", hat="ffd23f", trim="ff5a4d")),
+    "dockhand": dict(head=dock_head, extra=dock_extra, skirt=.2, width=1.35, height=1.12, colors=dict(coat="f2672a", sleeve="3b4650", legs="33404f", boots="1b2028", hands="edc2a2", skin="edc2a2", hair="b0572b", hat="26323c")),
+    "runner": dict(head=runner_head, skirt=.12, height=.86, width=.92, colors=dict(coat="35d07f", sleeve="35d07f", legs="22303a", boots="ffffff", hands="8a5a3c", skin="8a5a3c", hair="2a1a16", hat="ff4fa0", trim="fff2c8")),
     "folk0": folk("5b7f5e", "3a2a20", "d7a27f", "2aa198"), "folk1": folk("a8566a", "141414", "7a4e36", "d8567f"), "folk2": folk("5a6fa0", "7a5a34", "edc2a2", "e0a030"),
 }
 

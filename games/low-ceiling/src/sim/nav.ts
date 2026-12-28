@@ -1,9 +1,9 @@
 // Guard route-finding: A* on a half-square grid, one grid per floor height.
-// ponytail: a plain grid is instant at these map sizes; swap in a navmesh if maps pass about 150 squares wide.
+// ponytail: a plain grid is quick enough up to the city's 146 squares, helped by giving up after LIMIT steps; swap in a navmesh for anything wider.
 import type { World } from "./world";
 
 type P = { x: number; y: number };
-const C = 0.5;
+const C = 0.5, LIMIT = 9000;
 
 export class Nav {
   private w: number; private h: number; private grids = new Map<number, Uint8Array>();
@@ -52,7 +52,7 @@ export class Nav {
       if (done.has(n)) continue;
       done.add(n);
       if (est(n) < est(near)) near = n;
-      if (n === t) break;
+      if (n === t || done.size > LIMIT) break;
       const i = n % W, j = (n / W) | 0;
       for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
         const ni = i + di, nj = j + dj, m = nj * W + ni;

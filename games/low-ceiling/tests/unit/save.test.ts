@@ -27,9 +27,18 @@ describe("checking a save", () => {
   });
   it("repairs silly values instead of trusting them", () => {
     const s = checked({ schemaVersion: 1, campaign: { currentMissionId: "m5", missionsCompleted: ["m0", "nope", 3], checkpoint: { missionId: "m5", state: { x: 1, y: 1, z: 0 } } }, progression: { currency: 1e99, upgrades: { soles: 50, hack: 1 } }, challenges: { m0: { unseen: "yes", letters: [1, "a", "a"] } } }, 1);
-    expect(s.campaign).toEqual({ currentMissionId: "m1", missionsCompleted: ["m0"], checkpoint: null }); // no skipping ahead
+    expect(s.campaign).toEqual({ currentMissionId: "m1", missionsCompleted: ["m0"], checkpoint: null, city: null }); // no skipping ahead
     expect(s.progression).toEqual({ currency: 999, upgrades: { soles: 2 } });
     expect(s.challenges.m0).toEqual({ unseen: false, gentle: false, quick: false, letters: ["a"], best: 0 });
+  });
+  it("brings a version 1 save forward without losing anything", () => {
+    const s = played(), old = JSON.parse(JSON.stringify(s)); old.schemaVersion = 1; delete old.campaign.city;
+    expect(checked(old, 2)).toEqual(s);
+  });
+  it("keeps your place in the city and the jobs you did there, once the city is open", () => {
+    const s = played(); s.campaign.city = { ...s.campaign.checkpoint!.state, x: 140, jobs: ["leak"] };
+    expect(checked(JSON.parse(JSON.stringify(s)), 2).campaign.city).toEqual(s.campaign.city);
+    s.campaign.missionsCompleted = []; expect(checked(JSON.parse(JSON.stringify(s)), 2).campaign.city).toBe(null);
   });
   it("drops a checkpoint with a broken position", () => { const s = played(); (s.campaign.checkpoint!.state as { x: unknown }).x = "4"; expect(checked(s, 2).campaign.checkpoint).toBe(null); });
   it("keeps settings inside their sliders", () => expect(checkedSettings({ music: 9, difficulty: -1, mirror: true, buzz: "no" })).toEqual({ ...DEFAULTS, music: 1, difficulty: 0.5, mirror: true }));

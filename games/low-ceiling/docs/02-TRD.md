@@ -16,6 +16,12 @@
 
 **Depth without 3D:** the camera looks down at 55 degrees with no perspective. A point lands on screen at `x` across and `y·sin 55 − z·cos 55` down (`src/view/project.ts`). Blender uses the same sum, so the painted map and the invisible walls line up. Each building is cut out of the painted map again and drawn at its own depth, so Wren can walk behind it.
 
+**Who does what in `src/sim/`:** `world.ts` works out where a push can take you (vault, ledge, swing, wall run, wire). `sim.ts` turns buttons into one move at a time, and any move can be broken off. `fight.ts` has blows, blocks and the takedown table. `guard.ts` is what one guard notices and does. `crowd.ts` is people in the street. `jobs.ts` is trouble you stumble on.
+
+**Being noticed** is how much you stand out × how well you can be seen × how close you are. Running, climbing and fighting make you stand out; walking and crowds calm it. People standing in the way block the view.
+
+**A big city on a small phone:** the city picture is 11,680 pixels wide, too big for one image, so it is cut into 1,040-pixel tiles. `src/view/scene.ts` fetches the ones just off screen and forgets the ones far behind. `CHUNK` must match in `tools/art.py` and `src/view/project.ts`.
+
 **iPhone limits handled:** sound needs a tap first, screens can't be locked to sideways (we ask you to turn), no vibration, no install button (we show the steps), and storage may be cleared (we ask to keep it, and save codes are the backup).
 
 **Safety:** `public/_headers` lets the page load only its own files. Save codes are checked field by field before use, because anyone can paste anything.

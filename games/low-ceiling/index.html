@@ -37,12 +37,15 @@
         <li>Low roof</li>
         <li>Street</li>
       </ol>
+      <p id="profile" hidden><i></i><b></b></p>
       <div id="words">
         <p id="hint" class="plate" role="status" hidden></p>
         <p id="radio" role="status" hidden><b>Moss</b> <span id="radio-text"></span></p>
       </div>
       <div id="pads">
         <button data-press="lure"><span>Chirp</span><b id="lures"></b></button>
+        <button data-press="guard"><span>Guard</span></button>
+        <button data-press="hit"><span>Hit</span></button>
         <button data-press="sneak"><span>Sneak</span></button>
         <button data-press="run"><span>Run</span></button>
         <button data-press="use"><span id="use">Use</span></button>
@@ -64,6 +67,7 @@
         <h1><span>Low</span> <span>Ceiling</span></h1>
         <nav>
           <button id="continue" class="primary"></button>
+          <button id="roam">Roam the city</button>
           <button data-go="missions">Missions</button>
           <button data-go="upgrades">Upgrades</button>
           <button data-dialog="settings">Settings</button>
@@ -98,7 +102,7 @@
       </section>
 
       <section id="brief" class="screen" hidden>
-        <header><button data-go="missions">Back</button><p id="brief-place"></p></header>
+        <header><button id="brief-back">Back</button><p id="brief-place"></p></header>
         <div class="split">
           <div>
             <h2 id="brief-name"></h2>
@@ -125,6 +129,7 @@
             <dl id="end-stats"></dl>
             <p id="end-pay"></p>
             <button id="end-next" class="primary"></button>
+            <button id="end-city">Back to the city</button>
             <button data-go="upgrades">Upgrades</button>
           </aside>
         </div>
@@ -139,10 +144,18 @@
     <dialog id="paused">
       <h2>Paused</h2>
       <button id="resume" class="primary">Resume</button>
+      <button id="open-map" data-dialog="map">Map</button>
       <button id="restart">Back to last checkpoint</button>
       <button data-dialog="settings">Settings</button>
       <button id="quit">Quit to menu</button>
       <p id="keys"></p>
+    </dialog>
+
+    <dialog id="map">
+      <h2>Sound City</h2>
+      <div id="map-area"><img src="./art/city-map.webp" alt="" /><ol id="map-pins"></ol></div>
+      <ul id="map-key"></ul>
+      <form method="dialog"><button class="primary">Close the map</button></form>
     </dialog>
 
     <dialog id="caught">
