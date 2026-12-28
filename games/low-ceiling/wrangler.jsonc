@@ -1,0 +1,7 @@
+{
+  // Hosting on Cloudflare: plain files, no server code. Publish with: npm run build && npx wrangler deploy
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "low-ceiling",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist" }
+}

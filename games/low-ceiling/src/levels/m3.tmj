@@ -1,0 +1,281 @@
+{
+ "type": "map",
+ "version": "1.10",
+ "tiledversion": "1.12.2",
+ "orientation": "orthogonal",
+ "renderorder": "right-down",
+ "infinite": false,
+ "width": 44,
+ "height": 34,
+ "tilewidth": 32,
+ "tileheight": 32,
+ "nextlayerid": 7,
+ "nextobjectid": 86,
+ "tilesets": [],
+ "properties": [
+  {
+   "name": "dry",
+   "type": "int",
+   "value": 34
+  },
+  {
+   "name": "wet",
+   "type": "int",
+   "value": 18
+  },
+  {
+   "name": "firstRain",
+   "type": "int",
+   "value": 28
+  },
+  {
+   "name": "par",
+   "type": "int",
+   "value": 120
+  }
+ ],
+ "layers": [
+  {
+   "id": 1,
+   "name": "Buildings",
+   "type": "objectgroup",
+   "draworder": "index",
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0,
+   "objects": [
+    { "id": 5, "name": "cedar", "type": "building", "x": 0, "y": 0, "width": 275.2, "height": 288, "rotation": 0, "visible": true, "properties": [ { "name": "levels", "type": "int", "value": 2 }, { "name": "skin", "type": "string", "value": "cedar" }, { "name": "sign", "type": "string", "value": "BOATS" }, { "name": "signColor", "type": "string", "value": "teal" } ]
+    },
+    { "id": 6, "name": "brick", "type": "building", "x": 0, "y": 384, "width": 275.2, "height": 256, "rotation": 0, "visible": true, "properties": [ { "name": "levels", "type": "int", "value": 1 }, { "name": "skin", "type": "string", "value": "brick" }, { "name": "sign", "type": "string", "value": "KELP BAR" }, { "name": "signColor", "type": "string", "value": "magenta" } ]
+    },
+    { "id": 7, "name": "concrete", "type": "building", "x": 0, "y": 768, "width": 192, "height": 320, "rotation": 0, "visible": true, "properties": [ { "name": "levels", "type": "int", "value": 2 }, { "name": "skin", "type": "string", "value": "concrete" } ]
+    },
+    { "id": 10, "name": "brick", "type": "building", "x": 371.2, "y": 0, "width": 288, "height": 377.6, "rotation": 0, "visible": true, "properties": [ { "name": "levels", "type": "int", "value": 2 }, { "name": "skin", "type": "string", "value": "brick" }, { "name": "sign", "type": "string", "value": "ST. ELM" }, { "name": "signColor", "type": "string", "value": "amber" } ]
+    },
+    { "id": 11, "name": "glass", "type": "building", "x": 736, "y": 0, "width": 320, "height": 377.6, "rotation": 0, "visible": true, "properties": [ { "name": "levels", "type": "int", "value": 3 }, { "name": "skin", "type": "string", "value": "glass" }, { "name": "sign", "type": "string", "value": "ARBORETUM" }, { "name": "signColor", "type": "string", "value": "teal" } ]
+    },
+    { "id": 14, "name": "concrete", "type": "building", "x": 371.2, "y": 460.8, "width": 281.6, "height": 256, "rotation": 0, "visible": true, "properties": [ { "name": "levels", "type": "int", "value": 2 }, { "name": "skin", "type": "string", "value": "concrete" }, { "name": "sign", "type": "string", "value": "CLINIC" }, { "name": "signColor", "type": "string", "value": "magenta" } ]
+    },
+    { "id": 15, "name": "cedar", "type": "building", "x": 748.8, "y": 460.8, "width": 307.2, "height": 288, "rotation": 0, "visible": true, "properties": [ { "name": "levels", "type": "int", "value": 2 }, { "name": "skin", "type": "string", "value": "cedar" }, { "name": "sign", "type": "string", "value": "SEED LIBRARY" }, { "name": "signColor", "type": "string", "value": "amber" } ]
+    },
+    { "id": 16, "name": "metal", "type": "building", "x": 371.2, "y": 800, "width": 281.6, "height": 288, "rotation": 0, "visible": true, "properties": [ { "name": "levels", "type": "int", "value": 1 }, { "name": "skin", "type": "string", "value": "metal" }, { "name": "sign", "type": "string", "value": "SMOKEHOUSE" }, { "name": "signColor", "type": "string", "value": "amber" } ]
+    },
+    { "id": 17, "name": "brick", "type": "building", "x": 748.8, "y": 832, "width": 307.2, "height": 256, "rotation": 0, "visible": true, "properties": [ { "name": "levels", "type": "int", "value": 2 }, { "name": "skin", "type": "string", "value": "brick" } ]
+    },
+    { "id": 18, "name": "concrete", "type": "building", "x": 1145.6, "y": 0, "width": 262.4, "height": 320, "rotation": 0, "visible": true, "properties": [ { "name": "levels", "type": "int", "value": 2 }, { "name": "skin", "type": "string", "value": "concrete" }, { "name": "sign", "type": "string", "value": "DRY DOCK" }, { "name": "signColor", "type": "string", "value": "teal" } ]
+    },
+    { "id": 19, "name": "cedar", "type": "building", "x": 1145.6, "y": 416, "width": 262.4, "height": 256, "rotation": 0, "visible": true, "properties": [ { "name": "levels", "type": "int", "value": 1 }, { "name": "skin", "type": "string", "value": "cedar" } ]
+    },
+    { "id": 20, "name": "brick", "type": "building", "x": 1145.6, "y": 768, "width": 262.4, "height": 320, "rotation": 0, "visible": true, "properties": [ { "name": "levels", "type": "int", "value": 2 }, { "name": "skin", "type": "string", "value": "brick" }, { "name": "sign", "type": "string", "value": "TIDE INN" }, { "name": "signColor", "type": "string", "value": "magenta" } ]
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "name": "Props",
+   "type": "objectgroup",
+   "draworder": "index",
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0,
+   "objects": [
+    { "id": 13, "name": "greenhouse", "type": "prop", "x": 819.2, "y": 64, "width": 160, "height": 108.8, "rotation": 0, "visible": true, "properties": [ { "name": "tall", "type": "float", "value": 1.5 }, { "name": "z", "type": "int", "value": 3 } ]
+    },
+    { "id": 23, "name": "catwalk", "type": "prop", "x": 652.8, "y": 544, "width": 96, "height": 44.8, "rotation": 0, "visible": true, "properties": [ { "name": "tall", "type": "float", "value": 0.2 }, { "name": "z", "type": "float", "value": 1.8667 } ]
+    },
+    { "id": 24, "name": "catwalk", "type": "prop", "x": 832, "y": 377.6, "width": 44.8, "height": 83.2, "rotation": 0, "visible": true, "properties": [ { "name": "tall", "type": "float", "value": 0.2 }, { "name": "z", "type": "float", "value": 1.8667 } ]
+    },
+    { "id": 25, "name": "greenhouse", "type": "prop", "x": 416, "y": 64, "width": 128, "height": 83.2, "rotation": 0, "visible": true, "properties": [ { "name": "tall", "type": "float", "value": 1.5 }, { "name": "z", "type": "int", "value": 2 } ]
+    },
+    { "id": 26, "name": "planter", "type": "prop", "x": 569.6, "y": 192, "width": 44.8, "height": 96, "rotation": 0, "visible": true, "properties": [ { "name": "tall", "type": "float", "value": 0.7 }, { "name": "z", "type": "int", "value": 2 } ]
+    },
+    { "id": 27, "name": "planter", "type": "prop", "x": 416, "y": 243.2, "width": 96, "height": 38.4, "rotation": 0, "visible": true, "properties": [ { "name": "tall", "type": "float", "value": 0.7 }, { "name": "z", "type": "int", "value": 2 } ]
+    },
+    { "id": 28, "name": "hedge", "type": "prop", "x": 416, "y": 307.2, "width": 48, "height": 28.8, "rotation": 0, "visible": true, "properties": [ { "name": "tall", "type": "float", "value": 0.9 }, { "name": "hide", "type": "bool", "value": true }, { "name": "z", "type": "int", "value": 2 } ]
+    },
+    { "id": 29, "name": "hedge", "type": "prop", "x": 576, "y": 38.4, "width": 48, "height": 28.8, "rotation": 0, "visible": true, "properties": [ { "name": "tall", "type": "float", "value": 0.9 }, { "name": "hide", "type": "bool", "value": true }, { "name": "z", "type": "int", "value": 2 } ]
+    },
+    { "id": 30, "name": "planter", "type": "prop", "x": 793.6, "y": 652.8, "width": 96, "height": 38.4, "rotation": 0, "visible": true, "properties": [ { "name": "tall", "type": "float", "value": 0.7 }, { "name": "z", "type": "int", "value": 2 } ]
+    },
+    { "id": 31, "name": "skylight", "type": "prop", "x": 908.8, "y": 512, "width": 83.2, "height": 64, "rotation": 0, "visible": true, "properties": [ { "name": "tall", "type": "float", "value": 0.4 }, { "name": "z", "type": "int", "value": 2 } ]
+    },
+    { "id": 32, "name": "hedge", "type": "prop", "x": 979.2, "y": 684.8, "width": 48, "height": 28.8, "rotation": 0, "visible": true, "properties": [ { "name": "tall", "type": "float", "value": 0.9 }, { "name": "hide", "type": "bool", "value": true }, { "name": "z", "type": "int", "value": 2 } ]
+    },
+    { "id": 33, "name": "hedge", "type": "prop", "x": 774.4, "y": 486.4, "width": 48, "height": 28.8, "rotation": 0, "visible": true, "properties": [ { "name": "tall", "type": "float", "value": 0.9 }, { "name": "hide", "type": "bool", "value": true }, { "name": "z", "type": "int", "value": 2 } ]
+    },
+    { "id": 34, "name": "ac", "type": "prop", "x": 416, "y": 512, "width": 51.2, "height": 44.8, "rotation": 0, "visible": true, "properties": [ { "name": "tall", "type": "float", "value": 0.9 }, { "name": "z", "type": "int", "value": 2 } ]
+    },
+    { "id": 35, "name": "tank", "type": "prop", "x": 563.2, "y": 620.8, "width": 54.4, "height": 51.2, "rotation": 0, "visible": true, "properties": [ { "name": "tall", "type": "float", "value": 1.8 }, { "name": "z", "type": "int", "value": 2 } ]
+    },
+    { "id": 36, "name": "hedge", "type": "prop", "x": 448, "y": 659.2, "width": 48, "height": 28.8, "rotation": 0, "visible": true, "properties": [ { "name": "tall", "type": "float", "value": 0.9 }, { "name": "hide", "type": "bool", "value": true }, { "name": "z", "type": "int", "value": 2 } ]
+    },
+    { "id": 37, "name": "vent", "type": "prop", "x": 448, "y": 896, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [ { "name": "tall", "type": "float", "value": 0.8 }, { "name": "z", "type": "int", "value": 1 } ]
+    },
+    { "id": 38, "name": "planter", "type": "prop", "x": 531.2, "y": 960, "width": 83.2, "height": 38.4, "rotation": 0, "visible": true, "properties": [ { "name": "tall", "type": "float", "value": 0.7 }, { "name": "z", "type": "int", "value": 1 } ]
+    },
+    { "id": 39, "name": "dumpster", "type": "prop", "x": 396.8, "y": 825.6, "width": 48, "height": 28.8, "rotation": 0, "visible": true, "properties": [ { "name": "tall", "type": "float", "value": 0.9 }, { "name": "hide", "type": "bool", "value": true }, { "name": "z", "type": "int", "value": 1 } ]
+    },
+    { "id": 40, "name": "solar", "type": "prop", "x": 832, "y": 960, "width": 115.2, "height": 51.2, "rotation": 0, "visible": true, "properties": [ { "name": "tall", "type": "float", "value": 0.5 }, { "name": "z", "type": "int", "value": 2 } ]
+    },
+    { "id": 41, "name": "hedge", "type": "prop", "x": 780.8, "y": 864, "width": 48, "height": 28.8, "rotation": 0, "visible": true, "properties": [ { "name": "tall", "type": "float", "value": 0.9 }, { "name": "hide", "type": "bool", "value": true }, { "name": "z", "type": "int", "value": 2 } ]
+    },
+    { "id": 42, "name": "planter", "type": "prop", "x": 64, "y": 448, "width": 76.8, "height": 38.4, "rotation": 0, "visible": true, "properties": [ { "name": "tall", "type": "float", "value": 0.7 }, { "name": "z", "type": "int", "value": 1 } ]
+    },
+    { "id": 43, "name": "hedge", "type": "prop", "x": 179.2, "y": 563.2, "width": 48, "height": 28.8, "rotation": 0, "visible": true, "properties": [ { "name": "tall", "type": "float", "value": 0.9 }, { "name": "hide", "type": "bool", "value": true }, { "name": "z", "type": "int", "value": 1 } ]
+    },
+    { "id": 44, "name": "ac", "type": "prop", "x": 64, "y": 96, "width": 51.2, "height": 44.8, "rotation": 0, "visible": true, "properties": [ { "name": "tall", "type": "float", "value": 0.9 }, { "name": "z", "type": "int", "value": 2 } ]
+    },
+    { "id": 45, "name": "tank", "type": "prop", "x": 179.2, "y": 38.4, "width": 54.4, "height": 48, "rotation": 0, "visible": true, "properties": [ { "name": "tall", "type": "float", "value": 1.8 }, { "name": "z", "type": "int", "value": 2 } ]
+    },
+    { "id": 46, "name": "ac", "type": "prop", "x": 64, "y": 864, "width": 51.2, "height": 44.8, "rotation": 0, "visible": true, "properties": [ { "name": "tall", "type": "float", "value": 0.9 }, { "name": "z", "type": "int", "value": 2 } ]
+    },
+    { "id": 47, "name": "planter", "type": "prop", "x": 1216, "y": 96, "width": 96, "height": 38.4, "rotation": 0, "visible": true, "properties": [ { "name": "tall", "type": "float", "value": 0.7 }, { "name": "z", "type": "int", "value": 2 } ]
+    },
+    { "id": 48, "name": "hedge", "type": "prop", "x": 1312, "y": 236.8, "width": 48, "height": 28.8, "rotation": 0, "visible": true, "properties": [ { "name": "tall", "type": "float", "value": 0.9 }, { "name": "hide", "type": "bool", "value": true }, { "name": "z", "type": "int", "value": 2 } ]
+    },
+    { "id": 49, "name": "hedge", "type": "prop", "x": 1216, "y": 480, "width": 48, "height": 28.8, "rotation": 0, "visible": true, "properties": [ { "name": "tall", "type": "float", "value": 0.9 }, { "name": "hide", "type": "bool", "value": true }, { "name": "z", "type": "int", "value": 1 } ]
+    },
+    { "id": 50, "name": "vent", "type": "prop", "x": 1331.2, "y": 576, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [ { "name": "tall", "type": "float", "value": 0.8 }, { "name": "z", "type": "int", "value": 1 } ]
+    },
+    { "id": 51, "name": "skylight", "type": "prop", "x": 1216, "y": 896, "width": 83.2, "height": 64, "rotation": 0, "visible": true, "properties": [ { "name": "tall", "type": "float", "value": 0.4 }, { "name": "z", "type": "int", "value": 2 } ]
+    },
+    { "id": 52, "name": "ac", "type": "prop", "x": 947.2, "y": 256, "width": 51.2, "height": 44.8, "rotation": 0, "visible": true, "properties": [ { "name": "tall", "type": "float", "value": 0.9 }, { "name": "z", "type": "int", "value": 3 } ]
+    },
+    { "id": 53, "name": "hedge", "type": "prop", "x": 768, "y": 307.2, "width": 48, "height": 28.8, "rotation": 0, "visible": true, "properties": [ { "name": "tall", "type": "float", "value": 0.9 }, { "name": "hide", "type": "bool", "value": true }, { "name": "z", "type": "int", "value": 3 } ]
+    },
+    { "id": 55, "name": "bench", "type": "prop", "x": 44.8, "y": 656, "width": 76.8, "height": 16, "rotation": 0, "visible": true, "properties": [ { "name": "tall", "type": "float", "value": 0.5 } ]
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "name": "Zones",
+   "type": "objectgroup",
+   "draworder": "index",
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0,
+   "objects": [
+    { "id": 1, "name": "water", "type": "water", "x": 275.2, "y": 0, "width": 96, "height": 1088, "rotation": 0, "visible": true
+    },
+    { "id": 2, "name": "water", "type": "water", "x": 652.8, "y": 460.8, "width": 96, "height": 627.2, "rotation": 0, "visible": true
+    },
+    { "id": 3, "name": "water", "type": "water", "x": 1056, "y": 0, "width": 89.6, "height": 1088, "rotation": 0, "visible": true
+    },
+    { "id": 4, "name": "water", "type": "water", "x": 371.2, "y": 377.6, "width": 684.8, "height": 83.2, "rotation": 0, "visible": true
+    },
+    { "id": 54, "name": "crowd", "type": "crowd", "x": 32, "y": 652.8, "width": 192, "height": 96, "rotation": 0, "visible": true, "properties": [ { "name": "z", "type": "int", "value": 0 } ]
+    },
+    { "id": 56, "name": "crowd", "type": "crowd", "x": 1164.8, "y": 684.8, "width": 204.8, "height": 70.4, "rotation": 0, "visible": true, "properties": [ { "name": "z", "type": "int", "value": 0 } ]
+    },
+    { "id": 58, "name": "light", "type": "light", "x": 166.4, "y": 311.68, "width": 102.4, "height": 87.04, "rotation": 0, "visible": true, "properties": [ { "name": "z", "type": "int", "value": 0 } ], "ellipse": true
+    },
+    { "id": 60, "name": "light", "type": "light", "x": 1302.4, "y": 340.96, "width": 108.8, "height": 92.48, "rotation": 0, "visible": true, "properties": [ { "name": "z", "type": "int", "value": 0 } ], "ellipse": true
+    },
+    { "id": 61, "name": "light", "type": "light", "x": 819.2, "y": 166.4, "width": 166.4, "height": 102.4, "rotation": 0, "visible": true, "properties": [ { "name": "z", "type": "int", "value": 3 } ], "ellipse": true
+    },
+    { "id": 62, "name": "light", "type": "light", "x": 825.6, "y": 576, "width": 140.8, "height": 89.6, "rotation": 0, "visible": true, "properties": [ { "name": "z", "type": "int", "value": 2 } ], "ellipse": true
+    },
+    { "id": 63, "name": "light", "type": "light", "x": 448, "y": 147.2, "width": 128, "height": 76.8, "rotation": 0, "visible": true, "properties": [ { "name": "z", "type": "int", "value": 2 } ], "ellipse": true
+    },
+    { "id": 64, "name": "puddle", "type": "puddle", "x": 448, "y": 732.8, "width": 140.8, "height": 51.2, "rotation": 0, "visible": true, "properties": [ { "name": "z", "type": "int", "value": 0 } ], "ellipse": true
+    },
+    { "id": 65, "name": "puddle", "type": "puddle", "x": 1177.6, "y": 694.4, "width": 76.8, "height": 44.8, "rotation": 0, "visible": true, "properties": [ { "name": "z", "type": "int", "value": 0 } ], "ellipse": true
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "name": "Guards",
+   "type": "objectgroup",
+   "draworder": "index",
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0,
+   "objects": [
+    { "id": 71, "name": "drone", "type": "guard", "x": 448, "y": 192, "width": 0, "height": 0, "rotation": 0, "visible": true, "properties": [ { "name": "archetype", "type": "string", "value": "drone" }, { "name": "z", "type": "int", "value": 0 }, { "name": "wait", "type": "float", "value": 0.8 }, { "name": "loop", "type": "bool", "value": true }, { "name": "face", "type": "int", "value": 90 } ], "polyline": [ { "x": 0, "y": 0 }, { "x": 0, "y": 384 }, { "x": 448, "y": 384 }, { "x": 448, "y": 32 } ]
+    },
+    { "id": 72, "name": "drone", "type": "guard", "x": 512, "y": 960, "width": 0, "height": 0, "rotation": 0, "visible": true, "properties": [ { "name": "archetype", "type": "string", "value": "drone" }, { "name": "z", "type": "int", "value": 0 }, { "name": "wait", "type": "float", "value": 0.8 }, { "name": "loop", "type": "bool", "value": true }, { "name": "face", "type": "int", "value": 90 } ], "polyline": [ { "x": 0, "y": 0 }, { "x": 384, "y": 0 }, { "x": 384, "y": -256 }, { "x": 0, "y": -256 } ]
+    },
+    { "id": 73, "name": "drone", "type": "guard", "x": 1267.2, "y": 160, "width": 0, "height": 0, "rotation": 0, "visible": true, "properties": [ { "name": "archetype", "type": "string", "value": "drone" }, { "name": "z", "type": "int", "value": 0 }, { "name": "wait", "type": "int", "value": 1 }, { "name": "loop", "type": "bool", "value": false }, { "name": "face", "type": "int", "value": 90 } ], "polyline": [ { "x": 0, "y": 0 }, { "x": 0, "y": 416 }, { "x": 0, "y": 768 } ]
+    },
+    { "id": 74, "name": "walker", "type": "guard", "x": 787.2, "y": 608, "width": 0, "height": 0, "rotation": 0, "visible": true, "properties": [ { "name": "archetype", "type": "string", "value": "walker" }, { "name": "z", "type": "int", "value": 2 }, { "name": "wait", "type": "int", "value": 2 }, { "name": "loop", "type": "bool", "value": false }, { "name": "face", "type": "int", "value": 90 } ], "polyline": [ { "x": 0, "y": 0 }, { "x": 224, "y": 0 }, { "x": 224, "y": -115.19999999999999 } ]
+    },
+    { "id": 75, "name": "walker", "type": "guard", "x": 780.8, "y": 224, "width": 0, "height": 0, "rotation": 0, "visible": true, "properties": [ { "name": "archetype", "type": "string", "value": "walker" }, { "name": "z", "type": "int", "value": 3 }, { "name": "wait", "type": "int", "value": 2 }, { "name": "loop", "type": "bool", "value": false }, { "name": "face", "type": "int", "value": 90 } ], "polyline": [ { "x": 0, "y": 0 }, { "x": 230.4000000000001, "y": 0 } ]
+    },
+    { "id": 76, "name": "walker", "type": "guard", "x": 403.2, "y": 768, "width": 0, "height": 0, "rotation": 0, "visible": true, "properties": [ { "name": "archetype", "type": "string", "value": "walker" }, { "name": "z", "type": "int", "value": 0 }, { "name": "wait", "type": "int", "value": 2 }, { "name": "loop", "type": "bool", "value": false }, { "name": "face", "type": "int", "value": 90 } ], "polyline": [ { "x": 0, "y": 0 }, { "x": 217.59999999999997, "y": 0 } ]
+    },
+    { "id": 77, "name": "spotter", "type": "guard", "x": 1376, "y": 44.8, "width": 0, "height": 0, "rotation": 0, "visible": true, "properties": [ { "name": "archetype", "type": "string", "value": "spotter" }, { "name": "z", "type": "int", "value": 2 }, { "name": "wait", "type": "float", "value": 1.6 }, { "name": "loop", "type": "bool", "value": false }, { "name": "face", "type": "int", "value": 140 } ], "polyline": [ { "x": 0, "y": 0 } ]
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "name": "Story",
+   "type": "objectgroup",
+   "draworder": "index",
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0,
+   "objects": [
+    { "id": 78, "name": "seeds", "type": "objective", "x": 1011.2, "y": 96, "width": 0, "height": 0, "rotation": 0, "visible": true, "properties": [ { "name": "kind", "type": "string", "value": "take" }, { "name": "z", "type": "int", "value": 3 }, { "name": "label", "type": "string", "value": "Take the seed drive from the Arboretum roof" }, { "name": "secs", "type": "float", "value": 1.4 }, { "name": "step", "type": "int", "value": 1 } ], "point": true
+    },
+    { "id": 79, "name": "plant", "type": "objective", "x": 844.8, "y": 716.8, "width": 0, "height": 0, "rotation": 0, "visible": true, "properties": [ { "name": "kind", "type": "string", "value": "tamper" }, { "name": "z", "type": "int", "value": 2 }, { "name": "label", "type": "string", "value": "Load the drive into the Seed Library" }, { "name": "secs", "type": "float", "value": 2.4 }, { "name": "step", "type": "int", "value": 2 } ], "point": true
+    },
+    { "id": 80, "name": "hint", "type": "hint", "x": 96, "y": 716.8, "width": 0, "height": 0, "rotation": 0, "visible": true, "properties": [ { "name": "z", "type": "int", "value": 0 }, { "name": "r", "type": "float", "value": 2.4 }, { "name": "text", "type": "string", "value": "Drones see whatever is inside their circle of light, on any roof. Hedges hide you." } ], "point": true
+    },
+    { "id": 81, "name": "a", "type": "letter", "x": 32, "y": 249.6, "width": 0, "height": 0, "rotation": 0, "visible": true, "properties": [ { "name": "z", "type": "int", "value": 2 }, { "name": "text", "type": "string", "value": "Boat for sale. Floats. Mostly. Price: one better boat." } ], "point": true
+    },
+    { "id": 82, "name": "b", "type": "letter", "x": 620.8, "y": 1056, "width": 0, "height": 0, "rotation": 0, "visible": true, "properties": [ { "name": "z", "type": "int", "value": 1 }, { "name": "text", "type": "string", "value": "Smokehouse: grandpa says your salmon made him cry. In a good way." } ], "point": true
+    },
+    { "id": 83, "name": "c", "type": "letter", "x": 1369.6, "y": 1043.2, "width": 0, "height": 0, "rotation": 0, "visible": true, "properties": [ { "name": "z", "type": "int", "value": 2 }, { "name": "text", "type": "string", "value": "Room 12: please stop inviting otters into the lobby." } ], "point": true
+    },
+    { "id": 84, "name": "spawn", "type": "spawn", "x": 51.2, "y": 716.8, "width": 0, "height": 0, "rotation": 0, "visible": true, "properties": [ { "name": "z", "type": "int", "value": 0 } ], "point": true
+    },
+    { "id": 85, "name": "exit", "type": "exit", "x": 1216, "y": 1036.8, "width": 0, "height": 0, "rotation": 0, "visible": true, "properties": [ { "name": "z", "type": "int", "value": 2 } ], "point": true
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "name": "Scenery",
+   "type": "objectgroup",
+   "draworder": "index",
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0,
+   "objects": [
+    { "id": 8, "name": "pipe", "type": "pipe", "x": 204.8, "y": 896, "width": 0, "height": 0, "rotation": 0, "visible": true, "point": true
+    },
+    { "id": 9, "name": "pipe", "type": "pipe", "x": 128, "y": 300.8, "width": 0, "height": 0, "rotation": 0, "visible": true, "point": true
+    },
+    { "id": 12, "name": "pipe", "type": "pipe", "x": 723.2, "y": 160, "width": 0, "height": 0, "rotation": 0, "visible": true, "point": true
+    },
+    { "id": 21, "name": "pipe", "type": "pipe", "x": 1267.2, "y": 332.8, "width": 0, "height": 0, "rotation": 0, "visible": true, "point": true
+    },
+    { "id": 22, "name": "pipe", "type": "pipe", "x": 1267.2, "y": 755.2, "width": 0, "height": 0, "rotation": 0, "visible": true, "point": true
+    },
+    { "id": 57, "name": "lamp", "type": "lamp", "x": 217.6, "y": 339.2, "width": 0, "height": 0, "rotation": 0, "visible": true, "point": true
+    },
+    { "id": 59, "name": "lamp", "type": "lamp", "x": 1356.8, "y": 371.2, "width": 0, "height": 0, "rotation": 0, "visible": true, "point": true
+    },
+    { "id": 66, "name": "tree", "type": "tree", "x": 243.2, "y": 723.2, "width": 0, "height": 0, "rotation": 0, "visible": true, "properties": [ { "name": "z", "type": "int", "value": 0 } ], "point": true
+    },
+    { "id": 67, "name": "tree", "type": "tree", "x": 1177.6, "y": 377.6, "width": 0, "height": 0, "rotation": 0, "visible": true, "properties": [ { "name": "z", "type": "int", "value": 0 } ], "point": true
+    },
+    { "id": 68, "name": "tree", "type": "tree", "x": 1382.4, "y": 716.8, "width": 0, "height": 0, "rotation": 0, "visible": true, "properties": [ { "name": "z", "type": "int", "value": 0 } ], "point": true
+    },
+    { "id": 69, "name": "road", "type": "road", "x": 0, "y": 294.4, "width": 275.2, "height": 83.2, "rotation": 0, "visible": true
+    },
+    { "id": 70, "name": "road", "type": "road", "x": 1145.6, "y": 326.4, "width": 262.4, "height": 83.2, "rotation": 0, "visible": true
+    }
+   ]
+  }
+ ]
+}

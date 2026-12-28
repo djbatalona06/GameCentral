@@ -1,0 +1,50 @@
+# Low Ceiling: tests every change. The website workflow (meridian-pages.yml) does the publishing.
+name: Low Ceiling
+
+on:
+  pull_request:
+    paths: ["games/low-ceiling/**", ".github/workflows/low-ceiling.yml"]
+  push:
+    branches: [main]
+    paths: ["games/low-ceiling/**", ".github/workflows/low-ceiling.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: low-ceiling-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    working-directory: games/low-ceiling
+
+jobs:
+  check:
+    name: Rules, build and play test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: games/low-ceiling/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Start the built game
+        run: |
+          npm run preview > preview.log 2>&1 &
+          for i in $(seq 40); do curl -sf http://localhost:4176/ > /dev/null && exit 0; sleep 1; done
+          cat preview.log; exit 1
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: low-ceiling-screenshots
+          path: games/low-ceiling/tests/e2e/screenshots/
+          if-no-files-found: ignore
