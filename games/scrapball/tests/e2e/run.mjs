@@ -101,7 +101,7 @@ const scenes = {
     await start(p);
     await p.tap('HOOK');
     await p.tap('LOAD UP');
-    await p.until((g) => g.s.loaded === 3, 'a loaded ball');
+    await p.until((g) => g.s.loaded === 5, 'a loaded ball');
     await p.shot('pitching');
     const busy = await p.peek();
     assert.ok(busy.draws < 150, `${busy.draws} draw calls`);
@@ -117,6 +117,40 @@ const scenes = {
     const g = await p.peek();
     if (g.special === 'SignLift') { await p.tap('READ THE SIGNS'); await sleep(700); await p.shot('sign-lift'); await p.tap('SKIP'); }
     await play(p, (x) => x.s.half === 0 || x.s.outs === 2, 'two outs', 50);
+  },
+
+  async 'batting sight follows the thumb after the pitch is let go'(player) {
+    const p = await player();
+    const s = await start(p);
+    await p.jump({ ...s, half: 1, line: [[0], [0]], phase: 'PRE_PITCH_BATTING' });
+    await p.until(ready, 'the batter');
+    await p.touch('touchStart', [{ x: 200, y: 250 }]);
+    await p.until((g) => g.mode === 3 && g.t > 0.05, 'the pitch');
+    const before = (await p.peek()).aim[0];
+    await p.touch('touchMove', [{ x: 240, y: 250 }]);
+    const after = await p.until((g) => g.aim[0] !== before || g.mode !== 3, 'the sight to move', 3);
+    assert.ok(after.mode === 3 && after.aim[0] > before + 0.3, `the sight must keep moving: ${before} to ${after.aim[0]}`);
+    await p.shot('batting');
+    await p.touch('touchEnd', []);
+  },
+
+  async 'a mouse can point and click to hit'(player) {
+    const p = await player({ viewport: { width: 1280, height: 960 }, hasTouch: false, isMobile: false });
+    for (const text of ['PLAY BALL', 'START GAME']) { const at = await p.find(text); await p.page.mouse.click(at.x, at.y); await sleep(150); }
+    const { s } = await p.until(ready, 'the first pitch');
+    await p.jump({ ...s, half: 1, line: [[0], [0]], phase: 'PRE_PITCH_BATTING' });
+    await p.until(ready, 'the batter');
+    await sleep(900);
+    const { size: [wide, high] } = await p.peek();
+    let swung = false;
+    for (let end = Date.now() + 25000; Date.now() < end && !swung;) {
+      const g = await p.peek();
+      if (g.mode !== 3) { await sleep(20); continue; }
+      await p.page.mouse.move(g.screen[0] / wide * 1280, g.screen[1] / high * 960);
+      if (g.t > g.flight.time - 0.12) { await p.page.mouse.down(); await p.page.mouse.up(); swung = (await p.peek()).swung; }
+    }
+    assert.ok(swung, 'the click must swing');
+    await p.shot('mouse');
   },
 
   async 'scrap'(player) {

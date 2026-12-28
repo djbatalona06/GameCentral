@@ -97,6 +97,7 @@ func test_match01_endings() -> void:
 
 func test_dirty02_load_it_up() -> void:
 	var s := game()
+	s.clubs = ["haymakers", "strays"] # neither has the Grifters' longer LOAD UP
 	var clean := Rules.sweet_band(s)
 	Rules.load_up(s)
 	t.ok(Rules.sweet_band(s) < clean, "loaded balls are harder to release well")
@@ -180,6 +181,54 @@ func test_grudge_scrap_and_fired_up() -> void:
 	t.eq([s.phase, s.after_scrap, s.half], [MatchState.SCRAP, true, 1], "on the third out the scrap comes first")
 	Rules.finish_scrap(s, 1)
 	t.eq([s.phase, s.fired_up()], [MatchState.BREAK, true], "then the break")
+
+
+func test_clubs01_eight_ways_to_play() -> void:
+	t.eq(Data.clubs.size(), 8, "eight clubs")
+	var styles := {}
+	var shapes := {}
+	for id: String in Data.clubs:
+		var club: Dictionary = Data.clubs[id]
+		styles[club.style] = true
+		shapes[club.stats] = true
+		t.eq(club.stats.values().reduce(func(a: float, b: float) -> float: return a + b), 20.0, "%s spends the same 20 points as everyone" % id)
+		t.eq([club.lineup.size(), club.perk.size()], [9, 2], "%s has nine players and one special trick" % id)
+		for i in 9:
+			t.ok(Data.fielder(id, i).has("name"), "%s has somebody at %s" % [id, Data.SPOTS[i]])
+	t.eq([styles.size(), shapes.size()], [8, 8], "no two clubs are alike")
+	t.eq(Rules.new_match(1, true, "banditos", "owls", [false, true]).grudge, 50, "Banditos start with GRUDGE half full")
+	t.eq(Rules.new_match(1, false, "banditos", "owls", [false, true]).grudge, 0, "but not under Clean rules")
+	var s := game()
+	Rules.load_up(s)
+	t.eq(s.loaded, 5, "Grifters load up for five pitches")
+
+
+func test_scrap03_beating_the_computer_makes_you_tougher() -> void:
+	var s := game()
+	s.half = 1
+	var bat := s.batter()
+	var reach := Rules.reach(s)
+	s.half = 0
+	var arm := s.pitcher()
+	s.phase = MatchState.SCRAP
+	Rules.finish_scrap(s, 1)
+	t.eq(s.tough, [0, 1], "a person who beats the computer gets +1")
+	var better := s.pitcher()
+	t.ok(better.control > arm.control and better.stuff > arm.stuff, "throwing goes up")
+	s.half = 1
+	t.ok(s.batter().power > bat.power and s.batter().contact > bat.contact and Rules.reach(s) > reach, "hitting goes up")
+	Rules.finish_scrap(s, 0)
+	t.eq(s.tough, [0, 1], "the computer winning gets nothing")
+	for i in 5:
+		Rules.finish_scrap(s, 1)
+	t.eq(s.tough, [0, 3], "it stops at three")
+	s.humans = [true, true]
+	s.tough = [0, 0]
+	Rules.finish_scrap(s, 1)
+	t.eq(s.tough, [0, 0], "two friends get no boost")
+	var old := s.to_dict()
+	old.erase("tough")
+	t.ok(MatchState.from_dict(old) != null, "games saved before Toughness still load")
 
 
 func test_grudge02_scrap_scoring() -> void:

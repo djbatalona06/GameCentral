@@ -53,6 +53,7 @@ var selected := -1
 var steer := Vector2.ZERO
 var slide_due := -1.0 ## play time at which a take-out slide is perfect, -1 = no chance now
 var slide_tried := false
+var queued := 0 ## base the player asked for before the ball got there; it is thrown on arrival
 
 var _path := PackedVector3Array()
 var _step := 0
@@ -66,6 +67,8 @@ var _hard := 0.0
 var _outs_before := 0
 var _runs_to_win := 99
 var _human_field := false
+var _auto_pick := false ## the player named nobody, so control moves to whoever is nearest
+var _sure_hands := 1.0
 var _human_bat := false
 var _full_scrap := true
 var _hit_bases := 0
@@ -94,7 +97,7 @@ func _init(s: MatchState, contact: Dictionary, steal_from := 0) -> void:
 	_hard = clampf((contact.speed - 60.0) / 50.0, 0.0, 1.0)
 	var t: Dictionary = Data.tuning.field
 	for i in 9:
-		var who := Data.fielder(s.clubs[1 - s.half], i)
+		var who := Data.boost(Data.fielder(s.clubs[1 - s.half], i), "throw", s.tough[1 - s.half])
 		var f := Fielder.new()
 		f.spot = i
 		f.at = Data.spot(i)
@@ -103,6 +106,7 @@ func _init(s: MatchState, contact: Dictionary, steal_from := 0) -> void:
 		f.arm = who.arm
 		f.name = who.name
 		fielders.append(f)
+	_sure_hands = Data.perk(s.clubs[1 - s.half], "errors", 1.0)
 	_add_runner(s, s.bat_index[s.half], 0)
 	for i in 3:
 		if s.bases[i] >= 0:
@@ -114,6 +118,7 @@ func _init(s: MatchState, contact: Dictionary, steal_from := 0) -> void:
 	_plan()
 	selected = s.selected
 	if _human_field and selected < 1:
+		_auto_pick = true
 		selected = _nearest_to_play()
 
 
@@ -199,6 +204,10 @@ func _plan() -> void:
 	for f in fielders:
 		_best.append(_soonest(f))
 	var steered := steer.length() > 0.1
+	if _auto_pick and mode == LOOSE and not steered:
+		var nearest := _nearest_to_play()
+		if _best[nearest][0] + REPLAN < _best[selected][0]: # clearly closer, so the name tag does not flicker
+			selected = nearest
 	_chaser = -1
 	if mode == LOOSE:
 		for i in 9:
@@ -282,7 +291,7 @@ func _try_pickup() -> void:
 		var f := fielders[i]
 		if f.stun > 0.0 or f.at.distance_to(flat) > reach * (1.3 if i == selected else 1.0):
 			continue
-		if rng.chance(t.error_base + t.error_hard * _hard * (1.0 - f.glove)):
+		if rng.chance((t.error_base + t.error_hard * _hard * maxf(0.0, 1.0 - f.glove)) * _sure_hands):
 			_error(f, Vector3(ball.x, ball.y, 0.5), Vector2.from_angle(rng.unit() * TAU) * rng.between(10, 22), 0.8)
 			return
 		if _landed_step < 0 or _step < _landed_step:
@@ -311,12 +320,22 @@ func _hold(i: int) -> void:
 	holder = i
 	held_for = 0.0
 	_carry = 0
+	# Whoever has the ball is the one you move. A thumb still pushing for the last fielder must not drag them off.
+	if _human_field and i > 0 and i != selected:
+		selected = i
+		steer = Vector2.ZERO
 	_plan()
 
 
 ## Sends the ball to a base. A fielder already beside it just steps over and touches it.
 func throw_to(b: int) -> void:
-	if mode != HELD or b < 1 or b > 4 or _carry == b:
+	if b < 1 or b > 4:
+		return
+	if mode != HELD:
+		queued = b if _human_field else 0
+		return
+	queued = 0
+	if _carry == b:
 		return
 	var f := fielders[holder]
 	var target := Data.base(b)
@@ -600,6 +619,11 @@ func step() -> void:
 func _think_with_ball() -> void:
 	if mode != HELD:
 		return
+	if queued > 0:
+		if held_for >= Data.tuning.field.release * 0.5:
+			_relay_at = -1.0
+			throw_to(queued)
+		return
 	if _relay_at >= 0.0:
 		# A slide still coming in can beat the pivot, so the turn waits for it.
 		if time >= maxf(_relay_at, slide_due + Data.tuning.field.slide_window * 0.5 if slide_due >= 0.0 else 0.0):
@@ -683,6 +707,6 @@ func snapshot() -> Dictionary:
 			r.append([x.slot, snappedf(x.p, 0.001), x.goal])
 	return {
 		"ball": [snappedf(ball.x, 0.1), snappedf(ball.y, 0.1), snappedf(ball.z, 0.1)],
-		"f": f, "r": r, "held": holder, "sel": selected, "best": best_throw() if _human_field else 0,
+		"f": f, "r": r, "held": holder, "sel": selected, "best": best_throw() if _human_field else 0, "next": queued,
 		"slide": snappedf(slide_due - time, 0.001) if slide_due >= 0.0 else -1.0,
 	}

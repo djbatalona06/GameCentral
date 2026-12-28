@@ -5,11 +5,11 @@ class_name Screens extends Control
 signal chose(what: String, value: Variant)
 
 const HELP := [
-	["PLAY BALL", "fx/ball", "Three innings, three outs each. Most runs wins. If it is tied, keep playing until someone is ahead.\n\nYou are the home team: you pitch first and bat last."],
-	["PITCH & FIELD", "fx/band", "Pick a pitch, drag to aim, then hold THROW. Let go when the ring meets the blue band.\n\nTap a name tag to be that fielder. When the ball is hit, drag to run. Once you have the ball, tap a base to throw there."],
-	["BAT & RUN", "fx/reticle", "Drag the yellow sight to where the ball is going. Tap SWING as the ring closes. Let bad pitches go by.\n\nTap a runner's name, then GO or BACK. Before a pitch you can also tap STEAL."],
+	["PLAY BALL", "fx/ball", "Three innings, three outs each. Most runs wins. If it is tied, keep playing until someone is ahead.\n\nYou are the home team: you pitch first and bat last. All eight clubs have their own stats and one special trick."],
+	["PITCH & FIELD", "fx/band", "Pick a pitch, drag to aim, then hold THROW. Let go when the ring meets the blue band.\n\nTap a name tag to be that fielder. When the ball is hit, drag to run. Tap a base to throw there. Tap early and the throw goes as soon as you have the ball."],
+	["BAT & RUN", "fx/reticle", "Drag the yellow sight onto the ball. A thin ring rides on the ball: tap SWING when it turns yellow. Let bad pitches go by.\n\nTap a runner's name, then GO or BACK. Before a pitch you can also tap STEAL."],
 	["FULL SCRAP", "icon/jar", "LOAD UP: three slippery pitches that bend more and miss more.\nLEAN IN: take one on the elbow to reach first.\nTAKE-OUT SLIDE: break up a double play.\n\nEach one fills the GRUDGE bar."],
-	["SIGNS & SCRAPS", "icon/sign1", "SIGN LIFT: remember the catcher's signs and you will know the first pitch.\n\nWhen GRUDGE is full, benches clear! Tap as the ring meets the band. First to three wins, and their bats get FIRED UP."],
+	["SIGNS & SCRAPS", "icon/sign1", "SIGN LIFT: remember the catcher's signs and you will know the first pitch.\n\nWhen GRUDGE is full, benches clear! Tap as the ring meets the band. First to three wins, and their bats get FIRED UP. Beat the computer and you also get TOUGHNESS: +1 hitting and +1 throwing all game."],
 	["BUSH CONNECT", "icon/phones", "Two phones near each other can play the same game. One hosts and pitches first. The other joins with a code or by scanning a square.\n\nNo internet? Share one phone's hotspot and pick LINK BY CAMERA."],
 	["OFFLINE", "icon/turn", "After one visit online, Scrapball plays without internet.\n\nFor the best results, open your browser's menu and choose Add to Home Screen."],
 ]
@@ -117,44 +117,27 @@ func title(saved: MatchState, note: String) -> void:
 
 func setup(linked: bool) -> void:
 	_setup = {"club": Settings.values.club, "full": Settings.values.full_scrap}
+	_setup.rival = Data.clubs.keys().filter(func(id: String) -> bool: return id != _setup.club).pick_random()
 	_draw_setup(linked)
 
 
 func _draw_setup(linked: bool) -> void:
-	var page := Look.stack(14)
+	var page := Look.stack(12)
 	page.add_child(_heading("PICK YOUR CLUB"))
-	var clubs := Look.stack(20, true)
+	var clubs := GridContainer.new()
+	clubs.columns = 4
 	clubs.size_flags_vertical = SIZE_EXPAND_FILL
+	clubs.add_theme_constant_override("h_separation", 12)
+	clubs.add_theme_constant_override("v_separation", 10)
 	for id: String in Data.clubs:
-		var club: Dictionary = Data.clubs[id]
-		var mine: bool = id == _setup.club
-		var b := Look.button("", "mustard" if mine else "paper")
-		b.size_flags_horizontal = SIZE_EXPAND_FILL
-		b.tooltip_text = club.name
-		b.pressed.connect(func() -> void: _setup.club = id; _draw_setup.call_deferred(linked))
-		var row := Look.stack(18, true)
-		row.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 18)
-		row.add_child(Look.picture(id + "/crest", Vector2(176, 176)))
-		var words := Look.stack(2)
-		words.alignment = BoxContainer.ALIGNMENT_CENTER
-		words.add_child(Look.label(club.name.replace(" " + club.name.split(" ")[-1], "\n" + club.name.split(" ")[-1]), 38, Look.INK, Look.slab))
-		var stars: Array = club.lineup.slice(0, 3).map(func(p: Dictionary) -> String: return p.name)
-		words.add_child(Look.label(" · ".join(stars), 30))
-		words.add_child(Look.label("YOU" if mine else ("YOUR FRIEND" if linked else "CPU"), 34, Look.INK, Look.bold))
-		row.add_child(words)
-		b.add_child(row)
-		if mine:
-			var tick := Look.picture("ui/check", Vector2(58, 58))
-			tick.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
-			tick.position = Vector2(-78, 12)
-			b.add_child(tick)
-		clubs.add_child(b)
+		clubs.add_child(_club_button(id, linked))
 	page.add_child(clubs)
+	page.add_child(_club_facts(Data.clubs[_setup.club]))
 	var rules := Look.stack(20, true)
 	for pair: Array in [[true, "FULL SCRAP", "Dirty tricks on. No umpires."], [false, "CLEAN", "No dirty tricks. Just baseball."]]:
 		var on: bool = pair[0] == _setup.full
 		var b := Look.button("%s\n%s" % [pair[1], pair[2]], ("stamp" if pair[0] else "mustard") if on else "paper", 32, "ui/check" if on else "")
-		b.custom_minimum_size.y = 112
+		b.custom_minimum_size.y = 92
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		b.pressed.connect(func() -> void: _setup.full = pair[0]; _draw_setup.call_deferred(linked))
 		rules.add_child(b)
@@ -163,13 +146,71 @@ func _draw_setup(linked: bool) -> void:
 	var back := _pick(Look.button("BACK"), "title")
 	back.custom_minimum_size.x = 200
 	foot.add_child(back)
-	foot.add_child(Look.space())
+	var other := Look.button("%s: %s" % ["FRIEND" if linked else "CPU", Data.clubs[_setup.rival].short], "paper", 38, "ui/chevron")
+	other.tooltip_text = "Change the other club"
+	other.size_flags_horizontal = SIZE_EXPAND_FILL
+	other.pressed.connect(func() -> void:
+		var free := Data.clubs.keys().filter(func(id: String) -> bool: return id != _setup.club)
+		_setup.rival = free[(free.find(_setup.rival) + 1) % free.size()]
+		_draw_setup.call_deferred(linked))
+	foot.add_child(other)
 	var start := Look.button("START GAME", "mustard", 46)
 	start.custom_minimum_size.x = 380
 	start.pressed.connect(func() -> void: chose.emit("start", _setup))
 	foot.add_child(start)
 	page.add_child(foot)
 	_open("setup", _inset(page))
+
+
+func _club_button(id: String, linked: bool) -> PrintButton:
+	var club: Dictionary = Data.clubs[id]
+	var mine: bool = id == _setup.club
+	var b := Look.button("", "mustard" if mine else "paper")
+	b.size_flags_horizontal = SIZE_EXPAND_FILL
+	b.size_flags_vertical = SIZE_EXPAND_FILL
+	b.tooltip_text = club.name
+	b.pressed.connect(func() -> void:
+		if id == _setup.rival: # taking the other club's shirt hands them yours
+			_setup.rival = _setup.club
+		_setup.club = id
+		_draw_setup.call_deferred(linked))
+	var row := Look.stack(12, true)
+	row.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 6)
+	row.add_child(Look.picture(id + "/crest", Vector2(90, 80)))
+	var words := Look.stack(-9)
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	words.add_child(Look.label(club.short, 32, Look.INK, Look.bold))
+	words.add_child(Look.label(club.style, 26))
+	if mine or id == _setup.rival:
+		words.add_child(Look.label("YOU" if mine else ("YOUR FRIEND" if linked else "CPU"), 26, Look.STAMP, Look.bold))
+	row.add_child(words)
+	b.add_child(row)
+	return b
+
+
+## What the picked club is good at: its special trick and its four stats out of ten.
+func _club_facts(club: Dictionary) -> PanelContainer:
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", Look.box("paper", 20, 14))
+	var row := Look.stack(24, true)
+	card.add_child(row)
+	var words := Look.stack(0)
+	words.size_flags_horizontal = SIZE_EXPAND_FILL
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	words.add_child(Look.label(club.name, 34, Look.INK, Look.slab))
+	words.add_child(Look.label(club.perk.text, 31, Look.STAMP, Look.bold))
+	row.add_child(words)
+	var bars := Control.new()
+	bars.custom_minimum_size = Vector2(500, 78)
+	bars.draw.connect(func() -> void:
+		var at := Vector2.ZERO
+		for stat: String in club.stats:
+			bars.draw_string(Look.bold, at + Vector2(0, 28), stat.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Look.INK)
+			for i in 10:
+				bars.draw_rect(Rect2(at + Vector2(82 + i * 16, 8), Vector2(13, 20)), Color(club.color) if i < club.stats[stat] else Color(Look.INK, 0.15))
+			at = Vector2(at.x + 258, at.y) if at.x == 0.0 else Vector2(0, at.y + 42))
+	row.add_child(bars)
+	return card
 
 
 func _heading(text: String) -> Label:

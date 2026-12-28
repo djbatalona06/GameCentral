@@ -33,6 +33,7 @@ var loaded := 0 ## Load It Up pitches left
 var fired_side := -1
 var fired_until := -1 ## half-inning key at whose end Fired Up expires
 var sign_reward := false
+var tough: Array = [0, 0] ## points of Toughness won by beating the computer in a scrap [away, home]
 var after_scrap := false ## the scrap followed a third out
 var scrap_seed := 0
 var last_play := ""
@@ -40,7 +41,9 @@ var highlights: Array = []
 
 const FIELDS: Array[String] = ["schema", "phase", "rng", "full_scrap", "clubs", "humans", "inning", "half", "outs",
 	"balls", "strikes", "score", "line", "hits", "errors", "bat_index", "bases", "selected", "grudge", "loaded",
-	"fired_side", "fired_until", "sign_reward", "after_scrap", "scrap_seed", "last_play", "highlights"]
+	"fired_side", "fired_until", "tough", "sign_reward", "after_scrap", "scrap_seed", "last_play", "highlights"]
+
+const NEWER: Array[String] = ["tough"] ## not in saves from version 1.0, so these may be missing
 
 
 func to_dict() -> Dictionary:
@@ -56,6 +59,8 @@ static func from_dict(d: Dictionary) -> MatchState:
 	var s := MatchState.new()
 	for f in FIELDS:
 		if not d.has(f):
+			if f in NEWER:
+				continue
 			return null
 		var v: Variant = _whole(d[f])
 		if typeof(v) != typeof(s.get(f)):
@@ -78,11 +83,14 @@ func legal() -> bool:
 		return false
 	if outs < 0 or outs > (3 if phase == OVER else 2) or balls < 0 or balls > 3 or strikes < 0 or strikes > 2:
 		return false
-	for pair: Array in [clubs, humans, score, line, hits, errors, bat_index]:
+	for pair: Array in [clubs, humans, score, line, hits, errors, bat_index, tough]:
 		if pair.size() != 2:
 			return false
 	for club: Variant in clubs:
 		if not Data.clubs.has(club):
+			return false
+	for n: Variant in tough:
+		if n not in range(Data.tuning.scrap.tough_max + 1):
 			return false
 	for i: Variant in bat_index:
 		if i not in range(9):
@@ -107,11 +115,15 @@ func fielding_side() -> int:
 
 
 func batter() -> Dictionary:
-	return Data.batter(clubs[half], bat_index[half])
+	return Data.boost(Data.batter(clubs[half], bat_index[half]), "hit", tough[half])
 
 
 func pitcher() -> Dictionary:
-	return Data.clubs[clubs[1 - half]].pitcher
+	return Data.boost(Data.clubs[clubs[1 - half]].pitcher, "throw", tough[1 - half])
+
+
+func behind() -> bool:
+	return score[half] < score[1 - half]
 
 
 func fired_up() -> bool:

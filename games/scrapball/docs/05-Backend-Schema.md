@@ -36,6 +36,7 @@ Saved with Godot's `user://` files, which the browser keeps in IndexedDB. Code: 
 | `selected` | number | The fielder you tapped, −1 for automatic |
 | `loaded` | number | Slippery pitches left |
 | `grudge`, `fired_side`, `fired_until` | numbers | The Grudge bar and who is fired up until when |
+| `tough` | two numbers | Toughness won by beating the computer in a scrap, 0 to 3: each point is +1 hitting and +1 throwing. May be missing from old saves |
 | `scrap_seed`, `after_scrap`, `sign_reward` | mixed | Scrap and Sign Lift bookkeeping |
 | `rng` | number | Where the dice are, so a reload cannot change your luck |
 | `last_play`, `highlights` | text | Words for the pause and result cards |

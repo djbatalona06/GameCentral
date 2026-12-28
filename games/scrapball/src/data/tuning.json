@@ -1,5 +1,6 @@
 {
   "innings": 3,
+  "stat_point": 0.06,
   "pitches": {
     "heat":   { "label": "HEAT",   "time": 0.78, "break_x": 0.0, "break_y": 0.15 },
     "hook":   { "label": "HOOK",   "time": 1.0,  "break_x": 0.75, "break_y": 0.65 },
@@ -11,13 +12,13 @@
     "wild_error": 0.7, "wild_chance": 0.6, "zone": 1.08, "hit_batter": 1.5
   },
   "batting": {
-    "swing_window": 0.17, "reach": 0.8, "foul_quality": 0.2, "foul_timing": 0.8, "foul_chance": 0.12,
+    "swing_window": 0.17, "reach": 0.8, "reach_contact": 0.5, "foul_quality": 0.2, "foul_timing": 0.8, "foul_chance": 0.12,
     "exit_base": 68, "exit_quality": 40, "exit_power": 13, "exit_noise": 6,
     "launch_base": 11, "launch_aim": 34, "launch_noise": 11, "spray_timing": 40, "spray_noise": 9,
     "hard_hit": 94, "lean_window": 0.11, "lean_inside": 0.55, "fired_up": 1.35
   },
   "cpu": {
-    "timing_sd": 0.44, "aim_sd": 0.4, "corner_penalty": 0.14, "break_penalty": 0.16,
+    "timing_sd": 0.44, "aim_sd": 0.4, "corner_penalty": 0.14, "break_penalty": 0.16, "speed_penalty": 0.8,
     "swing_zone": 0.64, "swing_edge": 0.3, "swing_far": 0.04,
     "release_sd": 0.3, "load_chance": 0.07, "lean_chance": 0.2, "lean_success": 0.45,
     "slide_chance": 0.6, "slide_success": 0.45, "steal_chance": 0.14, "scrap_success": 0.55
@@ -31,7 +32,7 @@
     "slide_warning": 0.65, "slide_window": 0.34, "slide_good": 0.45, "max_seconds": 20
   },
   "grudge": { "max": 100, "hard_hit": 7, "attempt": 8, "success": 9, "hit_batter": 12 },
-  "scrap": { "wins": 3, "exchanges": 5, "ring_time": 1.15, "ring_faster": 0.09, "good": 0.12 },
+  "scrap": { "wins": 3, "exchanges": 5, "ring_time": 1.15, "ring_faster": 0.09, "good": 0.12, "tough_max": 3 },
   "sign_lift": { "length_min": 3, "length_max": 5, "show": 0.55, "answer_seconds": 6 },
   "pace": {
     "cpu_ready": 1.3, "cpu_windup": 0.7, "hit_stop": 0.09, "hold_pitch": 0.85, "hold_play": 1.7, "hold_scrap": 2.0,

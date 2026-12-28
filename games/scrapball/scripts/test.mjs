@@ -12,7 +12,8 @@ const run = (bin, args) => new Promise((ok) => {
   p.on('close', (code) => ok({ code, text }));
 });
 
-await run(godot, ['--headless', '--import']);
+const { text: imported } = await run(godot, ['--headless', '--import']);
+if (/SCRIPT ERROR/.test(imported)) { console.log(`FAIL a script does not compile\n${imported}`); process.exit(1); }
 const suites = [['rules_test'], ['live_test'], ['app_test'], ...[0, 1, 2, 3].map((n) => ['season_test', String(n)])];
 const jobs = suites.map((s) => [s.join(' '), godot, ['--headless', '-s', 'tests/run.gd', '--', ...s]]);
 jobs.push(['bush server and notes', process.execPath, ['--test', 'tests/bush.test.mjs']]);

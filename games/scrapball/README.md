@@ -2,6 +2,22 @@
 
 Bush-league baseball. Major-league grudges. A three-inning baseball game for a phone held sideways, where the dirty tricks are real buttons. Play the computer with no internet, or link two phones with **Bush Connect** and start a scrap with a friend.
 
+## The eight clubs
+Every club gets 20 points to spend and one special trick. Five is ordinary.
+
+| Club | Style | Hit | Throw | Field | Run | Special trick |
+|---|---|---|---|---|---|---|
+| Gravel Pit Grifters | Tricksters | 6 | 6 | 5 | 3 | LOAD UP lasts 5 pitches, not 3 |
+| Boiler Bay Haymakers | Sluggers | 8 | 4 | 5 | 3 | Every hit comes off the bat harder |
+| Back Alley Banditos | Brawlers | 6 | 5 | 4 | 5 | GRUDGE starts half full |
+| Dust Road Jackrabbits | Speedsters | 3 | 5 | 4 | 8 | Steals work far more often |
+| Canal Street Snappers | Gold gloves | 6 | 4 | 7 | 3 | Hardly ever drop the ball |
+| Smelter Town Comets | Fireballers | 5 | 8 | 3 | 4 | HEAT gets there faster |
+| Lantern Hill Owls | Sharp eyes | 6 | 4 | 5 | 5 | A bigger sight at the plate |
+| Last Chance Strays | Comeback kids | 5 | 5 | 5 | 5 | Swing better when they are losing |
+
+Beat the computer in a scrap and you also win **Toughness**: +1 hitting and +1 throwing for the rest of the game, up to +3.
+
 ## Run it
 ```bash
 npm install
@@ -29,7 +45,7 @@ docs/              00 Brief, 01 PRD, 02 TRD, 03 App Flow, 04 UI/UX, 05 Data Sche
 
 ## Common changes
 - **Easier or harder:** change a number in `src/data/tuning.json`, then `npm test`. The season test says if games stop feeling like baseball.
-- **Rename a player or club:** `src/data/clubs.json`.
+- **Rename a player or club, or change its stats:** `src/data/clubs.json`. Keep each club at 20 points; `npm test` checks.
 - **Change a picture:** edit `tools/people.js` or `tools/things.js`, then `npm run art`.
 - **Publishing:** a Vercel project with Root Directory `games/scrapball` publishes every merge to `main`. `.github/workflows/scrapball.yml` tests every pull request.
 
