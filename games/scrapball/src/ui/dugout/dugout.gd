@@ -19,7 +19,6 @@ var closing := false ## the half is over: finish this game, then come up to bat
 
 var _s := {}
 var _side := 1
-var _frame := MarginContainer.new()
 var _card := Look.card(22)
 var _page := Look.stack(12)
 var _score := Look.label("", 34, Look.INK, Look.bold)

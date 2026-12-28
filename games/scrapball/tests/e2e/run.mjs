@@ -66,8 +66,8 @@ const scenes = {
     const p = await player();
     await p.shot('title');
     await p.tap('HOW TO PLAY');
-    for (let i = 0; i < 6; i++) { await p.shot(`help-${i + 1}`); await p.tap('NEXT'); }
-    await p.shot('help-7');
+    for (let i = 1; i < 11; i++) { await p.shot(`help-${i}`); await p.tap('NEXT'); }
+    await p.shot('help-11');
     await p.tap('DONE');
     await p.tap('SETTINGS');
     await p.tap('OFF'); // reduce motion on
@@ -91,6 +91,7 @@ const scenes = {
     await p.tap('DONE');
     await p.tap('QUIT');
     await p.until((x) => x.menu === 'title', 'the title');
+    await p.stored('save_', 'PRE_PITCH');
     await p.reload();
     await p.tap('CONTINUE');
     await p.until(ready, 'the saved game');
@@ -288,6 +289,7 @@ const scenes = {
     const p = await player();
     await offlineReady(p.page);
     await start(p);
+    await p.stored('save_', 'PRE_PITCH');
     await p.page.context().setOffline(true);
     await p.reload();
     await p.shot('offline');

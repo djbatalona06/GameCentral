@@ -6,12 +6,16 @@ signal chose(what: String, value: Variant)
 
 const HELP := [
 	["PLAY BALL", "fx/ball", "Three innings, three outs each. Most runs wins. If it is tied, keep playing until someone is ahead.\n\nYou are the home team: you pitch first and bat last."],
-	["PITCH & FIELD", "fx/band", "Pick a pitch, drag to aim, then hold THROW. Let go when the ring meets the blue band.\n\nTap a name tag to be that fielder. When the ball is hit, drag to run. Once you have the ball, tap a base to throw there."],
-	["BAT & RUN", "fx/reticle", "Drag the yellow sight to where the ball is going. Tap SWING as the ring closes. Let bad pitches go by.\n\nTap a runner's name, then GO or BACK. Before a pitch you can also tap STEAL."],
+	["PITCHING", "fx/target", "Pick a pitch and drag to aim. Then tap three times: WIND UP, SET POWER, and once more when the bar hits the line.\n\nMore power is faster but harder to control. Arms get tired: tap BULLPEN for a fresh one."],
+	["FIELDING", "fx/feet", "Tap a position to be that player, even while the ball is rolling. Drag to run. Once you have the ball, tap a base to throw there."],
+	["BATTING", "fx/reticle", "Drag the yellow sight. Once the ball is thrown, a red mark slides to where it is really going. Tap SWING as the ring closes. Let bad pitches go by.\n\nCONTACT is easier to hit. POWER is smaller but goes further."],
+	["RUNNING", "ui/base_on", "Tap a runner's name, then GO or BACK. Before a pitch you can also tap STEAL.\n\nCAMERA changes where you watch from. Pick a favourite in SETTINGS."],
+	["THE DUGOUT", "fx/cap", "Tap DUGOUT and the computer fields for you while you play four little games. Each star makes your bats better next time up:\n\nTEE TOSS power  ·  PINE TAR contact\nSEED SPIT vision  ·  CAP SHUFFLE speed"],
 	["FULL SCRAP", "icon/jar", "LOAD UP: three slippery pitches that bend more and miss more.\nLEAN IN: take one on the elbow to reach first.\nTAKE-OUT SLIDE: break up a double play.\n\nEach one fills the GRUDGE bar."],
 	["SIGNS & SCRAPS", "icon/sign1", "SIGN LIFT: remember the catcher's signs and you will know the first pitch.\n\nWhen GRUDGE is full, benches clear! Tap as the ring meets the band. First to three wins, and their bats get FIRED UP."],
+	["CAREER", "ui/check", "Pick a club and play 14 games. The top four go to the playoffs.\n\nWins, runs and home runs fill your progress meter. Every level gives you one upgrade, and some unlock new things to wear."],
 	["BUSH CONNECT", "icon/phones", "Two phones near each other can play the same game. One hosts and pitches first. The other joins with a code or by scanning a square.\n\nNo internet? Share one phone's hotspot and pick LINK BY CAMERA."],
-	["OFFLINE", "icon/turn", "After one visit online, Scrapball plays without internet.\n\nFor the best results, open your browser's menu and choose Add to Home Screen."],
+	["OFFLINE", "icon/turn", "After one visit online, Scrapball plays without internet.\n\nYour career lives on this phone only. Tap SAVE A COPY on the TROPHIES page to keep a spare."],
 ]
 const CREDITS := "Pictures, music and sounds were made for Scrapball.\n\nAlfa Slab One, by JM Solé, and Barlow Condensed, by Jeremy Tribby: SIL Open Font License 1.1.\nGodot Engine: MIT License. QR squares: qrcode-generator (MIT) and jsQR (Apache 2.0).\nFull licences: licences.txt on this site."
 

@@ -1,6 +1,6 @@
 # 04 · UI and UX Brief
 
-**Status:** built as version 1.0. See [as built](#as-built).  
+**Status:** built as version 2.0. Where [Version 2](#version-2) and older text differ, Version 2 is right. See also [as built](#as-built).  
 **Product rules:** [PRD](01-PRD.md) · **Player journey:** [App flow](03-App-Flow.md) · **Implementation:** [TRD](02-TRD.md) · **Direction:** [Concept brief](00-concept-brief.md)
 
 ## Feel in three words
@@ -206,6 +206,17 @@ Not promised in v1: screen-reader narration, full keyboard/gamepad remapping, a 
 ## First art pass
 
 Get these readable before drawing extras: the layered ballpark and field anchors; batter, pitcher and one fielder pose set; the ball, pitch ring and hit burst; the eight nameplate anchors and the selected state; the scorebug; the ordinary/dirty button families; the plate-call banners; and the Sign Lift and Scrap panels. If those work over real field art at the smallest target size, the rest of the slice has a visual language to follow.
+
+## Version 2
+
+- **Cameras:** in Catcher's Eyes the mitt sits at the bottom edge and the batter stands to one side, so nothing covers the ball. Name tags show only in the wide view and while the ball is live. Before the pitch, fielders are picked from a small 3 × 3 pad laid out like the field.
+- **The meter** is a paper bar with a power side and a blue accuracy band. The buttons say what the next tap does.
+- **Aim and landing marks** look different: the pitcher's aim is a yellow target, the hitter's landing mark is red.
+- **Swing report:** a small card with EARLY, GOOD or LATE in words and a picture of bat against ball.
+- **The dugout** is a brown plank wall: a paper card with the mini game on the left, the field in a frame on the right.
+- **Career home:** club and progress meter on top, four tabs, one big mustard button. Locked things say the level they need. Your own club is stamp red in the rankings, and a line marks the top four.
+- **Jerseys:** eight colours, all from the same faded print family.
+- **Trophies** are stamped paper badges, newest year first.
 
 ## As built
 
