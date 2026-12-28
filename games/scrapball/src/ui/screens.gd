@@ -17,6 +17,7 @@ const CREDITS := "Pictures, music and sounds were made for Scrapball.\n\nAlfa Sl
 
 var frame := MarginContainer.new()
 var showing := ""
+var opened := 0 ## the frame this card went up; its buttons are only in place a moment later
 
 var _shade := ColorRect.new()
 var _setup := {}
@@ -46,6 +47,7 @@ func clear() -> void:
 func _open(what: String, content: Control, dark := true) -> void:
 	clear()
 	showing = what
+	opened = Engine.get_process_frames()
 	_shade.visible = dark
 	content.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	frame.add_child(content)

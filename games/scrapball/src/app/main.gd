@@ -341,6 +341,8 @@ func _jump(text: String) -> String:
 
 ## Where a button with this text is, in page fractions, or "" when it is not on show.
 func _point(text: String) -> String:
+	if Engine.get_process_frames() <= maxi(menus.opened, cards.opened) + 1:
+		return ""
 	var size := get_viewport().get_visible_rect().size
 	for b: Node in find_children("*", "Button", true, false):
 		if (b as Button).is_visible_in_tree() and not (b as Button).disabled and (b.text.begins_with(text) or b.tooltip_text == text):

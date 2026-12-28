@@ -91,6 +91,7 @@ const scenes = {
     await p.tap('DONE');
     await p.tap('QUIT');
     await p.until((x) => x.menu === 'title', 'the title');
+    await p.stored('save_', 'PRE_PITCH');
     await p.reload();
     await p.tap('CONTINUE');
     await p.until(ready, 'the saved game');
@@ -116,7 +117,7 @@ const scenes = {
     await p.tap('CONTINUE');
     const g = await p.peek();
     if (g.special === 'SignLift') { await p.tap('READ THE SIGNS'); await sleep(700); await p.shot('sign-lift'); await p.tap('SKIP'); }
-    await play(p, (x) => x.s.half === 0 || x.s.outs === 2, 'two outs', 50);
+    await play(p, (x) => x.s.half === 0 || x.s.outs === 2 || x.s.bat_index[1] >= 2, 'two batters to finish', 50); // good hitters may never make an out
   },
 
   async 'batting sight follows the thumb after the pitch is let go'(player) {
