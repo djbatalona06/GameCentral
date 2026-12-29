@@ -5,7 +5,7 @@ const PATH := "user://settings.json"
 
 static var values := {
 	"music": 0.6, "effects": 0.9, "reduce_motion": false, "vibration": true, "full_scrap": true, "club": "grifters", "foe": "haymakers", "hinted": false,
-	"pitch_view": "behind", "bat_view": "eyes", "ball_marker": true, "difficulty": 1.0,
+	"pitch_view": "behind", "bat_view": "eyes", "ball_marker": true, "difficulty": 1.0, "city": "home",
 }
 
 
@@ -22,6 +22,8 @@ static func read(phone_prefers_less_motion: bool) -> void:
 		values.club = "grifters"
 		values.foe = "haymakers"
 	values.difficulty = clampf(roundf(values.difficulty), 0, 2)
+	if not Stage.CITIES.has(values.city):
+		values.city = "home"
 	for key in ["pitch_view", "bat_view"]:
 		if not Data.field.views.has(values[key]):
 			values[key] = "wide"

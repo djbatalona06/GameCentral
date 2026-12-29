@@ -150,6 +150,13 @@ Added on request. These replace the older rules they name.
 - **CLUB-01: rivals and spare arms.** The eight clubs of MATCH-06 form four rival pairs, and each has two relievers. Before the 20 points go on, club totals stay within 6% of each other. In 2,016 computer games every club won between 43% and 54%.
 - **HARD-01: Rookie, Veteran, Legend.** Veteran is the version 1 balance.
 - **ARM-01: stamina and bullpen (replaces "one starting pitcher").** A starter and two relievers. A pitcher who leaves cannot come back.
+- **DUGOUT-03: spectate at bat too.** The same screen works while your side bats. The computer hits for you, and stars count straight away.
+- **BENCH-01: substitutions.** Three spare players a club: a slugger, a sprinter and a glove. Before a pitch, put one in for the batter, a runner or any fielder. You play as them. Whoever comes out stays out.
+- **FIELD-SWITCH: one button.** SWITCH takes the fielder who reaches the ball soonest; tap again for the next.
+- **BAT-METER: contact meter.** After each swing, 0 to 100% for how well it met the ball. PERFECT needs good timing and a good aim. A perfect hit is never foul and nobody is out on it, unless a player taps GO and sends a runner for a base they did not have to take.
+- **SHOW-01: tantrums.** Striking out swinging plays one of ten: broken bats, wrecked dugout, meltdowns, and words with the umpire.
+- **SHOW-02: Bowey and Dolly.** Both clubs' bat dogs are in every view all game, in their club's colour and crest with their own names on. Bowey fetches the bat after a hit.
+- **SHOW-03: cities.** New York, Chicago, San Francisco, London, Tokyo or Scrap Town behind the bleachers. Each club has its own; SETTINGS can pin one.
 - **PRACTICE-01: practice.** Pitching, hitting, the dugout games and Sign Lift, with no score and no saving.
 - **CAREER-01: career.** One of eight clubs, 14 games (every other club twice), then a semi-final and final for the top four. A new year can follow.
 - **CAREER-02: the progress meter.** Win 100, loss 25, each run 10 (up to 10 runs), each home run 25, beating the rival 50 more. Every 250 points is a level and one upgrade: power, contact, speed, fielding or pitching, five steps each. Levels also unlock jersey colours, eye black, shades and a gold chain. The rankings show the same points for all eight clubs.

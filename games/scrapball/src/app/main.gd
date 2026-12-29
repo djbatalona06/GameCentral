@@ -66,7 +66,7 @@ func _ready() -> void:
 			_lost_phone())
 	browser.asked_to_join.connect(func() -> void: browser.open_bush())
 	get_viewport().size_changed.connect(_fit)
-	browser.offer_test_tools({"peek": _peek, "jump": _jump, "point": _point})
+	browser.offer_test_tools({"peek": _peek, "jump": _jump, "point": _point, "rage": _rage})
 	_fit()
 	_title()
 	browser.ready_to_play()
@@ -432,7 +432,7 @@ func _peek() -> String:
 		"draws": Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), "fps": Performance.get_monitor(Performance.TIME_FPS),
 		"cpu": Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, "size": [get_viewport().get_visible_rect().size.x, get_viewport().get_visible_rect().size.y],
 		"swung": view._acted and absf(view._swing_off) < 9.0, "aim": [view._aim.x, view._aim.y], "screen": [(stage.transform * stage._ball.position).x, (stage.transform * stage._ball.position).y],
-		"meter": [view._meter.step, view._meter.level(), view._meter.error()], "cam": Cam.now, "replay": view._replaying, "drill": _peek_drill(), "stage": [stage.position.x, stage.position.y]})
+		"tantrum": stage.tantrum != null, "meter": [view._meter.step, view._meter.level(), view._meter.error()], "cam": Cam.now, "replay": view._replaying, "drill": _peek_drill(), "stage": [stage.position.x, stage.position.y]})
 
 
 func _peek_drill() -> Dictionary:
@@ -449,6 +449,13 @@ func _jump(text: String) -> String:
 		_enter_match()
 		game.resume(s)
 	return str(s != null)
+
+
+## Makes the hitter lose their temper in one chosen way.
+func _rage(which: int) -> String:
+	stage._lose_it(which)
+	view._refresh()
+	return Tantrum.NAMES[which]
 
 
 ## Where a button with this text is, in page fractions, or "" when it is not on show.

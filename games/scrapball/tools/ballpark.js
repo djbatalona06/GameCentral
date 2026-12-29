@@ -22,7 +22,7 @@ function makePark(name) {
   const park = canvas(WIDE, TALL);
   const g = park.getContext('2d');
   g.scale(DETAIL, DETAIL); g.translate(-LEFT, -TOP);
-  const TURF = '#4B6E4B', SKY = '#A9C7C4';
+  const TURF = '#4B6E4B';
   const poly = (pts, fill, stroke, w = 4) => { g.beginPath(); cut(pts).forEach((p) => g.lineTo(...p)); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.lineWidth = w; g.lineJoin = 'round'; g.strokeStyle = stroke; g.stroke(); } };
   const dots = (x0, y0, x1, y1, step, size, colour, clip) => {
     g.save(); if (clip) { g.beginPath(); clip(); g.clip(); }
@@ -31,28 +31,10 @@ function makePark(name) {
     g.restore();
   };
 
-  // Sky with a printed sunburst and a halftone haze. Scenery is painted for the wide view and slid up or down for the others.
-  g.fillStyle = '#C4D9CF'; g.fillRect(LEFT, TOP, WIDE, TALL);
-  g.save(); g.translate(0, cam.lift);
-  g.save(); g.translate(640, 230); g.fillStyle = '#B6D0C9';
-  for (let i = -12; i < 12; i++) { g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(-Math.PI / 2 + i * 0.16) * 1400, Math.sin(-Math.PI / 2 + i * 0.16) * 1400); g.lineTo(Math.cos(-Math.PI / 2 + (i + 0.5) * 0.16) * 1400, Math.sin(-Math.PI / 2 + (i + 0.5) * 0.16) * 1400); g.fill(); }
-  g.restore();
-  dots(LEFT, TOP - Math.max(0, cam.lift), LEFT + WIDE, 160, 11, (x, y) => 3.4 * Math.max(0, 1 - (y - TOP) / 230), SKY);
-
-  // Cardboard clouds.
-  const cloud = (x, y, s) => { const lumps = [[-46, 6, 22], [-22, -10, 28], [10, -16, 32], [40, -4, 24], [62, 8, 16]]; for (const [grow, c, dx] of [[4, INK, 0], [4, INK, 3], [0, PAPER, 0]]) { g.fillStyle = c; for (const [a, b, r] of lumps) { g.beginPath(); g.arc(x + (a + dx) * s, y + (b + dx) * s, r * s + grow, 0, 7); g.fill(); } g.fillRect(x + (-50 + dx) * s - grow, y + (6 + dx) * s, 122 * s + grow * 2, 20 * s + grow); } };
-  cloud(120, 22, 0.75); cloud(1130, 8, 0.9); cloud(-130, -30, 0.8); cloud(1420, -52, 0.8); cloud(560, -72, 0.9);
-
-  // Far hills and a small working town.
-  poly([[LEFT, 150], [LEFT, 88], [-120, 60], [20, 96], [170, 58], [330, 98], [470, 74], [650, 104], [820, 70], [980, 98], [1130, 54], [1290, 94], [1420, 62], [1520, 90], [1520, 150]], '#7FA08D', INK, 3);
-  dots(LEFT, 50, LEFT + WIDE, 150, 9, (x, y) => (y - 50) / 34, '#6C8E7C', () => { [[LEFT, 150], [LEFT, 88], [-120, 60], [20, 96], [170, 58], [330, 98], [470, 74], [650, 104], [820, 70], [980, 98], [1130, 54], [1290, 94], [1420, 62], [1520, 90], [1520, 150]].forEach((p) => g.lineTo(...p)); });
+  // The sky is left clear: the city behind it is its own picture (cities.js). What does not follow the camera is
+  // painted for the wide view and slid up or down for the others.
   const block = (x, y, w, h, c) => poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], c, INK, 3);
-  block(208, 26, 15, 100, CLAY); block(236, 40, 15, 90, CLAY); block(196, 82, 74, 50, '#8A4B26');
-  for (const [x, y] of [[215, 12], [208, -2], [218, -16], [244, 28], [238, 14]]) { g.beginPath(); g.arc(x, y, 9, 0, 7); g.fillStyle = PAPER; g.fill(); g.lineWidth = 3; g.strokeStyle = INK; g.stroke(); }
-  for (const x of [1012, 1036, 1060]) line2(g, [[x, 60], [x + (x - 1036) * 0.35, 130]], 3.5, INK);
-  poly([[1004, 26], [1068, 26], [1068, 62], [1004, 62]], PAPER, INK, 3.5); poly([[998, 27], [1036, 4], [1074, 27]], STAMP, INK, 3.5);
-  g.fillStyle = INK; g.font = '15px Slab'; g.textAlign = 'center'; g.fillText('SCRAP', 1036, 50);
-
+  g.save(); g.translate(0, cam.lift);
   poly([[LEFT, 148], [LEFT + WIDE, 148], [LEFT + WIDE, 330], [LEFT, 330]], '#3F5F42', INK, 3);
   g.restore();
 

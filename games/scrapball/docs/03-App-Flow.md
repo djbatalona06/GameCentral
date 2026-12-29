@@ -281,7 +281,7 @@ Title ─┬─ PLAY BALL ── Setup (two clubs, rules, difficulty) ── Mat
        └─ BUSH CONNECT, HOW TO PLAY, SETTINGS as before
 ```
 
-- **In a match:** CAMERA goes to the next view. DUGOUT opens the wooden bench wall with the field in a window; TAKE THE FIELD goes back. Pausing works in both.
+- **In a match:** CAMERA goes to the next view. SPECTATE, at bat or in the field, opens the wooden bench wall with the game in a window; TAKE THE FIELD or GRAB A BAT goes back. BENCH, before a pitch, holds the game while you pick who comes out and who goes in. SWITCH, while the ball is live, takes the fielder under the arrow. Pausing works in all of them.
 - **Pitching:** WIND UP, SET POWER, then the line. Not tapping throws at full power, and late.
 - **Any position button** can be tapped before the pitch or while the ball is live.
 - **A half ends during a dugout game:** the game finishes first, then the break card opens.

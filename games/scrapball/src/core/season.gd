@@ -293,7 +293,7 @@ func awards() -> Array:
 		got.append("HOME RUN KINGS")
 	var slugger: int = slugs.find(slugs.max())
 	if slugs[slugger] >= Data.career.slugger:
-		got.append("SLUGGER: %s, %d HR" % [Data.batter(club, slugger).name, slugs[slugger]])
+		got.append("SLUGGER: %s, %d HR" % [Data.player(club, slugger).name, slugs[slugger]])
 	var ace: int = ks.find(ks.max())
 	if ks[ace] >= Data.career.ace:
 		got.append("ACE: %s, %d K" % [Data.staff(club)[ace].name, ks[ace]])

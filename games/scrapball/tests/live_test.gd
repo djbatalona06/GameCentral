@@ -143,5 +143,46 @@ func test_match05_third_out_force_cancels_run() -> void:
 	t.ok(seen, "the third-out force happened")
 
 
+## Every kind of ball, in front of every kind of runner, 60 sets of dice each.
+func test_perfect_swing_nobody_out() -> void:
+	var plain := 0
+	for contact: Dictionary in [GROUNDER, DP_BALL, LINER, POPUP]:
+		for bases: Array in [[-1, -1, -1], [4, -1, -1], [4, 5, 6], [-1, -1, 6]]:
+			var worst := 0
+			var hits := 0
+			for i in 60:
+				var s := Rules.new_match(i * 977 + 3, true, "grifters", "haymakers", [i % 2 == 0, i % 3 == 0])
+				s.bases = bases.duplicate()
+				var p := finish(LivePlay.new(s, contact.merged({"hard": false, "perfect": true})))
+				worst = maxi(worst, p.outs)
+				hits += int(p.is_hit())
+				t.ok(p.time < Data.tuning.field.max_seconds, "a perfect hit still ends by itself")
+				plain += finish(LivePlay.new(s, contact.merged({"hard": false}))).outs
+			t.eq([worst, hits], [0, 60], "a perfect swing is always a hit with nobody out (launch %s, runners %s)" % [contact.launch, bases])
+	t.ok(plain > 300, "the same balls hit less than perfectly make plenty of outs (%d)" % plain)
+
+
+func test_perfect_swing_greedy_runner_can_be_out() -> void:
+	var out := 0
+	for i in 60:
+		var s := Rules.new_match(i * 977 + 3, true, "grifters", "haymakers", [true, false])
+		s.bat_index[0] = 3
+		var p := finish(LivePlay.new(s, LINER.merged({"hard": false, "perfect": true})), func(q: LivePlay) -> void: q.command(3, true))
+		out += p.outs
+	t.ok(out > 20, "pressing GO again and again runs them into an out (%d of 60)" % out)
+
+
+func test_switch_takes_the_soonest() -> void:
+	var p := start(LINER, [-1, -1, -1], [false, true])
+	p.selected = 1
+	var first := p.next_best()
+	for i in 9:
+		t.ok(i == 1 or p._best[first][0] <= p._best[i][0], "SWITCH jumps to whoever reaches the ball soonest, not %s" % Data.SPOTS[i])
+	p.take_over(first)
+	var second := p.next_best()
+	t.ok(second != first and second >= 0, "a second tap takes the next one")
+	finish(p, func(q: LivePlay) -> void: t.ok(q.mode == LivePlay.LOOSE or q.next_best() < 0, "nobody to switch to once the ball is held"))
+
+
 func test_same_seed_same_play() -> void:
 	t.eq(finish(start(LINER, [2, 3, -1])).snapshot(), finish(start(LINER, [2, 3, -1])).snapshot(), "a play is repeatable")

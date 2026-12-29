@@ -27,6 +27,7 @@ var _tapped_tag := -1
 var _press_at := Vector2.ZERO
 var _press_age := 0.0
 var _reveal := ""
+var _winding := false ## the pitcher has started but not let go
 var _steal := 0
 var _window := 0.17
 var _acted := false
@@ -57,7 +58,10 @@ var _spots := GridContainer.new()
 var _spot_buttons: Array[PrintButton] = []
 var _side_row := Look.stack(10)
 var _camera := Look.button("CAMERA", "paper", 30)
-var _dugout := Look.button("DUGOUT", "paper", 30)
+var _dugout := Look.button("SPECTATE", "paper", 30)
+var _bench := Look.button("BENCH", "paper", 30)
+var _bench_card := BenchCard.new()
+var _switch := Look.button("SWITCH", "mustard", 44)
 var _report := SwingCard.new()
 var _swing := Look.button("SWING", "mustard", 56)
 var _lean := Look.button("LEAN IN", "stamp", 38, "elbow")
@@ -157,10 +161,13 @@ func _ready() -> void:
 		pair[0].on_down = true
 		pair[0].pressed.connect(func() -> void: ask.emit({"m": "go", "slot": stage.picked_runner, "go": pair[1]}))
 		_run.add_child(pair[0])
+	_switch.on_down = true
+	_switch.custom_minimum_size.y = 96
+	_switch.pressed.connect(func() -> void: _choose_fielder(stage.snapshot.get("alt", -1)))
 	_slide.on_down = true
 	_slide.pressed.connect(_do_slide)
 	_deck.alignment = BoxContainer.ALIGNMENT_END
-	for c: Control in [_cards, _meter, _mound, _steals, _lean, _kinds, _swing, _slide, _run, _bases]:
+	for c: Control in [_cards, _meter, _mound, _steals, _lean, _kinds, _swing, _slide, _run, _switch, _bases]:
 		_deck.add_child(c)
 		c.size_flags_horizontal = SIZE_SHRINK_END if c in [_swing, _steals, _kinds] else SIZE_FILL
 	_deck.set_anchors_and_offsets_preset(PRESET_BOTTOM_RIGHT)
@@ -178,14 +185,23 @@ func _ready() -> void:
 	_spots.offset_top = -66
 	sheet.add_child(_spots)
 	_side_row.position = Vector2(18, 128)
-	for b: PrintButton in [_camera, _dugout]:
+	for b: PrintButton in [_camera, _dugout, _bench]:
 		b.custom_minimum_size = Vector2(168, 76)
 		_side_row.add_child(b)
 	_camera.pressed.connect(_next_camera)
 	_dugout.pressed.connect(func() -> void: dugout_pressed.emit())
+	_bench.pressed.connect(func() -> void:
+		ask.emit({"m": "time", "on": true})
+		_bench_card.open(game, side))
+	_bench_card.closed.connect(func() -> void:
+		_bench_card.visible = false
+		ask.emit({"m": "time", "on": false}))
+	_bench_card.picked.connect(func(slot: int, with: int) -> void:
+		_bench_card.visible = false
+		ask.emit({"m": "sub", "slot": slot, "with": with}))
 	sheet.add_child(_side_row)
 	_report.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT)
-	_report.position = Vector2(20, -330)
+	_report.position = Vector2(20, -366)
 	_report.visible = false
 	sheet.add_child(_report)
 	for dirty: PrintButton in [_load, _lean, _slide]:
@@ -208,19 +224,25 @@ func _ready() -> void:
 	_word.add_theme_constant_override("outline_size", 14)
 	_word.visible = false
 	stage.add_child(_word)
+	add_child(_bench_card)
 	stage.replay_done.connect(_replay_over)
 	_refresh()
 
 
 # ---------------------------------------------------------------- hearing the game
 
-func batting() -> bool:
+func our_bats() -> bool:
 	return not s.is_empty() and side == int(s.half)
+
+
+## At the plate ourselves, not watching the computer hit.
+func batting() -> bool:
+	return our_bats() and not s.benched[side]
 
 
 ## Out on the field ourselves, not in the dugout while the computer plays.
 func fielding() -> bool:
-	return not s.is_empty() and not batting() and not s.benched[side]
+	return not s.is_empty() and not our_bats() and not s.benched[side]
 
 
 func _pitch_time() -> bool:
@@ -251,6 +273,10 @@ func _choose_fielder(spot: int) -> void:
 
 
 func hear(msg: Dictionary) -> void:
+	var was := s
+	_winding = _winding and msg.m == "update"
+	if msg.m in ["sync", "windup", "pitch", "pause"]:
+		_bench_card.visible = false # too late to change anyone now
 	if msg.has("s"):
 		s = msg.s
 		game = MatchState.from_dict(s)
@@ -290,8 +316,18 @@ func hear(msg: Dictionary) -> void:
 				"bullpen":
 					stage.set_up(s)
 					show_banner("NOW PITCHING: %s" % game.pitcher().name)
+				"sub":
+					stage.set_up(s)
+					for team in 2:
+						for slot in 9:
+							if s.lineup[team][slot] != was.lineup[team][slot]:
+								show_banner("NOW IN: %s" % Data.batter(s, team, slot).name, "good")
+					Sound.play("good")
 				"bench":
 					_drop_thumb()
+					stage.hide_marks()
+					stage.swing_window = 0.0
+					_hint.text = ""
 					if mode == Mode.METER: # the computer finishes this pitch
 						_meter.stop()
 						mode = Mode.WAIT
@@ -303,6 +339,7 @@ func hear(msg: Dictionary) -> void:
 		"windup":
 			_reveal = msg.get("reveal", _reveal)
 			stage.wind_up()
+			_winding = true
 			if mode == Mode.READY:
 				mode = Mode.WAIT
 		"pitch":
@@ -326,7 +363,11 @@ func hear(msg: Dictionary) -> void:
 			_thumb_from = _thumb_at # a finger already down starts steering from where it is
 			if _thumb >= 0 and fielding():
 				_show_ghost()
-			_hint.text = "RUN! GO and BACK steer your runners" if batting() else ("Drag to run. Tap a name to switch. Tap a base any time to throw" if fielding() else "")
+			if msg.perfect:
+				show_banner("PERFECT SWING!", "good")
+				_hint.text = "PERFECT! Nobody can get them out unless you send someone too far" if batting() else ("A perfect hit. You can only get a runner who goes too far" if fielding() else "")
+			else:
+				_hint.text = "RUN! GO and BACK steer your runners" if batting() else ("Drag to run. SWITCH takes the player with the arrow. Tap a base to throw" if fielding() else "")
 		"live":
 			var first := stage.snapshot.is_empty()
 			stage.follow(msg)
@@ -366,9 +407,9 @@ func _result(events: Array) -> void:
 	var mine := 0
 	for e: Dictionary in events:
 		if e.e in ["home_run", "runs", "single", "double", "triple", "walk"]:
-			mine = 1 if batting() else -1
+			mine = 1 if our_bats() else -1
 		elif e.e in ["strikeout", "force", "tag", "catch", "double_play"] and mine == 0:
-			mine = -1 if batting() else 1
+			mine = -1 if our_bats() else 1
 	if mine != 0 and events.any(func(e: Dictionary) -> bool: return e.e in ["runs", "home_run", "double_play", "strikeout", "double", "triple"]):
 		Sound.play("cheer" if mine > 0 else "groan")
 	if words[1] == "dirty":
@@ -474,7 +515,7 @@ func _refresh() -> void:
 	_bug.show_state(s, notes)
 	var throwing := fielding() and mode in [Mode.READY, Mode.METER]
 	var set_now := fielding() and mode == Mode.READY
-	var hitting: bool = batting() and mode in [Mode.READY, Mode.WAIT, Mode.FLIGHT] and _pitch_time()
+	var hitting: bool = batting() and mode in [Mode.READY, Mode.WAIT, Mode.FLIGHT] and _pitch_time() and not stage.tantrum
 	_cards.visible = set_now
 	_meter.visible = throwing and mode == Mode.METER
 	_throw.visible = throwing
@@ -500,14 +541,15 @@ func _refresh() -> void:
 	_lean.visible = hitting and mode == Mode.FLIGHT and _lean.get_meta("on", false) and not _acted
 	_fill_steals(batting() and mode == Mode.READY)
 	_camera.visible = mode == Mode.READY and (batting() or fielding())
-	_dugout.visible = fielding() and mode not in [Mode.WAIT, Mode.DONE] and not practising
+	_dugout.visible = (fielding() or batting()) and _pitch_time() and mode not in [Mode.WAIT, Mode.DONE] and not practising
+	_bench.visible = (_camera.visible or _winding and batting()) and not practising
 	_side_row.visible = _camera.visible or _dugout.visible
 	stage.target.visible = _aim_shown and fielding()
 	stage.target.scale = Vector2.ONE * 0.8 * Cam.half().x / 62.0
 	if not hitting:
 		stage.hide_marks()
 	stage.close_up = hitting
-	stage.show_tags(fielding() and _pitch_time())
+	stage.show_tags(fielding() and _pitch_time() and not stage.tantrum)
 	_refresh_live()
 
 
@@ -522,6 +564,7 @@ func _refresh_live() -> void:
 		var glow := int(stage.snapshot.next if stage.snapshot.get("next", 0) > 0 else stage.snapshot.best)
 		for b: int in _base_buttons:
 			_base_buttons[b].paint("mustard" if b == glow else "paper")
+	_switch.visible = _bases.visible and stage.snapshot.get("alt", -1) >= 0
 	_slide.visible = live and _can_slide()
 	_run.visible = live and batting() and not _slide.visible
 	stage.tag_runners(live and batting())
@@ -535,7 +578,7 @@ func _fill_steals(on: bool) -> void:
 		return
 	for from: int in [2, 1]:
 		if s.bases[from - 1] >= 0 and s.bases[from] < 0:
-			var who: String = Data.batter(s.clubs[s.half], s.bases[from - 1]).name
+			var who: String = Data.batter(s, s.half, s.bases[from - 1]).name
 			var b := Look.button("STEAL 2ND" if from == 1 else "STEAL 3RD", "mustard" if _steal == from else "paper", 32, "ui/check" if _steal == from else "")
 			b.tooltip_text = who
 			b.pressed.connect(func() -> void: ask.emit({"m": "steal", "from": from}))
@@ -593,6 +636,9 @@ func _press(finger: int, at: Vector2, down: bool) -> void:
 		_tap_meter()
 		return
 	var spot := stage.transform.affine_inverse() * at
+	if _bench.visible and batting() and stage.on_deck_at(spot):
+		_bench.pressed.emit()
+		return
 	if mode == Mode.READY and fielding():
 		var hit := _tag_at(stage.tags, spot)
 		if hit >= 0:
@@ -702,8 +748,11 @@ func _let_fly() -> void:
 func swing() -> void:
 	if mode == Mode.FLIGHT and batting() and not _acted:
 		_swing_off = (stage.flight_time - stage.flight.time) / _window
-		_swung = {"t": _swing_off / Data.tuning.batting.swings[_kind].window, "off": Vector2(stage.flight.x, stage.flight.y) - _aim, "reach": _reach(), "kind": _kind}
-		_say(SwingCard.word(_swung.t), Cam.zone_point(_aim.x, _aim.y) - Vector2(0, 90))
+		var t: float = _swing_off / Data.tuning.batting.swings[_kind].window
+		var off := Vector2(stage.flight.x, stage.flight.y) - _aim
+		var d := (off / _reach()).length()
+		_swung = {"t": t, "off": off, "reach": _reach(), "met": Rules.quality(absf(t), d), "perfect": Rules.perfect(absf(t), d)}
+		_say(SwingCard.word(t, _swung.perfect), Cam.zone_point(_aim.x, _aim.y) - Vector2(0, 90))
 		_act({"m": "swing", "t": _swing_off, "x": _aim.x, "y": _aim.y, "kind": _kind})
 		stage.bat("swing")
 

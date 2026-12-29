@@ -192,9 +192,9 @@ func test_clubs01_eight_ways_to_play() -> void:
 		styles[club.style] = true
 		shapes[club.stats] = true
 		t.eq(club.stats.values().reduce(func(a: float, b: float) -> float: return a + b), 20.0, "%s spends the same 20 points as everyone" % id)
-		t.eq([club.lineup.size(), club.perk.size()], [9, 2], "%s has nine players and one special trick" % id)
+		t.eq([club.lineup.size(), club.bench.size(), club.perk.size()], [9, 3, 2], "%s has nine players, three on the bench and one special trick" % id)
 		for i in 9:
-			t.ok(Data.fielder(id, i).has("name"), "%s has somebody at %s" % [id, Data.SPOTS[i]])
+			t.ok(Data.fielder({"clubs": [id], "pitcher_index": [0], "lineup": [range(9)]}, 0, i).has("name"), "%s has somebody at %s" % [id, Data.SPOTS[i]])
 		t.eq([Data.staff(id).size(), Data.clubs[club.rival].rival], [3, id], "%s has two spare arms and a rival who feels the same" % id)
 	t.eq([styles.size(), shapes.size()], [8, 8], "no two clubs are alike")
 	t.eq(Rules.new_match(1, true, "banditos", "owls", [false, true]).grudge, 50, "Banditos start with GRUDGE half full")
@@ -268,10 +268,67 @@ func test_old_saves_still_load() -> void:
 	t.eq(MatchState.from_dict(JSON.parse_string(JSON.stringify(old))).tough, [0, 2], "a version 1 save that had Toughness keeps it")
 	old.schema = 2
 	t.ok(MatchState.from_dict(old) == null, "a version 2 save must have the rest")
+	old = s.to_dict()
+	old.schema = 2
+	for key in MatchState.SINCE_3:
+		old.erase(key)
+	back = MatchState.from_dict(JSON.parse_string(JSON.stringify(old)))
+	t.ok(back != null and back.to_dict() == s.to_dict(), "a save from version 2 loads with its starters in and the bench full")
+	var starters := range(9)
+	for bad: Array in [["lineup", [starters, [0, 1, 2, 3, 4, 5, 6, 7]]], ["lineup", [starters, [1, 0, 2, 3, 4, 5, 6, 7, 8]]], ["lineup", [starters, [9, 9, 2, 3, 4, 5, 6, 7, 8]]],
+			["used", [[], [4]]], ["used", [[12], []]], ["used", [[]]], ["lineup", [starters, 3]]]:
+		var d := s.to_dict()
+		d[bad[0]] = bad[1]
+		t.ok(MatchState.from_dict(d) == null, "an impossible %s is refused: %s" % bad)
 	for bad: Array in [["buffs", [[9, 0, 0, 0], [0, 0, 0, 0]]], ["mods", [[0], [0]]], ["benched", [1, 0]], ["stamina", [101, 0]], ["pitcher_index", [3, 0]], ["difficulty", 3]]:
 		var d := s.to_dict()
 		d[bad[0]] = bad[1]
 		t.ok(MatchState.from_dict(d) == null, "an impossible %s is refused" % bad[0])
+
+
+func test_bench() -> void:
+	var s := game() # Haymakers bat, Grifters field
+	s.bases = [-1, 5, -1]
+	for no: Array in [[0, 1, 9, "not up and not on base"], [0, 0, 3, "a starter is not on the bench"], [0, 0, 12, "nobody has that number"], [0, -1, 9, "no such slot"], [1, 3, 9, "the DH does not field"]]:
+		t.ok(not Rules.sub(s, no[0], no[1], no[2]), "refused: " + no[3])
+	t.ok(Rules.sub(s, 0, 0, 9) and s.batter().name == "HAMMER", "a pinch hitter comes up")
+	t.ok(Rules.sub(s, 0, 5, 10) and Data.batter(s, 0, 5).name == "STEAM", "and a pinch runner goes in on second")
+	t.ok(not Rules.sub(s, 0, 0, 10), "nobody plays in two places")
+	t.ok(Rules.sub(s, 0, 0, 11) and not Rules.sub(s, 0, 0, 9), "someone taken out cannot come back")
+	t.eq(s.used[0], [0, 5, 9], "everyone who left is written down")
+	var short := Data.slot_at("grifters", 5)
+	t.ok(Rules.sub(s, 1, short, 11) and Data.fielder(s, 1, 5).name == "GLUE" and s.selected == 5, "a new shortstop, and you are them")
+	t.ok(s.legal() and MatchState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict()))).to_dict() == s.to_dict(), "it all survives a save")
+	var live := LivePlay.new(s, {"speed": 80.0, "launch": 5.0, "spray": 0.0, "hard": false})
+	t.eq([live.fielders[5].name, live.runners[0].name, live.runners[1].name], ["GLUE", "LATCH", "STEAM"], "the new people are the ones who play")
+
+
+func test_meter_and_perfect_swing() -> void:
+	t.eq([Rules.quality(0.0, 0.0), Rules.quality(1.0, 0.0), Rules.quality(0.0, 1.2)], [1.0, 0.0, 0.0], "the meter runs from a miss to dead centre")
+	t.ok(Rules.quality(0.1, 0.1) > Rules.quality(0.4, 0.1) and Rules.quality(0.4, 0.1) > Rules.quality(0.4, 0.5), "worse timing or worse aim is a worse hit")
+	var perfect := {"in_play": 0}
+	for i in 200:
+		var s := game()
+		s.rng = i * 7919 + 1
+		var r := Rules.plate(s, flight(STRIKE), {"do": "swing", "t": 0.1, "x": 0.05, "y": 0.0})
+		perfect[r.call] = perfect.get(r.call, 0) + int(r.contact.perfect)
+	t.eq(perfect, {"in_play": 200}, "a perfect swing is always in play, never a foul")
+	var s := game()
+	t.ok(not Rules.plate(s, flight(STRIKE), {"do": "swing", "t": 0.4, "x": 0.3, "y": 0.0}).get("contact", {}).get("perfect", false), "an ordinary one is not perfect")
+
+
+func test_rage_only_after_swinging() -> void:
+	var seen := {}
+	for i in 200:
+		var s := game()
+		s.rng = i * 7919 + 1
+		s.strikes = 2
+		var r := Rules.plate(s, flight(STRIKE), {"do": "swing", "t": 1.4, "x": 0.0, "y": 0.0})
+		seen[r.events[1].rage] = true
+	t.eq(seen.size(), Rules.RAGES, "every tantrum gets its turn")
+	var s := game()
+	s.strikes = 2
+	t.eq(take(s, STRIKE).events[1].rage, -1, "nobody blows up at a pitch they watched")
 
 
 func test_ratings_stack() -> void:

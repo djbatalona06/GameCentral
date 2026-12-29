@@ -7,12 +7,14 @@ signal chose(what: String, value: Variant)
 const HELP := [
 	["PLAY BALL", "fx/ball", "Three innings, three outs each. Most runs wins. If it is tied, keep playing until someone is ahead.\n\nYou are the home team: you pitch first and bat last. All eight clubs have their own stats and one special trick."],
 	["PITCHING", "fx/target", "Pick a pitch and drag to aim. Then tap three times: WIND UP, SET POWER, and once more when the bar hits the line.\n\nMore power is faster but harder to control. Arms get tired: tap BULLPEN for a fresh one."],
-	["FIELDING", "fx/feet", "Tap a position to be that player, even while the ball is rolling. Drag to run. Tap a base to throw there. Tap early and the throw goes as soon as you have the ball."],
-	["BATTING", "fx/reticle", "Drag the yellow sight. Once the ball is thrown, a red mark slides to where it is really going. A thin ring rides on the ball: tap SWING when it turns yellow. Let bad pitches go by.\n\nCONTACT is easier to hit. POWER is smaller but goes further."],
+	["FIELDING", "fx/feet", "Tap a position to be that player. Once the ball is hit, SWITCH makes you the player with the arrow: the one who can reach it soonest. Tap again for the next one.\n\nDrag to run. Tap a base to throw there. Tap early and the throw goes as soon as you have the ball."],
+	["THE BENCH", "fx/hat", "Every club has three spare players. Tap BENCH before a pitch, pick who comes out, then who goes in: a new hitter, a new runner, or a new fielder. You play as them straight away.\n\nAnyone who comes out stays out."],
+	["BATTING", "fx/reticle", "Drag the yellow sight. Once the ball is thrown, a red mark slides to where it is really going. A thin ring rides on the ball: tap SWING when it turns yellow. Let bad pitches go by.\n\nThe CONTACT meter shows how well you hit it. A PERFECT swing cannot be caught or thrown out, unless you tap GO and send a runner too far."],
 	["RUNNING", "ui/base_on", "Tap a runner's name, then GO or BACK. Before a pitch you can also tap STEAL.\n\nCAMERA changes where you watch from. Pick a favourite in SETTINGS."],
-	["THE DUGOUT", "fx/cap", "Tap DUGOUT and the computer fields for you while you play four little games. Each star makes your bats better next time up:\n\nTEE TOSS power  ·  PINE TAR contact\nSEED SPIT vision  ·  CAP SHUFFLE speed"],
+	["THE DUGOUT", "fx/cap", "Tap SPECTATE any time, batting or fielding. The computer plays for you while you watch and play four little games. Each star makes your bats better:\n\nTEE TOSS power  ·  PINE TAR contact\nSEED SPIT vision  ·  CAP SHUFFLE speed"],
 	["FULL SCRAP", "icon/jar", "LOAD UP: three slippery pitches that bend more and miss more.\nLEAN IN: take one on the elbow to reach first.\nTAKE-OUT SLIDE: break up a double play.\n\nEach one fills the GRUDGE bar."],
 	["SIGNS & SCRAPS", "icon/sign1", "SIGN LIFT: remember the catcher's signs and you will know the first pitch.\n\nWhen GRUDGE is full, benches clear! Tap as the ring meets the band. First to three wins, and their bats get FIRED UP. Beat the computer and you also get TOUGHNESS: +1 hitting and +1 throwing all game."],
+	["BOWEY & DOLLY", "dog/bowey/sit0", "Every club has the same two bat dogs. BOWEY wears a cap and stripes. DOLLY wears a bow and dots. Both wear their name and the club's badge all game.\n\nWhen somebody gets a hit, Bowey runs out and brings back the bat."],
 	["CAREER", "ui/check", "Pick a club and play 14 games. The top four go to the playoffs.\n\nWins, runs and home runs fill your progress meter. Every level gives you one upgrade, and some unlock new things to wear."],
 	["BUSH CONNECT", "icon/phones", "Two phones near each other can play the same game. One hosts and pitches first. The other joins with a code or by scanning a square.\n\nNo internet? Share one phone's hotspot and pick LINK BY CAMERA."],
 	["OFFLINE", "icon/turn", "After one visit online, Scrapball plays without internet.\n\nYour career lives on this phone only. Tap SAVE A COPY on the TROPHIES page to keep a spare."],
@@ -304,7 +306,7 @@ func half_break(s: Dictionary, my_side: int) -> void:
 	card.add_child(page)
 	page.add_child(Look.label("%s %d" % ["TOP" if s.half == 0 else "BOTTOM", s.inning], 58, Look.INK, Look.slab))
 	page.add_child(_line_score(s))
-	var up: String = Data.batter(s.clubs[s.half], int(s.bat_index[s.half])).name
+	var up: String = Data.batter(s, s.half, s.bat_index[s.half]).name
 	var next := "You're up. %s leads off." % up if int(s.half) == my_side else "You're pitching. %s leads off for %s." % [up, Data.clubs[s.clubs[s.half]].short.capitalize()]
 	var foot := Look.stack(20, true)
 	var note := Look.wrapped(next, 34)
@@ -430,7 +432,11 @@ func help(page_no := 0) -> void:
 	page.add_child(top)
 	var body := Look.stack(34, true)
 	body.size_flags_vertical = SIZE_EXPAND_FILL
-	body.add_child(Look.picture(HELP[page_no][1], Vector2(240, 240)))
+	var picture := Look.picture(HELP[page_no][1], Vector2(240, 240))
+	if HELP[page_no][1] in ["dog/bowey/sit0", "fx/hat"]:
+		picture.material = Actor.vest()
+		picture.self_modulate = Look.colour(Settings.values.club)
+	body.add_child(picture)
 	var text := Look.wrapped(HELP[page_no][2], 35)
 	text.size_flags_horizontal = SIZE_EXPAND_FILL
 	text.size_flags_vertical = SIZE_SHRINK_CENTER
@@ -494,6 +500,8 @@ func settings() -> void:
 	for pair: Array in [["PITCHING CAMERA", "pitch_view", Cam.PITCHING], ["BATTING CAMERA", "bat_view", Cam.BATTING]]:
 		var now: String = Settings.values[pair[1]]
 		_setting(right, pair[0], Data.field.views[now].label, false, func() -> void: Settings.put(pair[1], pair[2][(pair[2].find(now) + 1) % pair[2].size()]))
+	var cities: Array = Stage.CITIES.keys()
+	_setting(right, "CITY BEHIND THE PARK", Stage.CITIES[Settings.values.city], false, func() -> void: Settings.put("city", cities[(cities.find(Settings.values.city) + 1) % cities.size()]))
 	var foot := Look.stack(16, true)
 	foot.add_child(_wide(_pick(Look.button("DONE", "mustard", 42), "back"), 240))
 	foot.add_child(Look.space())

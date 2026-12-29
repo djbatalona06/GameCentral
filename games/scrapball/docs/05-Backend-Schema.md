@@ -54,7 +54,9 @@ Saved with Godot's `user://` files, which the browser keeps in IndexedDB. Code: 
 | `difficulty` | number | 0 Rookie, 1 Veteran, 2 Legend |
 | `mods` | two lists of 5 | Career upgrades: power, contact, speed, fielding, pitching |
 | `buffs`, `drills` | two lists of 4 | Dugout stars won, and games already tried |
-| `benched` | two yes/no | Who is in the dugout |
+| `benched` | two yes/no | Who is in the dugout, watching, at bat or in the field |
+| `lineup` | two lists of 9 player numbers | Who is in each batting slot: 0-8 the starters, 9-11 the bench (new in schema 3) |
+| `used` | two lists of player numbers | Who has come out. They cannot come back (new in schema 3) |
 | `pitcher_index`, `stamina` | pairs | Who is pitching, and how fresh (0 to 100) |
 | `slugs`, `ks` | lists | Home runs by batter, strikeouts by pitcher |
 | `career` | number | Which career game this is, −1 for a friendly |
@@ -75,7 +77,7 @@ Saved with Godot's `user://` files, which the browser keeps in IndexedDB. Code: 
 
 **A spare copy** is a file with `game`, `checksum` and `state`. Restoring checks the fingerprint and then every rule: upgrades must be paid for, standings must add up, clothes must be unlocked.
 
-**Settings:** `music`, `effects`, `reduce_motion`, `vibration`, `full_scrap`, `club`, `foe`, `difficulty`, `pitch_view`, `bat_view`, `ball_marker`, `hinted`.
+**Settings:** `music`, `effects`, `reduce_motion`, `vibration`, `full_scrap`, `club`, `foe`, `difficulty`, `pitch_view`, `bat_view`, `ball_marker`, `hinted`, `city`.
 
 ## 2. Rules for who can change what
 
@@ -128,6 +130,8 @@ JSON messages on an encrypted WebRTC channel. The host's phone runs the match an
 | `select`, `windup`, `throw`, `load`, `bullpen` | Pitching |
 | `swing`, `lean`, `take`, `steal` | Batting |
 | `steer`, `base`, `go`, `slide` | Fielding and running |
+| `time` | Hold the pitch while the bench is open, 20 seconds at most |
+| `sub` | `slot`, `with`: bench player `with` (9-11) goes in for whoever is in batting slot `slot`. Own side only, before the pitch, and only someone who has not played |
 | `bench`, `drill`, `seen` | The dugout, its stars, and "I have seen the replay" |
 | `sign`, `tap`, `next`, `again`, `pause`, `bye` | Everything else |
 

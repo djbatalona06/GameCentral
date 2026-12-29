@@ -50,7 +50,7 @@ static func cpu_skill(s: MatchState) -> float:
 
 ## A dugout game pays off the next time that side bats. Each one counts once per trip.
 static func finish_drill(s: MatchState, side: int, which: int, stars: int) -> bool:
-	var allowed: bool = s.benched[side] and side == s.fielding_side() or s.phase == MatchState.BREAK and side == s.half
+	var allowed: bool = s.benched[side] or s.phase == MatchState.BREAK and side == s.half
 	if not allowed or which not in range(4) or s.drills[side][which]:
 		return false
 	s.drills[side][which] = 1
@@ -90,6 +90,26 @@ static func change_pitcher(s: MatchState) -> void:
 		s.stamina[s.fielding_side()] = 100
 		s.loaded = 0
 
+
+
+## Can this bench player come in for whoever is in that batting slot? At bat that means the batter or a runner,
+## in the field anyone but the DH. Nobody comes back once they are out.
+static func can_sub(s: MatchState, side: int, slot: int, with: int) -> bool:
+	if slot not in range(9) or with not in range(9, 12) or with in s.lineup[side] or with in s.used[side]:
+		return false
+	if side == s.half:
+		return slot == s.bat_index[side] or slot in s.bases
+	return Data.clubs[s.clubs[side]].lineup[slot].pos != "DH"
+
+
+static func sub(s: MatchState, side: int, slot: int, with: int) -> bool:
+	if not can_sub(s, side, slot, with):
+		return false
+	s.used[side].append(s.lineup[side][slot])
+	s.lineup[side][slot] = with
+	if side != s.half:
+		s.selected = Data.SPOTS.find(Data.clubs[s.clubs[side]].lineup[slot].pos) # you play as whoever you sent in
+	return true
 
 
 static func can_load(s: MatchState) -> bool:
@@ -174,6 +194,17 @@ static func reach(s: MatchState, kind := 0) -> float:
 	return b.reach * b.swings[kind].reach * Data.perk(s.clubs[s.half], "reach", 1.0) * (1.0 + b.reach_contact * (rating(s, s.half, s.batter(), "contact") - 0.55))
 
 
+## How well a swing met the ball, 0 a miss to 1 dead centre. t and d are how far off the timing and the aim
+## were, as a share of what could still touch the ball. The meter on screen shows exactly this number.
+static func quality(t: float, d: float) -> float:
+	return (1.0 - pow(t, 1.6)) * (1.0 - pow(d, 1.6)) if t < 1.0 and d < 1.0 else 0.0
+
+
+## A perfect swing is never a foul, and nobody is out on it unless they are sent too far (see LivePlay.safe).
+static func perfect(t: float, d: float) -> bool:
+	return t < Data.tuning.batting.perfect and d < Data.tuning.batting.perfect
+
+
 ## Settles one pitch. action: {do: "take" | "swing" | "lean", t, x, y, kind}
 ##   t is the timing error (-1 early .. 1 late), x/y is where the bat was aimed, kind is 0 normal, 1 contact, 2 power.
 ## Returns {call, events, contact?}. When call is "in_play" a LivePlay must finish the job.
@@ -192,12 +223,14 @@ static func plate(s: MatchState, flight: Dictionary, action: Dictionary, steal_f
 			var t: float = absf(action.t) / b.swings[kind].window
 			var d := aim.length() / reach(s, kind)
 			if t < 1.0 and d < 1.0:
-				var quality := (1.0 - pow(t, 1.6)) * (1.0 - pow(d, 1.6))
-				if quality < b.foul_quality or t > b.foul_timing or rng.chance(b.foul_chance):
+				var met := quality(t, d)
+				var best := perfect(t, d)
+				if met < b.foul_quality or t > b.foul_timing or rng.chance(b.foul_chance) and not best:
 					out.call = "foul"
 				else:
 					out.call = "in_play"
-					out.contact = _contact(s, rng, action.t, aim.y, quality, b.swings[kind].exit + (b.perfect_exit if t < b.perfect and d < b.perfect else 0.0))
+					out.contact = _contact(s, rng, action.t, aim.y, met, b.swings[kind].exit + (b.perfect_exit if best else 0.0))
+					out.contact.perfect = best
 		"lean":
 			if can_lean(s, flight) and absf(action.t) <= 1.0:
 				out.call = "hit_by_pitch"
@@ -219,9 +252,9 @@ static func plate(s: MatchState, flight: Dictionary, action: Dictionary, steal_f
 	return out
 
 
-static func _contact(s: MatchState, rng: Rng, t: float, under: float, quality: float, extra: float) -> Dictionary:
+static func _contact(s: MatchState, rng: Rng, t: float, under: float, met: float, extra: float) -> Dictionary:
 	var b: Dictionary = Data.tuning.batting
-	var speed: float = b.exit_base + b.exit_quality * quality + b.exit_power * (rating(s, s.half, s.batter(), "power") - 0.5) + extra + b.exit_noise * rng.bell()
+	var speed: float = b.exit_base + b.exit_quality * met + b.exit_power * (rating(s, s.half, s.batter(), "power") - 0.5) + extra + b.exit_noise * rng.bell()
 	speed += Data.perk(s.clubs[s.half], "exit", 0.0)
 	speed = clampf(speed, 38.0, 114.0)
 	var hard: bool = speed >= b.hard_hit
@@ -232,6 +265,9 @@ static func _contact(s: MatchState, rng: Rng, t: float, under: float, quality: f
 		"launch": clampf(b.launch_base + b.launch_aim * under + b.launch_noise * rng.bell(), -14.0, 68.0),
 		"spray": clampf(s.side_sign() * b.spray_timing * t + b.spray_noise * rng.bell(), -43.0, 43.0),
 	}
+
+
+const RAGES := 10 ## how many ways a hitter can lose it after swinging through strike three (src/stage/tantrum.gd)
 
 
 static func _settle_count(s: MatchState, rng: Rng, out: Dictionary, flight: Dictionary, steal_from: int) -> void:
@@ -256,7 +292,8 @@ static func _settle_count(s: MatchState, rng: Rng, out: Dictionary, flight: Dict
 			s.strikes += 1
 			events.append({"e": "strike", "swinging": out.call == "whiff"})
 	if s.strikes == 3:
-		events.append({"e": "strikeout", "who": s.batter().name})
+		# rage picks which tantrum both phones show. The dice are only read here, not rolled.
+		events.append({"e": "strikeout", "who": s.batter().name, "rage": rng.state % RAGES if out.call == "whiff" else -1})
 		s.outs += 1
 		s.ks[s.fielding_side()][s.pitcher_index[s.fielding_side()]] += 1
 		next_batter(s)
@@ -282,8 +319,8 @@ static func can_steal(s: MatchState, from: int) -> bool:
 
 static func _steal(s: MatchState, rng: Rng, from: int, flight: Dictionary, events: Array) -> void:
 	var t: Dictionary = Data.tuning.steal
-	var runner := Data.batter(s.clubs[s.half], s.bases[from - 1])
-	var p: float = t.base + t.speed * (rating(s, s.half, runner, "speed") - 0.5) - t.arm * (rating(s, 1 - s.half, Data.fielder(s.clubs[1 - s.half], 1), "arm") - 0.5)
+	var runner := Data.batter(s, s.half, s.bases[from - 1])
+	var p: float = t.base + t.speed * (rating(s, s.half, runner, "speed") - 0.5) - t.arm * (rating(s, 1 - s.half, Data.fielder(s, 1 - s.half, 1), "arm") - 0.5)
 	p += Data.perk(s.clubs[s.half], "steal", 0.0)
 	p += t.heat if flight.type == "heat" else t.slow
 	p += t.third if from == 2 else 0.0
@@ -340,7 +377,7 @@ static func finish_live(s: MatchState, live: LivePlay) -> Array:
 	if live.is_hit():
 		s.hits[side] += 1
 	if events.any(func(e: Dictionary) -> bool: return e.e == "home_run"):
-		s.slugs[side][s.bat_index[side]] += 1
+		s.slugs[side][s.bat_index[side]] += 1 # ponytail: a pinch hitter's homer counts for their batting slot; widen to 12 if careers ever list the bench
 	s.bases = live.final_bases()
 	for d in live.dirty:
 		add_grudge(s, Data.tuning.grudge.attempt + (Data.tuning.grudge.success if d else 0))
@@ -524,7 +561,7 @@ static func cpu_steal(s: MatchState) -> int:
 	var rng := Rng.new(s.rng)
 	var go := 0
 	for from in [2, 1]:
-		if can_steal(s, from) and s.outs < 2 and rating(s, s.half, Data.batter(s.clubs[s.half], s.bases[from - 1]), "speed") > 0.6:
+		if can_steal(s, from) and s.outs < 2 and rating(s, s.half, Data.batter(s, s.half, s.bases[from - 1]), "speed") > 0.6:
 			if rng.chance(Data.tuning.cpu.steal_chance):
 				go = from
 				break

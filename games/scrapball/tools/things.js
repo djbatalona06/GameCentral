@@ -8,8 +8,8 @@ function makeAtlas() {
 
   for (const pose of Object.keys(POSES)) {
     const swinging = ['swing', 'cut', 'sweep'].includes(pose);
-    const wide = swinging ? 440 : pose === 'follow' ? 400 : ['stance', 'coil'].includes(pose) ? 320 : 260;
-    const tall = swinging || ['cheer', 'catch', 'stance', 'coil', 'follow'].includes(pose) ? 320 : 250;
+    const wide = swinging ? 440 : pose === 'follow' ? 400 : ['stance', 'coil', 'rage_lift'].includes(pose) ? 320 : pose === 'rage_slam' ? 400 : 260;
+    const tall = pose === 'rage_lift' ? 400 : pose === 'eject' || swinging || ['cheer', 'catch', 'stance', 'coil', 'follow'].includes(pose) ? 320 : 250;
     add(`body/${pose}`, wide, tall, (g) => {
       g.translate(wide / 2, tall - 16);
       g.scale(SCALE, SCALE);
@@ -21,6 +21,12 @@ function makeAtlas() {
     g.scale(SCALE, SCALE);
     drawHead(g, i, KEY, view);
   }, { dx: view === 'side' ? 6 : 0 }));
+  for (const view of ['front', 'side']) FACES.forEach((_, i) => add(`bare${i}/${view}`, 116, 116, (g) => {
+    g.translate(58 - (view === 'side' ? 6 : 0), 64);
+    g.scale(SCALE, SCALE);
+    drawHead(g, i, KEY, view, true);
+  }, { dx: view === 'side' ? 6 : 0 }));
+  dogsAndProps(add);
   for (const what of ['shades', 'eyeblack', 'chain']) for (const view of ['front', 'side']) add(`wear/${what}/${view}`, 116, 116, (g) => {
     g.translate(58 - (view === 'side' ? 6 : 0), what === 'chain' ? 40 : 64);
     g.scale(SCALE, SCALE);

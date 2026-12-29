@@ -3,6 +3,8 @@ class_name Stage extends Node2D
 
 signal replay_done
 
+## The skylines, and what each is called. "home" means whichever one the home club plays under.
+const CITIES := {"home": "HOME CLUB'S CITY", "new_york": "NEW YORK", "chicago": "CHICAGO", "san_francisco": "SAN FRANCISCO", "london": "LONDON", "tokyo": "TOKYO", "scrap": "SCRAP TOWN"}
 const SWINGING := ["cut", "swing", "sweep", "follow"]
 
 var state := {} ## the last saved state we were shown
@@ -21,6 +23,8 @@ var screen := Vector2(1280, 720) ## how much room the window has, in stage pixel
 var swing_window := 0.0 ## more than 0 draws the timing ring on the pitch; seconds either side that still count
 var window := Rect2() ## set while the field is shown small, through the dugout's window
 var close_up := false ## lean in on the plate while the player is batting
+var tantrum: Tantrum = null ## somebody is taking a strikeout badly
+var alt := Sprite2D.new() ## the arrow over whoever SWITCH would take
 
 var _bodies := Node2D.new()
 var _fielders: Array[Actor] = []
@@ -35,7 +39,13 @@ var _trail: Array[Sprite2D] = []
 var _ball_at := Vector3.ZERO
 var _feet := Sprite2D.new()
 var _zone := Node2D.new()
+var _city: Sprite2D
 var _park: Sprite2D
+var _dogs: Array[Dog] = [] ## the away club's Bowey and Dolly, then the home club's
+var _errand: Tween ## Bowey going to get the bat
+var _dropped := Sprite2D.new()
+var _on_deck := Actor.new()
+var _circle := Sprite2D.new()
 var _pictures := {} ## parks already loaded
 var _crowd: Array[Sprite2D] = []
 var _crowd_top := 60.0
@@ -57,10 +67,14 @@ var _focus := Vector2(640, 360)
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_city = _sheet()
 	_park = _sheet()
 	for i in 2:
 		_crowd.append(_sheet())
 	_cut(_feet, "fx/feet", self)
+	_cut(_circle, "fx/deck", self)
+	_circle.z_index = -1
+	_cut(_dropped, "fx/bat", self)
 	_cut(_ball_shadow, "fx/shadow", self)
 	_bodies.y_sort_enabled = true
 	add_child(_bodies)
@@ -73,6 +87,11 @@ func _ready() -> void:
 			_busy.append(0.0)
 		else:
 			_runners.append(a)
+	for i in 4:
+		_dogs.append(Dog.new(["bowey", "dolly"][i % 2]))
+		_bodies.add_child(_dogs[i])
+	_on_deck.visible = false
+	_bodies.add_child(_on_deck)
 	_zone.draw.connect(_draw_zone)
 	add_child(_zone)
 	_cut(_mitt, "fx/mitt", self)
@@ -93,6 +112,7 @@ func _ready() -> void:
 		tags.append(_tag())
 	for i in 4:
 		runner_tags.append(_tag())
+	_cut(alt, "ui/chevron", self)
 	add_child(_marks)
 	_cut(band, "fx/band", self)
 	_cut(ring, "fx/ring", self)
@@ -110,6 +130,7 @@ func _sheet() -> Sprite2D:
 
 ## Move the camera. Everyone is put back where they were, as seen from the new place.
 func look_from(view: String) -> void:
+	_show_city()
 	if view == Cam.now and _park.texture:
 		return
 	Cam.use(view)
@@ -122,6 +143,7 @@ func look_from(view: String) -> void:
 			_pictures[file] = load(file)
 		layers[i].texture = _pictures[file]
 		layers[i].scale = Vector2.ONE * 1760.0 / _pictures[file].get_width()
+	_city.position = Vector2(-240, -240 + Cam.c.lift)
 	_park.position = Vector2(-240, -120)
 	_crowd_top = 60.0 + Cam.c.lift
 	for c in _crowd:
@@ -130,6 +152,19 @@ func look_from(view: String) -> void:
 	_zone.queue_redraw()
 	if not state.is_empty():
 		_place_everyone()
+
+
+func _show_city() -> void:
+	var city: String = Settings.values.city
+	if city == "home":
+		city = Data.clubs[state.clubs[1] if state else Settings.values.club].city
+	var file := "res://assets/city/%s.webp" % city
+	if not _pictures.has(file):
+		_pictures[file] = load(file)
+	if _city.texture != _pictures[file]:
+		_city.texture = _pictures[file]
+		_city.scale = Vector2.ONE * 1760.0 / _city.texture.get_width()
+		_park.self_modulate = Color("c9cbe6") if city == "tokyo" else Color.WHITE # the lights are on
 
 
 func _cut(s: Sprite2D, frame: String, parent: Node) -> void:
@@ -187,14 +222,13 @@ func set_up(s: Dictionary) -> void:
 		t.visible = false
 	var fielding: String = s.clubs[1 - s.half]
 	for i in 9:
-		_fielders[i].dress(fielding, Data.fielder(fielding, i, s.pitcher_index[1 - s.half]))
+		_fielders[i].dress(fielding, Data.fielder(s, 1 - s.half, i))
 		_busy[i] = 0.0
 		if not same or Settings.calm():
 			_spots[i] = Data.spot(i)
 	var batting: String = s.clubs[s.half]
-	var up := Data.batter(batting, s.bat_index[s.half])
 	_runners[0].visible = true
-	_runners[0].dress(batting, up)
+	_runners[0].dress(batting, Data.batter(s, s.half, s.bat_index[s.half]))
 	var was := _runner_at if same else {}
 	_runner_at = {}
 	_leads = {}
@@ -202,11 +236,15 @@ func set_up(s: Dictionary) -> void:
 		var a := _runners[i + 1]
 		a.visible = s.bases[i] >= 0
 		if a.visible:
-			a.dress(batting, Data.batter(batting, s.bases[i]))
+			a.dress(batting, Data.batter(s, s.half, s.bases[i]))
 			var p := i + 1.0 + (0.1 if i < 2 else 0.06)
 			var slot := int(s.bases[i])
 			_leads[slot] = p
 			_runner_at[slot] = minf(p, was.get(slot, 0.0)) if same and not Settings.calm() else p
+	_calm_down()
+	for i in 4:
+		_dogs[i].dress(s.clubs[i / 2])
+	_on_deck.dress(batting, Data.batter(s, s.half, (int(s.bat_index[s.half]) + 1) % 9))
 	_zone.visible = true
 	_marks.clear()
 	_film = []
@@ -223,9 +261,10 @@ func _place_everyone() -> void:
 			_rest(i)
 		else:
 			_stand_at_spot(i)
+	_seat_the_dogs()
 	if not snapshot.is_empty():
 		return # the live play puts the runners down every frame
-	var side := 1.0 if Data.batter(state.clubs[state.half], state.bat_index[state.half]).bats == "R" else -1.0
+	var side := 1.0 if state_batter().bats == "R" else -1.0
 	var facing: float = side * Cam.c.toward
 	if _walk:
 		_walk.kill()
@@ -235,6 +274,52 @@ func _place_everyone() -> void:
 		if state.bases[i] >= 0:
 			_put_runner(_runners[i + 1], _runner_at[int(state.bases[i])])
 			_runners[i + 1].strike("stand", 1.0)
+
+
+## The home club's dogs sit by first base, the visitors' by third. Whoever bats next waits near their own.
+func _seat_the_dogs() -> void:
+	if _errand:
+		_errand.kill()
+	_dropped.visible = false
+	for i in 4:
+		var right: bool = (i > 1) == (Cam.c.toward > 0)
+		var seat: Array = Cam.c.dogs[i % 2 + (2 if right else 0)]
+		_dogs[i].place(Vector2(seat[0], seat[1]), Cam.c.dogs[4])
+		_dogs[i].bat.visible = false
+		_dogs[i].strike("sit0", -1.0 if right else 1.0)
+	_on_deck.visible = Cam.c.has("deck")
+	_circle.visible = _on_deck.visible
+	if _on_deck.visible:
+		var right: bool = state.half == 1
+		_on_deck.place(Vector2(Cam.c.deck[int(right)], Cam.c.deck[2]), Cam.c.deck[3])
+		_on_deck.strike("stance", -1.0 if right else 1.0)
+		_circle.position = _on_deck.position
+		_circle.scale = Vector2.ONE * 0.5
+
+
+## The batting side's Bowey trots out for the bat once the hitter has run, and brings it back.
+func _fetch_the_bat() -> void:
+	if Settings.calm():
+		return
+	var dog := _dogs[int(state.half) * 2]
+	var home := dog.position
+	var seated := dog.facing
+	var tall: float = Cam.c.dogs[4]
+	_dropped.position = _runners[0].position + Vector2(_runners[0].facing * 26, -4)
+	_dropped.scale = Vector2.ONE * 0.75
+	_dropped.rotation = 0.16
+	var out := (_dropped.position - home).length() / 420.0
+	var trot := func(at: Vector2) -> void:
+		var moved := at - dog.position
+		dog.place(at, tall * pow(at.y / home.y, 1.3))
+		dog.run(moved.length(), signf(moved.x) if moved.x else dog.facing)
+	_errand = create_tween()
+	_errand.tween_interval(0.45)
+	_errand.tween_callback(_dropped.show)
+	_errand.tween_method(trot, home, _dropped.position + Vector2(-seated * 40, 8), out)
+	_errand.tween_callback(func() -> void: _dropped.hide(); dog.bat.show())
+	_errand.tween_method(trot, _dropped.position + Vector2(-seated * 40, 8), home, out)
+	_errand.tween_callback(func() -> void: dog.strike("sit0", seated))
 
 
 ## A new batter comes in from the side of the plate they hit from.
@@ -255,12 +340,18 @@ func loiter() -> void:
 	for i in 9:
 		_fielders[i].visible = i in [3, 5, 6, 8]
 	_runners[0].visible = false
+	_on_deck.visible = false
+	_circle.visible = false
+	_dogs[0].visible = false # their seats are under the menu
+	_dogs[1].visible = false
 	show_tags(false)
 
 
 func everyone_visible() -> void:
 	for a in _fielders:
 		a.visible = true
+	_dogs[0].visible = true
+	_dogs[1].visible = true
 
 
 func _stand_at_spot(i: int) -> void:
@@ -323,11 +414,16 @@ func show_tags(on: bool) -> void:
 		tags[i].visible = on and (live or Cam.now == "wide") # the close views keep the strike zone clear
 		if on:
 			var on_now := i == chosen or not live and chosen < 0 and i == 5
-			tags[i].write("%s · %s" % [Data.SPOTS[i], Data.fielder(state.clubs[1 - state.half], i, state.pitcher_index[1 - state.half]).name], Tag.ON if on_now else (Tag.DIM if live else Tag.REST))
+			tags[i].write("%s · %s" % [Data.SPOTS[i], Data.fielder(state, 1 - state.half, i).name], Tag.ON if on_now else (Tag.DIM if live else Tag.REST))
 	_feet.visible = on and tags.any(func(t: Tag) -> bool: return t.visible and t.state == Tag.ON)
 
 
 func _move_tags() -> void:
+	var next: int = snapshot.get("alt", -1) if tags_wanted else -1
+	alt.visible = next >= 0
+	if alt.visible:
+		alt.position = _fielders[next].position - Vector2(0, _fielders[next].scale.y * 252 + 62)
+		alt.scale = Vector2.ONE * (1.0 if Settings.calm() else 1.0 + 0.12 * sin(_clock * 9.0))
 	if not tags_wanted:
 		return
 	for i in 9:
@@ -424,6 +520,7 @@ func contact(hard: bool) -> void:
 	_ball_at = Vector3((bat_at.x - Cam.c.center_x) / k, 0, Cam.c.height - (bat_at.y - Cam.c.horizon) / k)
 	if _runners[0].pose not in SWINGING:
 		_runners[0].act(["swing", "sweep", "follow"], 0.05)
+	_fetch_the_bat()
 	_film = []
 
 
@@ -559,7 +656,7 @@ func tag_runners(on: bool) -> void:
 		var a := _runners[0 if slot == state.bat_index[state.half] else state.bases.find(slot) + 1]
 		runner_tags[i].visible = true
 		runner_tags[i].position = a.position - Vector2(0, a.scale.y * 250 + 2)
-		runner_tags[i].write(Data.batter(state.clubs[state.half], slot).name, Tag.ON if slot == picked_runner else Tag.REST)
+		runner_tags[i].write(Data.batter(state, state.half, slot).name, Tag.ON if slot == picked_runner else Tag.REST)
 		runner_tags[i].set_meta("slot", slot)
 		i += 1
 
@@ -578,8 +675,11 @@ func celebrate(events: Array) -> void:
 	for e: Dictionary in events:
 		match e.e:
 			"home_run", "runs", "triple", "double": good = true
-			"strikeout", "whiff":
-				_runners[0].strike("stand")
+			"strikeout":
+				if e.get("rage", -1) >= 0:
+					_lose_it(int(e.rage))
+				else:
+					_runners[0].strike("stand")
 			"steal":
 				var at := Cam.to_screen(Data.base(e.from + 1))
 				puff(at, 3)
@@ -594,6 +694,31 @@ func celebrate(events: Array) -> void:
 			for a in _runners:
 				if a.visible:
 					a.strike("cheer")
+
+
+func _lose_it(which: int) -> void:
+	_calm_down()
+	look_from("wide")
+	_zone.visible = false
+	var a := _runners[0]
+	tantrum = Tantrum.new(which, state.clubs[state.half], state_batter(), a.position, Cam.c.batter[2], a.facing)
+	a.visible = false
+	add_child(tantrum)
+
+
+## Is this where the next hitter is waiting? Tapping them opens the bench.
+func on_deck_at(at: Vector2) -> bool:
+	return _on_deck.visible and Rect2(_on_deck.position - Vector2(56, 130), Vector2(112, 146)).has_point(at)
+
+
+func state_batter() -> Dictionary:
+	return Data.batter(state, state.half, state.bat_index[state.half])
+
+
+func _calm_down() -> void:
+	if tantrum:
+		tantrum.queue_free()
+		tantrum = null
 
 
 # ---------------------------------------------------------------- the home run, one more time
@@ -674,7 +799,10 @@ func _aim_camera(delta: float) -> void:
 		position = window.position
 		scale = Vector2.ONE * window.size.x / 1280.0
 		return
-	if Cam.now != "wide":
+	if tantrum:
+		zoom = 1.0 if tantrum.indoors else 1.6
+		focus = Vector2(640, 360) if tantrum.indoors else Vector2(640, 555)
+	elif Cam.now != "wide":
 		pass # the close views are already where they should be
 	elif close_up:
 		zoom = 1.18

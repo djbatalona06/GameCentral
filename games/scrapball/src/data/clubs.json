@@ -1,6 +1,6 @@
 {
   "grifters": {
-    "name": "Gravel Pit Grifters", "short": "GRIFTERS", "abbr": "GRV", "color": "#7a3550",
+    "name": "Gravel Pit Grifters", "short": "GRIFTERS", "abbr": "GRV", "city": "new_york", "color": "#7a3550",
     "style": "TRICKSTERS", "stats": {"hit": 6, "throw": 6, "field": 5, "run": 3},
     "perk": {"text": "LOAD UP lasts 5 pitches, not 3", "loaded_pitches": 2},
     "rival": "haymakers",
@@ -16,10 +16,15 @@
       {"name": "DOC", "pos": "RF", "bats": "R", "power": 0.55, "contact": 0.55, "speed": 0.55, "glove": 0.6, "arm": 0.85},
       {"name": "CHIP", "pos": "3B", "bats": "R", "power": 0.5, "contact": 0.5, "speed": 0.5, "glove": 0.65, "arm": 0.75},
       {"name": "SPLINTER", "pos": "C", "bats": "R", "power": 0.45, "contact": 0.45, "speed": 0.3, "glove": 0.7, "arm": 0.8}
+    ],
+    "bench": [
+      {"name": "CRANK", "pos": "PH", "bats": "L", "power": 0.95, "contact": 0.4, "speed": 0.25, "glove": 0.35, "arm": 0.5},
+      {"name": "WEASEL", "pos": "PH", "bats": "R", "power": 0.3, "contact": 0.55, "speed": 0.97, "glove": 0.6, "arm": 0.5},
+      {"name": "GLUE", "pos": "PH", "bats": "R", "power": 0.4, "contact": 0.6, "speed": 0.5, "glove": 0.88, "arm": 0.8}
     ]
   },
   "haymakers": {
-    "name": "Boiler Bay Haymakers", "short": "HAYMAKERS", "abbr": "BOI", "color": "#28586a",
+    "name": "Boiler Bay Haymakers", "short": "HAYMAKERS", "abbr": "BOI", "city": "chicago", "color": "#28586a",
     "style": "SLUGGERS", "stats": {"hit": 8, "throw": 4, "field": 5, "run": 3},
     "perk": {"text": "Every hit comes off the bat harder", "exit": 1},
     "rival": "grifters",
@@ -35,10 +40,15 @@
       {"name": "BARGE", "pos": "LF", "bats": "R", "power": 0.75, "contact": 0.45, "speed": 0.3, "glove": 0.4, "arm": 0.6},
       {"name": "PIKE", "pos": "SS", "bats": "R", "power": 0.4, "contact": 0.55, "speed": 0.75, "glove": 0.8, "arm": 0.75},
       {"name": "SOOT", "pos": "C", "bats": "R", "power": 0.5, "contact": 0.4, "speed": 0.3, "glove": 0.65, "arm": 0.75}
+    ],
+    "bench": [
+      {"name": "HAMMER", "pos": "PH", "bats": "L", "power": 0.95, "contact": 0.4, "speed": 0.25, "glove": 0.35, "arm": 0.5},
+      {"name": "STEAM", "pos": "PH", "bats": "R", "power": 0.3, "contact": 0.55, "speed": 0.97, "glove": 0.6, "arm": 0.5},
+      {"name": "LATCH", "pos": "PH", "bats": "R", "power": 0.4, "contact": 0.6, "speed": 0.5, "glove": 0.88, "arm": 0.8}
     ]
   },
   "banditos": {
-    "name": "Back Alley Banditos", "short": "BANDITOS", "abbr": "BAN", "color": "#3a3350",
+    "name": "Back Alley Banditos", "short": "BANDITOS", "abbr": "BAN", "city": "new_york", "color": "#3a3350",
     "style": "BRAWLERS", "stats": {"hit": 6, "throw": 5, "field": 4, "run": 5},
     "perk": {"text": "GRUDGE starts half full", "grudge_start": 50},
     "rival": "strays",
@@ -54,10 +64,15 @@
       {"name": "MUTT", "pos": "LF", "bats": "R", "power": 0.7, "contact": 0.5, "speed": 0.4, "glove": 0.45, "arm": 0.6},
       {"name": "SHIV", "pos": "SS", "bats": "R", "power": 0.4, "contact": 0.6, "speed": 0.75, "glove": 0.8, "arm": 0.7},
       {"name": "CLAMP", "pos": "C", "bats": "R", "power": 0.5, "contact": 0.45, "speed": 0.3, "glove": 0.7, "arm": 0.75}
+    ],
+    "bench": [
+      {"name": "GOLIATH", "pos": "PH", "bats": "L", "power": 0.95, "contact": 0.4, "speed": 0.25, "glove": 0.35, "arm": 0.5},
+      {"name": "DODGE", "pos": "PH", "bats": "R", "power": 0.3, "contact": 0.55, "speed": 0.97, "glove": 0.6, "arm": 0.5},
+      {"name": "STICKY", "pos": "PH", "bats": "R", "power": 0.4, "contact": 0.6, "speed": 0.5, "glove": 0.88, "arm": 0.8}
     ]
   },
   "jackrabbits": {
-    "name": "Dust Road Jackrabbits", "short": "JACKRABBITS", "abbr": "JAX", "color": "#a35a2a",
+    "name": "Dust Road Jackrabbits", "short": "JACKRABBITS", "abbr": "JAX", "city": "scrap", "color": "#a35a2a",
     "style": "SPEEDSTERS", "stats": {"hit": 3, "throw": 5, "field": 4, "run": 8},
     "perk": {"text": "Steals work far more often", "steal": 0.12},
     "rival": "comets",
@@ -73,10 +88,15 @@
       {"name": "CLOVER", "pos": "DH", "bats": "L", "power": 0.85, "contact": 0.5, "speed": 0.4, "glove": 0.3, "arm": 0.5},
       {"name": "SAGE", "pos": "LF", "bats": "R", "power": 0.6, "contact": 0.5, "speed": 0.55, "glove": 0.5, "arm": 0.6},
       {"name": "BURR", "pos": "C", "bats": "R", "power": 0.45, "contact": 0.4, "speed": 0.35, "glove": 0.7, "arm": 0.8}
+    ],
+    "bench": [
+      {"name": "MESA", "pos": "PH", "bats": "L", "power": 0.95, "contact": 0.4, "speed": 0.25, "glove": 0.35, "arm": 0.5},
+      {"name": "COMMA", "pos": "PH", "bats": "R", "power": 0.3, "contact": 0.55, "speed": 0.97, "glove": 0.6, "arm": 0.5},
+      {"name": "CACTUS", "pos": "PH", "bats": "R", "power": 0.4, "contact": 0.6, "speed": 0.5, "glove": 0.88, "arm": 0.8}
     ]
   },
   "snappers": {
-    "name": "Canal Street Snappers", "short": "SNAPPERS", "abbr": "SNP", "color": "#b8443a",
+    "name": "Canal Street Snappers", "short": "SNAPPERS", "abbr": "SNP", "city": "san_francisco", "color": "#b8443a",
     "style": "GOLD GLOVES", "stats": {"hit": 6, "throw": 4, "field": 7, "run": 3},
     "perk": {"text": "Hardly ever drop the ball", "errors": 0.2},
     "rival": "owls",
@@ -92,10 +112,15 @@
       {"name": "WHARF", "pos": "LF", "bats": "R", "power": 0.65, "contact": 0.5, "speed": 0.45, "glove": 0.55, "arm": 0.6},
       {"name": "SHELL", "pos": "2B", "bats": "R", "power": 0.45, "contact": 0.6, "speed": 0.6, "glove": 0.8, "arm": 0.55},
       {"name": "BARNEY", "pos": "C", "bats": "R", "power": 0.5, "contact": 0.4, "speed": 0.3, "glove": 0.75, "arm": 0.75}
+    ],
+    "bench": [
+      {"name": "WALRUS", "pos": "PH", "bats": "L", "power": 0.95, "contact": 0.4, "speed": 0.25, "glove": 0.35, "arm": 0.5},
+      {"name": "MINNOW", "pos": "PH", "bats": "R", "power": 0.3, "contact": 0.55, "speed": 0.97, "glove": 0.6, "arm": 0.5},
+      {"name": "NETTIE", "pos": "PH", "bats": "R", "power": 0.4, "contact": 0.6, "speed": 0.5, "glove": 0.88, "arm": 0.8}
     ]
   },
   "comets": {
-    "name": "Smelter Town Comets", "short": "COMETS", "abbr": "COM", "color": "#3b4f9e",
+    "name": "Smelter Town Comets", "short": "COMETS", "abbr": "COM", "city": "tokyo", "color": "#3b4f9e",
     "style": "FIREBALLERS", "stats": {"hit": 5, "throw": 8, "field": 3, "run": 4},
     "perk": {"text": "HEAT gets there faster", "heat": 0.86},
     "rival": "jackrabbits",
@@ -111,10 +136,15 @@
       {"name": "SLAG", "pos": "1B", "bats": "R", "power": 0.75, "contact": 0.5, "speed": 0.3, "glove": 0.55, "arm": 0.5},
       {"name": "SPARK", "pos": "SS", "bats": "R", "power": 0.4, "contact": 0.6, "speed": 0.8, "glove": 0.75, "arm": 0.8},
       {"name": "ASH", "pos": "C", "bats": "R", "power": 0.45, "contact": 0.4, "speed": 0.3, "glove": 0.65, "arm": 0.85}
+    ],
+    "bench": [
+      {"name": "GIANT", "pos": "PH", "bats": "L", "power": 0.95, "contact": 0.4, "speed": 0.25, "glove": 0.35, "arm": 0.5},
+      {"name": "QUASAR", "pos": "PH", "bats": "R", "power": 0.3, "contact": 0.55, "speed": 0.97, "glove": 0.6, "arm": 0.5},
+      {"name": "ROVER", "pos": "PH", "bats": "R", "power": 0.4, "contact": 0.6, "speed": 0.5, "glove": 0.88, "arm": 0.8}
     ]
   },
   "owls": {
-    "name": "Lantern Hill Owls", "short": "OWLS", "abbr": "OWL", "color": "#c08a1e",
+    "name": "Lantern Hill Owls", "short": "OWLS", "abbr": "OWL", "city": "london", "color": "#c08a1e",
     "style": "SHARP EYES", "stats": {"hit": 6, "throw": 4, "field": 5, "run": 5},
     "perk": {"text": "A bigger sight at the plate", "reach": 1.05},
     "rival": "snappers",
@@ -130,10 +160,15 @@
       {"name": "PERCH", "pos": "3B", "bats": "R", "power": 0.55, "contact": 0.6, "speed": 0.5, "glove": 0.6, "arm": 0.75},
       {"name": "GLIDE", "pos": "CF", "bats": "R", "power": 0.4, "contact": 0.6, "speed": 0.9, "glove": 0.8, "arm": 0.6},
       {"name": "MOTH", "pos": "C", "bats": "L", "power": 0.4, "contact": 0.5, "speed": 0.35, "glove": 0.7, "arm": 0.75}
+    ],
+    "bench": [
+      {"name": "GRIZZ", "pos": "PH", "bats": "L", "power": 0.95, "contact": 0.4, "speed": 0.25, "glove": 0.35, "arm": 0.5},
+      {"name": "SWIFT", "pos": "PH", "bats": "R", "power": 0.3, "contact": 0.55, "speed": 0.97, "glove": 0.6, "arm": 0.5},
+      {"name": "TWIG", "pos": "PH", "bats": "R", "power": 0.4, "contact": 0.6, "speed": 0.5, "glove": 0.88, "arm": 0.8}
     ]
   },
   "strays": {
-    "name": "Last Chance Strays", "short": "STRAYS", "abbr": "STR", "color": "#66707a",
+    "name": "Last Chance Strays", "short": "STRAYS", "abbr": "STR", "city": "chicago", "color": "#66707a",
     "style": "COMEBACK KIDS", "stats": {"hit": 5, "throw": 5, "field": 5, "run": 5},
     "perk": {"text": "Swing better when they are losing", "rally": 1.25},
     "rival": "banditos",
@@ -149,6 +184,11 @@
       {"name": "BONES", "pos": "LF", "bats": "R", "power": 0.7, "contact": 0.5, "speed": 0.4, "glove": 0.5, "arm": 0.6},
       {"name": "WHISK", "pos": "SS", "bats": "R", "power": 0.4, "contact": 0.6, "speed": 0.8, "glove": 0.8, "arm": 0.7},
       {"name": "OTIS", "pos": "C", "bats": "R", "power": 0.5, "contact": 0.45, "speed": 0.3, "glove": 0.7, "arm": 0.8}
+    ],
+    "bench": [
+      {"name": "MOOSE", "pos": "PH", "bats": "L", "power": 0.95, "contact": 0.4, "speed": 0.25, "glove": 0.35, "arm": 0.5},
+      {"name": "ZOOMIES", "pos": "PH", "bats": "R", "power": 0.3, "contact": 0.55, "speed": 0.97, "glove": 0.6, "arm": 0.5},
+      {"name": "LEASH", "pos": "PH", "bats": "R", "power": 0.4, "contact": 0.6, "speed": 0.5, "glove": 0.88, "arm": 0.8}
     ]
   }
 }

@@ -66,8 +66,8 @@ const scenes = {
     const p = await player();
     await p.shot('title');
     await p.tap('HOW TO PLAY');
-    for (let i = 1; i < 11; i++) { await p.shot(`help-${i}`); await p.tap('NEXT'); }
-    await p.shot('help-11');
+    for (let i = 1; i < 13; i++) { await p.shot(`help-${i}`); await p.tap('NEXT'); }
+    await p.shot('help-13');
     await p.tap('DONE');
     await p.tap('SETTINGS');
     await p.tap('OFF'); // reduce motion on
@@ -87,7 +87,7 @@ const scenes = {
     await p.tap('Pause');
     await p.shot('pause');
     await p.tap('SETTINGS');
-    assert.ok(await p.call('point', 'ON'), 'reduce motion is remembered');
+    await p.find('ON'); // reduce motion is remembered
     await p.tap('DONE');
     await p.tap('QUIT');
     await p.until((x) => x.menu === 'title', 'the title');
@@ -188,7 +188,7 @@ const scenes = {
   async 'the dugout'(player) {
     const p = await player();
     await start(p);
-    await p.tap('DUGOUT');
+    await p.tap('SPECTATE');
     await p.until((g) => g.s.benched[1], 'the bench');
     await p.shot('dugout');
     await p.tap('CAP SHUFFLE');
@@ -198,6 +198,63 @@ const scenes = {
     await p.tap('TAKE THE FIELD');
     await p.until((x) => !x.s.benched[1], 'the field');
     await play(p, (x) => x.card === 'break' || x.s.outs > 0 || x.s.half === 1, 'an out', 55);
+  },
+
+  async 'the bench'(player) {
+    const p = await player();
+    const s = await start(p);
+    await p.tap('BENCH');
+    await p.tap('SS ·');
+    await p.shot('bench');
+    await p.tap('GLUE');
+    let g = await p.until((x) => x.s.used[1].length === 1, 'the new shortstop');
+    assert.ok(g.s.lineup[1].includes(11) && g.s.selected === 5, 'you play as whoever you sent in');
+    await p.jump({ ...s, half: 1, line: [[0], [0]], bases: [4, -1, -1], phase: 'PRE_PITCH_BATTING' });
+    await p.until(ready, 'the batter');
+    await p.tap('BENCH');
+    await sleep(3000); // time is called, so no pitch comes
+    await p.tap('ON 1ST');
+    await p.tap('WEASEL');
+    g = await p.until((x) => x.s.used[1].length === 1, 'the pinch runner');
+    assert.deepEqual([g.s.lineup[1][4], g.s.used[1]], [10, [4]]);
+    await p.until((x) => x.mode === 3, 'the game to go on');
+  },
+
+  async 'spectating at bat'(player) {
+    const p = await player();
+    const s = await start(p);
+    await p.jump({ ...s, half: 1, line: [[0], [0]], phase: 'PRE_PITCH_BATTING' });
+    await p.until(ready, 'the batter');
+    await p.tap('SPECTATE');
+    await p.until((g) => g.s.benched[1], 'the dugout');
+    await p.tap('TEE TOSS');
+    await playDrill(p);
+    await p.until((g) => g.s.half !== 1 || g.s.drills[1][0] === 1, 'the stars to count');
+    await p.until((g) => g.s.outs > 0 || g.s.half === 0 || g.s.bat_index[1] > 0, 'the computer to bat for us', 60);
+    if ((await p.peek()).s.half === 1) { await p.tap('GRAB A BAT'); await p.until((g) => !g.s.benched[1], 'the bat'); }
+  },
+
+  async 'taking strike three badly'(player) {
+    const p = await player();
+    const s = await start(p);
+    const up = { ...s, half: 1, line: [[0], [0]], strikes: 2, phase: 'PRE_PITCH_BATTING' };
+    await p.jump(up);
+    await p.until((g) => g.mode === 3, 'the pitch');
+    await p.tap('SWING'); // far too early
+    await p.until((g) => g.tantrum, 'a tantrum');
+    await p.shot('tantrum');
+    const g = await p.until((x) => x.mode === 1, 'the next batter', 10);
+    assert.deepEqual([g.tantrum, g.s.outs, g.s.bat_index[1]], [false, 1, 1]);
+    for (let i = 0; i < 10; i++) { assert.ok(await p.call('rage', i)); await sleep(500); }
+  },
+
+  async 'switch to the nearest fielder'(player) {
+    const p = await player();
+    await start(p);
+    const g = await play(p, (x) => x.mode === 4 && x.live.alt >= 0, 'a ball in play', 100);
+    await p.tap('SWITCH');
+    await p.shot('switch');
+    await p.until((x) => x.live.sel !== g.live.sel || x.mode !== 4, 'to be someone else', 5);
   },
 
   async 'practice'(player) {
