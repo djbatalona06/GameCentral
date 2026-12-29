@@ -15,7 +15,7 @@ const PHONE = { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch:
 async function open(opts, name) {
   const context = await browser.newContext(opts), page = await context.newPage(), errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  page.on("console", (m) => m.type() === "error" && errors.push(`${m.text()} ${m.location().url}`));
   await page.goto(URL_); await page.waitForSelector("body[data-ready]");
   return { context, page, shot: (n) => page.screenshot({ path: `${OUT}${name}-${n}.png` }), done: async () => { check(`${name}: no errors in the console`, !errors.length, errors.slice(0, 3).join(" | ")); await context.close(); } };
 }
@@ -23,6 +23,8 @@ const playing = (page) => page.waitForFunction(() => window.low.sim?.time > 0.05
 const sim = (page, fn) => page.evaluate(`(() => { const s = window.low.sim, p = s?.player; return (${fn}); })()`);
 /** Waits by the game's own clock, so a slow computer gives the same answer as a fast one. */
 const pass = async (page, secs) => { const t = await sim(page, "s.time"); await page.waitForFunction((end) => window.low.sim.time >= end, t + secs, { timeout: 30_000 }); };
+/** Watches every frame for something to happen. A fixed wait can end before a slow computer has drawn even one. */
+const soon = (page, fn) => page.waitForFunction(fn, null, { timeout: 10_000 }).then(() => true, () => false);
 /** Turns or resizes the phone. Browsers refuse to resize a full-screen window, so leave full screen first. */
 const resize = async (page, size) => { await page.evaluate(() => document.fullscreenElement && document.exitFullscreen()); await page.setViewportSize(size); await page.waitForTimeout(300); };
 /** Puts Wren somewhere, so the test can get to the interesting part quickly. */
@@ -98,6 +100,44 @@ async function tour(ids) {
   await done();
 }
 
+/** A fight in the street: warnings, blocking, an opening and the finish. */
+async function fight() {
+  const { page, shot, done } = await open(DESK, "fight");
+  const tick = (i, n = 1) => page.evaluate(([i, n]) => { for (let k = 0; k < n; k++) window.low.sim.tick({ x: 0, y: 0, run: false, sneak: false, use: false, usePressed: false, lurePressed: false, hit: false, hitPressed: false, guardPressed: false, ...i }); }, [i, n]);
+  await page.evaluate(() => { document.getElementById("title").hidden = true; document.getElementById("loading").hidden = false; void window.low.begin("m1", null); });
+  await page.waitForFunction(() => window.low.sim?.level.id === "m1" && window.low.sim.time > 0.3, null, { timeout: 60_000 });
+  const wind = async (heavy) => { await page.waitForFunction((h) => { const s = window.low.sim, g = s.guards[0]; s.player.safe = 3; if (g.aim > 0) g.heavy = h; return g.aim > 0.35 && g.aim < 0.8; }, heavy, { timeout: 30_000, polling: "raf" }); };
+  await page.evaluate(() => { const s = window.low.sim, g = s.guards[0], p = s.player; for (const q of s.guards.slice(1)) q.state = "down"; for (const [dx, dy] of [[1.3, 0], [-1.3, 0], [0, 1.3]]) if (s.world.canStand(g.x + dx, g.y + dy, g.z)) { Object.assign(p, { x: g.x + dx, y: g.y + dy, z: g.z, move: null }); break; } g.anger(); });
+  await wind(false); await shot("warning"); await wind(true); await shot("heavy");
+  await page.evaluate(() => { const s = window.low.sim, g = s.guards[0]; g.aim = 0; g.off(99); }); await page.waitForTimeout(120); await shot("open");
+  check("fight: an opening lights up", await sim(page, "s.guards[0].open > 0"));
+  await page.keyboard.press("KeyJ"); await page.waitForFunction(() => window.low.sim.guards[0].down, null, { timeout: 5000 }); await shot("finish"); check("fight: Hit finishes it", true);
+  await pass(page, 0.6); await page.mouse.click(640, 400); check("fight: the left mouse button swings", await soon(page, () => ["jab", "sweep"].includes(window.low.sim.player.move?.kind)));
+  await pass(page, 0.6); await page.keyboard.press("Space"); check("fight: Space guards", await soon(page, () => window.low.sim.player.parry < 1 || window.low.sim.player.move?.kind === "dodge")); await tick({});
+  await done();
+}
+
+async function city() {
+  const { context, page, shot, done } = await open(PHONE, "city");
+  await page.evaluate(() => { const s = window.low.save; s.campaign.missionsCompleted = ["m0"]; }); await page.tap("#start"); await page.waitForTimeout(200);
+  await page.evaluate(() => window.low.show("menu")); await shot("menu"); await page.tap("#roam"); await playing(page); await page.waitForTimeout(700); await shot("start");
+  check("city: play buttons are big enough and on the screen", !(await small(page, "#hud")).length && !(await outside(page, "#hud")).length, [...(await small(page, "#hud")), ...(await outside(page, "#hud"))].join(", "));
+  const stops = await sim(page, "[...s.level.jobs.filter((j) => j.kind !== 'dash').map((j) => [j.id, j.x, j.y, j.z]), ...s.level.zips.slice(0, 1).map((z) => ['zip', z.x0, z.y0, z.z0])]");
+  await resize(page, DESK.viewport);
+  for (const [id, x, y, z] of stops) {
+    await page.evaluate(([x, y, z]) => { const s = window.low.sim, spot = [[1.7, 0.4], [-1.7, 0.4], [0, 1.8], [0, -1.8], [0, 0]].find(([a, b]) => s.world.canStand(x + a, y + b, z)) ?? [0, 0]; Object.assign(s.player, { x: x + spot[0], y: y + spot[1], z, move: null, grip: null, hidden: false, safe: 99, hp: 3 }); }, [x, y, z]);
+    await page.waitForFunction(() => { const m = window.low.game.scene.getScene("mission"), v = m.cameras.main.worldView, p = window.low.sim.player; return Math.abs(v.centerX - p.x * 80) < 260 && !m.busy.size; }, null, { timeout: 30_000 }); await page.waitForTimeout(350); await shot(id);
+  }
+  const held = await page.evaluate(() => window.low.game.textures.getTextureKeys().filter((k) => k.startsWith("city-")).length); check("city: only the nearby streets stay in memory", held <= 30, `${held} tiles`);
+  await page.evaluate(() => window.low.sim.jobs.finish("leak")); await page.waitForFunction(() => window.low.save.progression.currency > 0); check("city: a job pays favours", true);
+  await resize(page, PHONE.viewport); await page.evaluate(() => { const s = window.low.sim; s.wanted = 9; }); await page.waitForTimeout(100); await shot("wanted"); await page.evaluate(() => { window.low.sim.wanted = 0; });
+  await page.tap("#pause"); await page.tap("#open-map"); await page.waitForTimeout(300); await shot("map"); check("city: the map opens and fits", await page.evaluate(() => document.getElementById("map").scrollWidth <= innerWidth && document.querySelectorAll("#map-pins li").length > 8)); await page.tap("#map .primary"); await page.tap("#resume");
+  const door = await sim(page, "s.level.doors.find((d) => d.id === 'm1')"); await page.evaluate(() => { for (const g of window.low.sim.guards) g.state = "patrol"; }); await put(page, door.x, door.y, door.z); await page.waitForFunction(() => window.low.sim.context === "door", null, { timeout: 5000 }); await page.tap("[data-press=use]");
+  await page.waitForSelector("#brief:not([hidden])", { timeout: 5000 }); check("city: a gold door starts its story", (await page.textContent("#brief-name")).length > 2); await page.tap("#brief-back"); await playing(page);
+  check("city: Back returns to the same spot, jobs kept", Math.abs((await sim(page, "p.x")) - door.x) < 1 && (await sim(page, "s.jobs.done.includes('leak')")));
+  void context; await done();
+}
+
 async function offline() {
   const { context, page, shot, done } = await open(PHONE, "offline");
   await page.evaluate(() => navigator.serviceWorker.ready); await page.waitForFunction(async () => { const k = (await caches.keys()).find((n) => n.includes("precache")); return k && (await (await caches.open(k)).keys()).some((r) => r.url.includes("m5.webp")); }, null, { timeout: 60_000 });
@@ -108,7 +148,8 @@ async function offline() {
   await done();
 }
 
-const only = process.argv[2], acts = { phone, desk, tourA: () => tour(["m1", "m2", "m3"]), tourB: () => tour(["m4", "m5"]), offline };
+const only = process.argv[2], acts = { phone, desk, fight, city, tourA: () => tour(["m1", "m2", "m3"]), tourB: () => tour(["m4", "m5"]), offline };
+// Names on the command line pick acts: npm run e2e -- city
 // One at a time: several copies drawing at once starve each other on a computer with no graphics card.
 for (const [k, act] of Object.entries(acts)) if (!only || k.startsWith(only)) await act().catch((e) => check(`${k} finished`, false, e.message.split("\n").slice(0, 3).join(" ")));
 await browser.close();

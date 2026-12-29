@@ -3,3 +3,4 @@ dist/
 tests/e2e/screenshots/
 __pycache__/
 *.log
+public/art/mslab.*

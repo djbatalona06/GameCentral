@@ -181,10 +181,30 @@ def prop(t, o, p, rnd):
     elif k == "turbine": B(x, y, z, w, h, d * .55, mat("turb", "2f6f8f", .4)); B(x + .1, y + .05, z + d * .3, w - .2, h - .1, d * .7, mat("turb2", "5fa3bd", .3), "box"); B(x + w / 2 - .4, y + h - .02, z + .5, .8, .06, .5, amber); [B(x + .3 + i * .5, y + .04, z + d - .03, .1, h - .08, .05, dark) for i in range(int((w - .4) / .5))]
     elif k == "statue": B(x, y, z, w, h, .7, WALLS["concrete"]()); B(x + .5, y + .3, z + .7, w - 1, h - .6, d - .7, mat("bronze", "4f9a86", .35, metal=.5), "ball"); B(x + .8, y + .5, z + .9, .35, .5, .75, mat("bronze", "4f9a86", .35), "ball")
     elif k == "bench": B(x, y, z + d - .1, w, h, .1, wood); [B(x + i, y + .05, z, .1, h - .1, d - .1, dark) for i in (.15, w - .25)]
+    elif k == "rock":
+        for i in range(5): q = .55 + rnd.random() * .4; B(x + rnd.random() * w * (1 - q), y + rnd.random() * h * (1 - q), z - .1, w * q, h * q, d * (.55 + rnd.random() * .4), surface("rock", "5d6a66", "7f8c84", 3, (.4, .8), bump=.6), "ball")
+        B(x + w * .06, y + h * .06, z, w * .88, h * .88, d - .06, surface("rock", "5d6a66", "7f8c84"), "cyl", None, .8); B(x + w * .14, y + h * .14, z + d - .08, w * .72, h * .72, .08, surface("moss", "5a8a4e", "7fae5c", 8, (.9, 1), bump=.8), "cyl")
+    elif k == "boat":
+        hull = mat("hull%d" % (int(y) % 3), ("c9452f", "1f8f96", "e8b23a")[int(y) % 3], .4); deck = surface("deck", "b98d5e", "d0a574", 5, (.4, .7), "brick", .1, "6b4a2c", (3, .16))
+        B(x, y, z - .1, w * .82, h, d + .02, hull); t.paint(t.box(x + w * .64, y + h * .15, z - .1, h * .7, h * .7, d + .02, hull, "box", (0, 0, math.pi / 4)), hull)
+        B(x + .1, y + .12, z + d - .08, w * .8, h - .24, .08, deck); B(x, y, z + d - .06, w * .82, .1, .08, mat("gunwale", "f3e6d0", .5)); B(x, y + h - .1, z + d - .06, w * .82, .1, .08, mat("gunwale", "f3e6d0", .5)); B(x + .3, y + h, z + d * .5, w * .5, .03, .08, amber)
+    elif k == "log":
+        bark = surface("bark", "5a4230", "7a5a40", 9, (.7, .95), bump=.7); q = min(h, d)
+        t.paint(t.box(x + w / 2 - q / 2, y + h / 2 - q / 2, z + d / 2 - w / 2, q, q, w, bark, "cyl", (0, math.pi / 2, 0)), bark)
+        for e in (x - .02, x + w - .03): B(e, y + h / 2 - q * .42, z + d / 2 - q * .42, .05, q * .84, q * .84, mat("ring", "d9b07a", .8))
+        B(x + w * .2, y + .04, z + d - .04, w * .4, h - .1, .05, surface("moss", "5a8a4e", "7fae5c", 8, (.9, 1), bump=.8), "cyl")
+    elif k == "bough":  # a branch wide enough to stand on, with planks nailed across it
+        B(x, y + h / 2 - .1, z - .06, w, .2, .18, surface("bark", "5a4230", "7a5a40", 9, (.7, .95), bump=.7)); n = max(3, int(w / .34))
+        for i in range(n): B(x + i * w / n + .03, y + .08, z + d - .08, w / n - .06, h - .16, .07, wood)
+        leaves(t, x - .1, y - .12, z - .15, w + .2, .3, rnd, .3); leaves(t, x - .1, y + h - .2, z - .3, w + .2, .3, rnd, .25)
     elif k == "shelter": B(x, y, z + d - .08, w, h + .7, .08, mat("shroof", "1f9c92", .2)); B(x, y, z, w, .08, d, mat("shglass", "7fc6c4", .05)); [B(x + i, y + h, z, .08, .08, d, dark) for i in (0, w - .08)]; B(x + .3, y + .1, z + .3, w - .6, .05, .8, mat("ad", "ff7ab8", glow=1.6)); t.light("AREA", x + w / 2, y + .8, z + 1.2, "ffb0d0", 30, w)
     else: raise SystemExit(f"tools/city.py does not know how to draw a prop called {k}")
 
-def draw(path, render):
+def size(path):
+    m = json.load(open(path)); return round(m["width"] * PX), round((m["height"] * math.sin(PITCH) + HEAD) * PX)
+
+def draw(path, render, view=None):
+    """view = (left, top, right, bottom) in pixels draws just that part of a big map, and only builds what is near it."""
     unpack_font()
     m = json.load(open(path)); u = m["tilewidth"]; W, H = m["width"], m["height"]; t = Town(); rnd = random.Random(len(path) + W * H)
     objs = []
@@ -192,6 +212,9 @@ def draw(path, render):
         for o in layer["objects"]:
             for k in ("x", "y", "width", "height"): o[k] /= u
             objs.append((o, {q["name"]: q["value"] for q in o.get("properties", [])}))
+    if view:
+        a, b = view[0] / PX - 7, view[2] / PX + 7; c, d = (view[1] / PX - HEAD) / math.sin(PITCH) - 7, (view[3] / PX - HEAD) / math.sin(PITCH) + 12
+        objs = [(o, p) for o, p in objs if o["x"] < b and o["x"] + o["width"] > a and o["y"] < d and o["y"] + o["height"] > c]
     s = bpy.context.scene
     pave = surface("pave", "68757a", "7d898b", 2, (.14, .5), "brick", .12, "4f5b61", (1, 1), "roof"); road = surface("road", "2d3840", "3a464e", 7, (.05, .42), bump=.12)
     t.box(-6, -6, -.1, W + 12, H + 12, .1, pave)
@@ -204,6 +227,7 @@ def draw(path, render):
             t.box(x, y, .008, w, .07, .004, paint); t.box(x, y + h - .07, .008, w, .07, .004, paint)
     for o, p in objs:
         x, y, w, h, k = o["x"], o["y"], o["width"], o["height"], o["type"]
+        if view: rnd = random.Random(o["id"])  # the same window is lit whichever part it is seen from
         if k == "building": building(t, o, p, rnd, [q["x"] for q, _ in objs if q["type"] == "pipe" and abs(q["y"] - y - h) < .9 and x < q["x"] < x + w])
         elif k == "prop": prop(t, o, p, rnd)
         elif k == "water":
@@ -228,10 +252,11 @@ def draw(path, render):
     # low grey daylight with a cool sky: bright enough to read every ledge
     fwd = Vector((0, math.cos(PITCH), -math.sin(PITCH))); up = Vector((0, math.sin(PITCH), math.cos(PITCH)))
     tall = H * math.sin(PITCH) + HEAD
-    s.render.film_transparent = False; s.render.resolution_x, s.render.resolution_y = round(W * PX), round(tall * PX)
-    cam = bpy.data.cameras.new("c"); cam.type = "ORTHO"; cam.ortho_scale = max(W, tall); cam.clip_end = 800
+    l, top, r, bottom = view or (0, 0, round(W * PX), round(tall * PX))
+    s.render.film_transparent = False; s.render.resolution_x, s.render.resolution_y = r - l, bottom - top
+    cam = bpy.data.cameras.new("c"); cam.type = "ORTHO"; cam.ortho_scale = max(r - l, bottom - top) / PX if view else max(W, tall); cam.clip_end = 800
     c = bpy.data.objects.new("c", cam); t.link(c); s.camera = c; c.rotation_euler = (math.pi / 2 - PITCH, 0, 0)
-    c.location = Vector((W / 2, 0, 0)) + up * (HEAD - tall / 2) - fwd * 200
+    c.location = Vector(((l + r) / 2 / PX if view else W / 2, 0, 0)) + up * (HEAD - (top + bottom) / 2 / PX if view else HEAD - tall / 2) - fwd * 200
     sun = bpy.data.lights.new("sun", "SUN"); sun.energy = 1.25; sun.color = (.8, .9, 1); sun.angle = .5; so = bpy.data.objects.new("sun", sun); so.rotation_euler = (.75, .5, 0); t.link(so)
     w = bpy.data.worlds.new("w"); s.world = w; w.use_nodes = True; bg = next(n for n in w.node_tree.nodes if n.type == "BACKGROUND"); bg.inputs[0].default_value = (.2, .36, .46, 1); bg.inputs[1].default_value = .7
     render(path)

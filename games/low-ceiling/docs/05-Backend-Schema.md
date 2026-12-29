@@ -11,8 +11,9 @@ There is no server and no account. Everything stays on the player's device, in a
 **A save**
 ```ts
 {
-  schemaVersion: 1, slotId, createdAt, updatedAt, playtimeSec,
-  campaign:    { currentMissionId, missionsCompleted: [], checkpoint: { missionId, state } | null },
+  schemaVersion: 2, slotId, createdAt, updatedAt, playtimeSec,
+  campaign:    { currentMissionId, missionsCompleted: [], checkpoint: { missionId, state } | null,
+                 city: state | null },   // where you stood in the city, and jobs: ["leak"]
   progression: { currency, upgrades: { soles: 2 } },
   stats:       { takedowns, detections },
   challenges:  { m0: { unseen, gentle, quick, letters: ["a"], best } }
@@ -21,7 +22,7 @@ There is no server and no account. Everything stays on the player's device, in a
 
 **Never losing a game:** the new save and the old copy are written in one transaction, so both land or neither does. When loading, a fingerprint that doesn't match means damage, and the older copy is used.
 
-**Changing the shape later:** raise `VERSION` and add one function to `MIGRATIONS` in `src/save.ts`. Old saves walk through each step.
+**Changing the shape later:** raise `VERSION` and add one function to `MIGRATIONS` in `src/save.ts`. Old saves walk through each step. Version 2 added `city`; a version 1 save opens with nothing lost.
 
 **Save codes** look like `LC1.<fingerprint>.<base64>`. The fingerprint catches typing mistakes. It does not stop cheating, and doesn't need to: there is nobody to beat.
 

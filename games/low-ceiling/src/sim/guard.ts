@@ -1,6 +1,7 @@
 // One guard: what it notices, and what it does about it.
 // Patrol -> Suspicious -> Investigate -> Chase -> Search -> Return. Guards only ever know where you
 // WERE last seen or heard, never where you are.
+import { heavyChance } from "./fight";
 import type { GuardSpawn } from "./level";
 import type { Sim } from "./sim";
 import { LEVEL, T, type Archetype } from "./tuning";
@@ -14,14 +15,18 @@ const turnTo = (a: number, b: number, by: number) => {
 };
 
 export class Guard {
-  readonly id: number; readonly type: Archetype; readonly name: string; readonly z: number;
-  x: number; y: number; face: number;
+  readonly id: number; readonly type: Archetype; readonly name: string;
+  x: number; y: number; z: number; face: number;
   state: GuardState = "patrol";
   meter = 0; // 0..1, how sure it is that it sees you
   seeing = false;
   known: P = { x: 0, y: 0 };
   moving = false;
-  aim = 0; // 0..1 while lining up a shot or a grab
+  aim = 0; // 0..1 while lining up a shot or a blow
+  heavy = false; // this blow cannot be blocked
+  balance: number; // empty means open for a takedown
+  open = 0; stun = 0; blind = 0; // seconds left of each
+  gone = false; wet = false; // off a roof or in the water: out for good
   jumpy = 0;
   private leg = 0; private step = 1; private wait = 0; private clock = 0; private unseen = 9;
   private route: P[] = []; private repath = 0; private spots: P[] = []; private cooldown = 0; private look = 0; private wakes = 0;
@@ -30,6 +35,7 @@ export class Guard {
     this.id = spawn.id; this.type = spawn.type; this.name = spawn.name;
     this.x = spawn.path[0].x; this.y = spawn.path[0].y; this.z = spawn.type === "drone" ? 6 : spawn.z;
     this.face = spawn.face;
+    this.balance = T.fight.balance[spawn.type];
   }
 
   get down() { return this.state === "down"; }
@@ -41,9 +47,8 @@ export class Guard {
   /** How fast this guard is noticing the player, per second. 0 means it cannot see them. */
   notice(): number {
     const { sim } = this, p = sim.player, s = T.sight[this.type];
-    if (p.hidden) return 0;
+    if (p.hidden || this.blind > 0) return 0;
     const dx = p.x - this.x, dy = p.y - this.y, dist = Math.hypot(dx, dy);
-    const lamp = sim.world.zone("light", p.x, p.y, p.z);
     const stretch = p.sneaking ? 0.88 : 1; // never above 1: guards must not see past the shape on screen
     const far = this.range * stretch, near = this.near * stretch;
     if (dist > far) return 0;
@@ -58,13 +63,14 @@ export class Guard {
     if (!sim.world.sees(this.x, this.y, this.z + (this.flies ? 0 : 1.3), p.x, p.y, chest)) return 0;
     let rate = focal ? 2.3 - 1.7 * (dist / far) : 1.1 - 0.7 * (dist / near);
     rate *= s.rate * sim.difficulty;
-    if (lamp) rate *= T.light;
+    if (sim.world.zone("light", p.x, p.y, p.z)) rate *= T.light;
     if (p.sneaking) rate *= T.sneakSeen;
     if (p.running) rate *= T.runSeen;
     if (this.jumpy > 0) rate *= 1.4;
     if (sim.downpour) rate *= 1 - 0.25 * (sim.upgrades.coat ?? 0);
     if (p.blending && this.state !== "chase" && (this.type !== "auditor" || sim.upgrades.crowd)) rate *= T.crowdSeen;
-    return rate;
+    if (!this.flies) rate *= Math.max(0.3, 0.6 ** sim.crowd.between(this.x, this.y, p.x, p.y, p.z));
+    return rate * (this.state === "chase" ? 1 : sim.standout);
   }
 
   /** A noise reached this guard. */
@@ -76,7 +82,28 @@ export class Guard {
     this.meter = Math.max(this.meter, T.suspicious);
   }
 
-  knockOut() { this.state = "down"; this.meter = 0; this.moving = false; this.seeing = false; this.aim = 0; }
+  /** Knocks balance off. At nothing left they are open. */
+  off(n: number) {
+    this.balance -= n;
+    if (this.aim > 0 && !this.heavy) { this.aim = 0; this.cooldown = Math.max(this.cooldown, 0.35); }
+    if (this.balance > 0 || this.open > 0) return;
+    this.balance = 0; this.open = T.fight.open; this.aim = 0; this.stun = 0;
+    this.sim.emit("open", this.x, this.y, this.z);
+  }
+  /** Sent back a way, stopping at walls and edges. */
+  shove(dir: number, dist: number) {
+    for (let d = 0.1; d <= dist; d += 0.1) {
+      const x = this.x + Math.cos(dir) * 0.1, y = this.y + Math.sin(dir) * 0.1;
+      if (!this.sim.world.canStand(x, y, this.z, 0.24)) return;
+      this.x = x; this.y = y;
+    }
+  }
+  /** Hit, so there is no more wondering who is there. */
+  anger() { const p = this.sim.player; this.known = { x: p.x, y: p.y }; this.meter = 1; this.unseen = 0; if (!this.down) this.go("chase"); }
+  /** Sent off to look somewhere else. */
+  distract(at: P, blind: number) { this.blind = blind; this.meter = 0; this.known = { ...at }; this.state = "patrol"; this.go("investigate"); }
+
+  knockOut() { this.open = this.stun = 0; this.state = "down"; this.meter = 0; this.moving = false; this.seeing = false; this.aim = 0; }
 
   private go(state: GuardState) {
     if (state === this.state && state !== "investigate") return;
@@ -101,7 +128,7 @@ export class Guard {
       const spot = this.sim.hideSpots.filter((h) => Math.hypot(h.x - this.known.x, h.y - this.known.y) < (this.type === "auditor" ? 4 : 1.8))[0];
       if (spot) this.spots.unshift(spot);
     }
-    if (state === "return") this.jumpy = T.jumpyTime;
+    if (state === "return") { this.jumpy = T.jumpyTime; this.balance = T.fight.balance[this.type]; }
   }
 
   tick(dt: number) {
@@ -110,12 +137,15 @@ export class Guard {
     this.clock += dt;
     this.jumpy = Math.max(0, this.jumpy - dt);
     this.cooldown = Math.max(0, this.cooldown - dt);
+    this.blind = Math.max(0, this.blind - dt);
     this.moving = false;
+    if (this.open > 0) { this.unseen = 0; if ((this.open -= dt) <= 0) this.balance = Math.ceil(T.fight.balance[this.type] / 2); return; }
+    if (this.stun > 0) { this.stun -= dt; this.unseen = 0; return; }
 
     const rate = this.notice();
     this.seeing = rate > 0;
     if (this.seeing) {
-      this.meter = Math.min(1, this.meter + rate * dt);
+      this.meter = Math.min(sim.trespass || this.state === "chase" ? 1 : Math.max(0.7, this.meter), this.meter + rate * dt); // showing off in public earns a hard look, not a chase
       this.unseen = 0;
       if (this.meter > 0.2) this.known = { x: p.x, y: p.y };
     } else {
@@ -127,7 +157,7 @@ export class Guard {
 
     // Finding a knocked-out workmate.
     if (!this.flies && this.state !== "chase" && this.state !== "investigate") {
-      for (const g of sim.guards) if (g.down && g.z === this.z && this.canSeeSpot(g.x, g.y)) { this.known = { x: g.x, y: g.y }; this.wakes = g.id; this.go("investigate"); break; }
+      for (const g of sim.guards) if (g.down && !g.gone && g.z === this.z && this.canSeeSpot(g.x, g.y)) { this.known = { x: g.x, y: g.y }; this.wakes = g.id; this.go("investigate"); break; }
     }
 
     switch (this.state) {
@@ -196,24 +226,31 @@ export class Guard {
     const { sim } = this, p = sim.player;
     if (this.unseen > 2.6) { this.go("search"); return; }
     this.meter = 1;
-    const d = Math.hypot(p.x - this.x, p.y - this.y);
+    const d = Math.hypot(p.x - this.x, p.y - this.y), F = T.fight;
     const shoots = this.type === "spotter" || this.flies;
-    if (this.seeing) this.turn(p, dt * 8);
+    if (this.seeing || (d < 2.2 && !p.hidden && Math.abs(p.z - this.z) < 0.6)) this.turn(p, dt * 8); // up close they can feel you, even from behind
     if (this.type === "target") { this.walk(sim.level.exit, 2.2, dt); return; } // runs, does not fight
     if (shoots) {
       if (this.flies) this.walk(this.known, T.speed.droneChase, dt);
       if (this.seeing && this.cooldown <= 0) {
         this.aim += dt / 1.5;
-        if (this.aim >= 1) { this.aim = 0; this.cooldown = 1.6; sim.emit("shot", this.x, this.y, this.z); sim.hurt(this); }
+        if (this.aim >= 1) { this.aim = 0; this.cooldown = 1.6; sim.emit("shot", this.x, this.y, this.z); sim.hurt(this, false, true); }
       } else if (!this.seeing) this.aim = Math.max(0, this.aim - dt * 2);
       if (this.type === "spotter") return;
-    } else if (d < 0.85 && Math.abs(p.z - this.z) < 0.6 && !p.hidden) {
-      this.aim += dt / 0.35;
-      if (this.aim >= 1 && this.cooldown <= 0) { this.aim = 0; this.cooldown = 1.3; sim.hurt(this); }
-    } else {
-      this.aim = 0;
-      if (this.cooldown < 0.9) this.walk(this.known, T.speed.chase, dt);
-    }
+    } else if (this.aim > 0) { // winding up: this is the player's warning
+      this.aim += dt / (this.heavy ? F.heavy : F.windup);
+      if (this.aim < 1) return;
+      this.aim = 0; this.cooldown = 1.1 + sim.rng() * 0.6;
+      if (d < F.reach + 0.2 && Math.abs(p.z - this.z) < 0.6 && !p.hidden) sim.hurt(this, this.heavy);
+    } else if (d < F.reach && Math.abs(p.z - this.z) < 0.6 && !p.hidden) {
+      if (this.cooldown > 0 || !sim.turn(this)) { if (d < 0.8) this.shove(Math.atan2(this.y - p.y, this.x - p.x), 1.6 * dt); return; }
+      this.heavy = sim.rng() < heavyChance(this.type, p.turtle);
+      this.aim = 0.01;
+      sim.emit("windup", this.x, this.y, this.z, 0, this.heavy ? "heavy" : undefined);
+    } else if (d < 2.5 && this.seeing && !sim.turn(this)) { // wait your turn: circle round
+      const a = Math.atan2(this.y - p.y, this.x - p.x) + (this.id % 2 ? 0.6 : -0.6);
+      this.walk({ x: p.x + Math.cos(a) * 2.1, y: p.y + Math.sin(a) * 2.1 }, 1.7, dt);
+    } else if (this.cooldown < 0.9) this.walk(this.known, T.speed.chase, dt);
   }
 
   private sweep(dt: number) { this.look += dt; this.face += Math.cos(this.look * 2.6) * dt * 2.2; }

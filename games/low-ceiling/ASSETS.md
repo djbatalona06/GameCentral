@@ -2,7 +2,7 @@
 
 | What | Source | Licence |
 |---|---|---|
-| Characters, city maps, trees, title picture, icon | Made for this game by the Blender code in `tools/` | Part of this repository |
+| Characters, mission maps, the open city (`city-*.webp` tiles and `city-map.webp`), trees, title picture, icon | Made for this game by the Blender code in `tools/` | Part of this repository |
 | Rain, footsteps, alarms, music | Made live by code in `src/audio.ts`, no audio files | Part of this repository |
 | Krona One font | npm `@fontsource/krona-one` | SIL Open Font License 1.1 |
 | Overpass font | npm `@fontsource/overpass` | SIL Open Font License 1.1 |
