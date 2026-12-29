@@ -12,6 +12,7 @@ enum Mode { READY, WINDUP, FLIGHT, LIVE, RESULT, PHASE }
 var s: MatchState
 var seats: Array = [CPU, HERE] ## [away, home]
 var saving := true
+var practice := -1 ## 0 or 1 plays that half for ever and keeps nothing
 var mode := Mode.PHASE
 var live: LivePlay
 var frozen := false ## set while a linked phone is missing
@@ -25,6 +26,7 @@ var _action := {}
 var _swung := false
 var _steal := 0
 var _taps: Array = [[], []]
+var _replay := [false, false] ## who is still watching a home run again
 
 
 func begin(game: MatchState, who: Array) -> void:
@@ -65,6 +67,7 @@ func cpu_takes_over() -> void:
 		if seats[side] == FAR:
 			seats[side] = CPU
 			s.humans[side] = false
+			s.benched[side] = false
 			_pausers[side] = false
 	frozen = false
 	if s.phase == MatchState.SIGN_LIFT and not s.humans[s.half]:
@@ -87,12 +90,32 @@ func hear(side: int, ask: Dictionary) -> void:
 	if paused() or not what is String:
 		return
 	var pitching := side == s.fielding_side()
+	match what:
+		"bench":
+			if pitching:
+				_bench(side, ask.get("on") == true)
+			return
+		"drill":
+			if Rules.finish_drill(s, side, _int(ask, "game"), _int(ask, "stars")):
+				_update("drill")
+			return
+		"seen":
+			_replay[side] = false
+			return
+	if pitching and s.benched[side]:
+		return # the computer has the field; only TAKE THE FIELD gets it back
 	match [what, mode, pitching]:
 		["select", Mode.READY, true]:
 			var spot := _int(ask, "spot")
-			if spot >= 1 and spot <= 8:
+			if spot >= 0 and spot <= 8:
 				s.selected = spot
 				_update()
+		["select", Mode.LIVE, true]:
+			live.take_over(_int(ask, "spot"))
+		["bullpen", Mode.READY, true]:
+			if Rules.can_change_pitcher(s):
+				Rules.change_pitcher(s)
+				_update("bullpen")
 		["load", Mode.READY, true]:
 			if Rules.can_load(s):
 				Rules.load_up(s)
@@ -101,7 +124,7 @@ func hear(side: int, ask: Dictionary) -> void:
 			_wind_up(ask.get("type"))
 		["throw", Mode.WINDUP, true]:
 			if ask.get("type") in Data.PITCHES:
-				_throw(ask.type, Vector2(_num(ask, "x", 2.2), _num(ask, "y", 2.2)), _num(ask, "e", 1.0))
+				_throw(ask.type, Vector2(_num(ask, "x", 2.2), _num(ask, "y", 2.2)), _num(ask, "e", 1.0), clampf(_num(ask, "p", 1.0), 0.0, 1.0))
 		["steal", Mode.READY, false]:
 			var from := _int(ask, "from")
 			if Rules.can_steal(s, from):
@@ -109,7 +132,7 @@ func hear(side: int, ask: Dictionary) -> void:
 				_update()
 		["swing", Mode.FLIGHT, false], ["lean", Mode.FLIGHT, false], ["take", Mode.FLIGHT, false]:
 			if _action.is_empty():
-				_action = {"do": what, "t": _num(ask, "t", 9.0), "x": _num(ask, "x", 3.0), "y": _num(ask, "y", 3.0)}
+				_action = {"do": what, "t": _num(ask, "t", 9.0), "x": _num(ask, "x", 3.0), "y": _num(ask, "y", 3.0), "kind": clampi(_int(ask, "kind"), 0, 2)}
 				_show_action()
 		["steer", Mode.LIVE, true]:
 			live.steer = Vector2(_num(ask, "x", 1.0), _num(ask, "y", 1.0)).limit_length(1.0)
@@ -125,8 +148,10 @@ func hear(side: int, ask: Dictionary) -> void:
 				_commit()
 				_go()
 		["again", Mode.PHASE, _]:
-			if s.phase == MatchState.OVER:
+			if s.phase == MatchState.OVER and s.career < 0:
+				var hard := s.difficulty
 				s = Rules.new_match(randi(), s.full_scrap, s.clubs[1], s.clubs[0], s.humans)
+				s.difficulty = hard
 				_commit()
 				_go()
 		["sign", Mode.PHASE, false]:
@@ -150,6 +175,28 @@ static func _int(ask: Dictionary, key: String) -> int:
 	return int(_num(ask, key, 99.0))
 
 
+func _cpu_fields() -> bool:
+	return seats[s.fielding_side()] == CPU or s.benched[s.fielding_side()]
+
+
+## Into the dugout, or back out of it, at any moment.
+func _bench(side: int, on: bool) -> void:
+	if s.benched[side] == on or s.phase not in [MatchState.PITCHING, MatchState.BATTING]:
+		return
+	s.benched[side] = on
+	match mode:
+		Mode.READY:
+			_pick = Rules.cpu_pitch(s) if on else {}
+			_clock = 0.0
+		Mode.WINDUP:
+			if on:
+				_pick = Rules.cpu_pitch(s) # a pitch the person started, or the computer's own, still gets thrown
+				_clock = 0.0
+		Mode.LIVE:
+			live.hand_over(not on)
+	_update("bench")
+
+
 # ---------------------------------------------------------------- the clock
 
 func _physics_process(delta: float) -> void:
@@ -166,7 +213,7 @@ func _physics_process(delta: float) -> void:
 				_wind_up(_pick.type)
 		Mode.WINDUP:
 			if _pick and _clock >= pace.cpu_windup:
-				_throw(_pick.type, Vector2(_pick.x, _pick.y), _pick.error)
+				_throw(_pick.type, Vector2(_pick.x, _pick.y), _pick.error, _pick.power)
 		Mode.FLIGHT:
 			_fly()
 		Mode.LIVE:
@@ -177,7 +224,7 @@ func _physics_process(delta: float) -> void:
 					live.close()
 					_settle(Rules.finish_live(s, live))
 		Mode.RESULT:
-			if _clock >= _hold:
+			if _clock >= _hold and (not (_replay[0] or _replay[1]) or _clock >= _hold + pace.replay_limit):
 				_go()
 		Mode.PHASE:
 			# A linked phone that never answers a scrap punch counts as a miss.
@@ -194,10 +241,11 @@ func _go() -> void:
 	_action = {}
 	live = null
 	mode = Mode.PHASE
-	var message := {"m": "go", "s": s.to_dict()}
+	_replay = [false, false]
+	var message := {"m": "go"}
 	if s.phase in [MatchState.PITCHING, MatchState.BATTING]:
 		mode = Mode.READY
-		if seats[s.fielding_side()] == CPU:
+		if _cpu_fields():
 			_pick = Rules.cpu_pitch(s)
 			if s.sign_reward:
 				message.reveal = _pick.type
@@ -208,6 +256,7 @@ func _go() -> void:
 		for side in 2:
 			if seats[side] == CPU:
 				_taps[side] = Rules.scrap_cpu(s)
+	message.s = s.to_dict()
 	said.emit(message)
 
 
@@ -220,8 +269,8 @@ func _wind_up(type: Variant) -> void:
 	said.emit(message)
 
 
-func _throw(type: String, target: Vector2, error: float) -> void:
-	_flight = Rules.deliver(s, type, target, error)
+func _throw(type: String, target: Vector2, error: float, power: float) -> void:
+	_flight = Rules.deliver(s, type, target, error, power)
 	_action = {}
 	_swung = false
 	_clock = 0.0
@@ -267,11 +316,16 @@ func _resolve() -> void:
 ## The result is written to the save before anyone sees it.
 func _settle(events: Array) -> void:
 	Rules.after_play(s, events)
+	if practice >= 0:
+		s = Rules.practice(s, practice)
 	_commit()
 	mode = Mode.RESULT
 	_clock = 0.0
 	var quick := events.all(func(e: Dictionary) -> bool: return e.e in ["ball", "strike", "foul"])
 	_hold = Data.tuning.pace.hold_pitch if quick else Data.tuning.pace.hold_play
+	if live and events.any(func(e: Dictionary) -> bool: return e.e == "home_run"):
+		for side in 2:
+			_replay[side] = seats[side] != CPU
 	said.emit({"m": "result", "s": s.to_dict(), "events": events})
 
 

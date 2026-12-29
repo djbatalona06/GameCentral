@@ -1,6 +1,6 @@
 # 03 · App Flow
 
-**Status:** built as version 1.0. See [Bush Connect flow](#bush-connect-flow).  
+**Status:** built as version 2.0. Where [Version 2](#version-2) and older text differ, Version 2 is right.  
 **Product rules:** [PRD](01-PRD.md) · **Implementation:** [TRD](02-TRD.md) · **Visual design:** [UI/UX brief](04-UI-UX-Brief.md) · **Direction:** [Concept brief](00-concept-brief.md)
 
 The player is always one tap from knowing where they are: title, setup, a live match, a break, or the final line score. Everything below works with no network connection after the game has loaded once online.
@@ -53,7 +53,7 @@ S-02  Setup              │
 
 ## 3. Starting a game
 
-1. On **S-02 Setup**, the eight club cards sit in two rows. Tapping one marks it as the player's club and shows its stats and special trick. The CPU gets a random club; the CPU button changes it. The player is always the home team.
+1. On **S-02 Setup**, two slots sit at the top, YOU and CPU, over one row of eight crests. Tap a slot, then a crest, to fill it. A card shows that club's stats and special trick. The player is always the home team.
 2. The **Scrap rules** control has two states:
    - **Full Scrap** — dirty actions are on. Selected on a first run.
    - **Clean** — dirty actions, Sign Lift, Grudge and scraps are off.
@@ -109,9 +109,9 @@ The CPU batter is in the box and the player is pitching.
 
 1. All eight non-pitcher name tags hover over their fielders: C, 1B, 2B, 3B, SS, LF, CF and RF. The pitcher has no selectable tag.
 2. The player may tap a tag. That fielder's nameplate grows, becomes the active nameplate for the play and stays highlighted. If the player does not choose one at the start of a half-inning, the default is the fielder nearest the projected play. The choice persists through the half-inning until another tag is tapped or the half ends; it locks as soon as the ball is live.
-3. The player chooses one of three pitch cards, drags the target with the left thumb and holds **THROW**. A closing accuracy ring runs on the target. Releasing at the sweet spot gives good control; releasing outside it gives a worse pitch.
+3. The player chooses one of three pitch cards, drags the target with the left thumb and taps **WIND UP**. A second tap sets the power and a third, on the line, sets the accuracy. The target stays on screen the whole time.
 4. In Full Scrap, **LOAD IT UP** is a stamp-styled control beside the pitch cards. Tapping it before delivery arms the next three pitches (or the rest of the half) and shows the count. It is disabled while armed. Clean does not show it.
-5. When THROW is released, the ball is in flight. No further input can change that pitch. The play resolves into the common outcome below.
+5. After the third tap, the ball is in flight. No further input can change that pitch. The play resolves into the common outcome below.
 
 ### 5.2 Pre-pitch at bat — `PRE_PITCH_BATTING`
 
@@ -262,6 +262,32 @@ A saved pre-pitch state includes score, inning, half, count, outs, runners, batt
 2. From the installed home-screen icon, with the network off, open Scrapball.
 3. Continue restores the same teams, score, inning, half, count, outs, runner and ruleset. The next pitch works.
 4. Reload during a ball in flight: Continue restores the pre-pitch checkpoint for that play. Reload after a play settles but during its animation: the result is kept and the next state opens with a “Last play” line.
+
+## Version 2
+
+```
+Title ─┬─ PLAY BALL ── Setup (two clubs, rules, difficulty) ── Match
+       ├─ PRACTICE ─┬─ Pitching / Hitting ── Pause ── Title
+       │            ├─ Dugout games ── DONE ── Practice
+       │            └─ Sign Lift ── Practice
+       ├─ CAREER ── no career yet: Pick your club ── START CAREER ─┐
+       │            └─ RESTORE A COPY ── choose a file ── yes/no ──┤
+       │                                                           ▼
+       │     Career home: TEAM · SCHEDULE · RANKINGS · TROPHIES
+       │        │ PLAY NEXT GAME / CONTINUE GAME
+       │        ▼
+       │     Match ── Result with PROGRESS +points ── CAREER (back to home)
+       │        season over: START YEAR 2
+       └─ BUSH CONNECT, HOW TO PLAY, SETTINGS as before
+```
+
+- **In a match:** CAMERA goes to the next view. DUGOUT opens the wooden bench wall with the field in a window; TAKE THE FIELD goes back. Pausing works in both.
+- **Pitching:** WIND UP, SET POWER, then the line. Not tapping throws at full power, and late.
+- **Any position button** can be tapped before the pitch or while the ball is live.
+- **A half ends during a dugout game:** the game finishes first, then the break card opens.
+- **After a home run:** the replay runs once. Tap to skip. With two phones, both must finish or skip.
+- **Leaving a career match** keeps it. CAREER then offers CONTINUE GAME. Friendly games have their own save and are never touched by a career.
+- **NEW CAREER** and **RESTORE** always ask first.
 
 ## Bush Connect flow
 

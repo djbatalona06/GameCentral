@@ -90,20 +90,20 @@ func _init(s: MatchState, contact: Dictionary, steal_from := 0) -> void:
 	rng = Rng.new(s.rng)
 	_outs_before = s.outs
 	_full_scrap = s.full_scrap
-	_human_field = s.humans[1 - s.half]
+	_human_field = s.humans[1 - s.half] and not s.benched[1 - s.half]
 	_human_bat = s.humans[s.half]
 	if s.half == 1 and s.inning >= Data.tuning.innings:
 		_runs_to_win = s.score[0] - s.score[1] + 1
 	_hard = clampf((contact.speed - 60.0) / 50.0, 0.0, 1.0)
 	var t: Dictionary = Data.tuning.field
 	for i in 9:
-		var who := Data.boost(Data.fielder(s.clubs[1 - s.half], i), "throw", s.tough[1 - s.half])
+		var who := Data.fielder(s.clubs[1 - s.half], i, s.pitcher_index[1 - s.half])
 		var f := Fielder.new()
 		f.spot = i
 		f.at = Data.spot(i)
-		f.speed = t.speed + t.speed_rating * who.speed
-		f.glove = who.glove
-		f.arm = who.arm
+		f.speed = t.speed + t.speed_rating * Rules.rating(s, 1 - s.half, who, "speed")
+		f.glove = Rules.rating(s, 1 - s.half, who, "glove")
+		f.arm = Rules.rating(s, 1 - s.half, who, "arm")
 		f.name = who.name
 		fielders.append(f)
 	_sure_hands = Data.perk(s.clubs[1 - s.half], "errors", 1.0)
@@ -117,7 +117,7 @@ func _init(s: MatchState, contact: Dictionary, steal_from := 0) -> void:
 	_launch(Vector3(0, 0, 3), contact.speed * 1.467, contact.launch, contact.spray)
 	_plan()
 	selected = s.selected
-	if _human_field and selected < 1:
+	if _human_field and selected < 0:
 		_auto_pick = true
 		selected = _nearest_to_play()
 
@@ -130,7 +130,7 @@ func _add_runner(s: MatchState, slot: int, from: int) -> void:
 	r.from = from
 	r.p = from
 	r.goal = maxi(from, 1)
-	r.speed = (Data.tuning.field.runner_speed + Data.tuning.field.runner_rating * who.speed) / 90.0
+	r.speed = (Data.tuning.field.runner_speed + Data.tuning.field.runner_rating * Rules.rating(s, s.half, who, "speed")) / 90.0
 	runners.append(r)
 
 
@@ -214,7 +214,7 @@ func _plan() -> void:
 			if i == selected and steered:
 				continue
 			# When the player is running the best fielder at the ball, only outfielders back them up.
-			if steered and selected > 0 and i < 6 and _best[selected][0] <= _best[i][0]:
+			if steered and selected >= 0 and i < 6 and _best[selected][0] <= _best[i][0]:
 				continue
 			if _chaser < 0 or _best[i][0] < _best[_chaser][0]:
 				_chaser = i
@@ -247,8 +247,8 @@ func _soonest(f: Fielder) -> Array:
 
 
 func _nearest_to_play() -> int:
-	var best := 1
-	for i in range(1, 9):
+	var best := 0
+	for i in 9:
 		if _best[i][0] < _best[best][0]:
 			best = i
 	return best
@@ -321,7 +321,7 @@ func _hold(i: int) -> void:
 	held_for = 0.0
 	_carry = 0
 	# Whoever has the ball is the one you move. A thumb still pushing for the last fielder must not drag them off.
-	if _human_field and i > 0 and i != selected:
+	if _human_field and i != selected:
 		selected = i
 		steer = Vector2.ZERO
 	_plan()
@@ -399,6 +399,24 @@ func best_throw() -> int:
 			if b > best:
 				best = b
 	return best
+
+
+## Jump to another fielder while the ball is live.
+func take_over(spot: int) -> void:
+	if spot in range(9) and spot != selected:
+		_auto_pick = false
+		selected = spot
+		steer = Vector2.ZERO
+		_plan()
+
+
+## The person came out of the dugout (true) or went into it (false) mid-play.
+func hand_over(to_person: bool) -> void:
+	_human_field = to_person
+	_auto_pick = to_person
+	queued = 0
+	steer = Vector2.ZERO
+	selected = _nearest_to_play() if to_person and mode == LOOSE else maxi(holder, 0) if to_person else -1
 
 
 # ---------------------------------------------------------------- runners

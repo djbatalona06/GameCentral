@@ -4,6 +4,7 @@ class_name Data
 static var tuning: Dictionary = _load("tuning")
 static var clubs: Dictionary = _coach(_load("clubs"))
 static var field: Dictionary = _load("field")
+static var career: Dictionary = _load("career")
 
 const RAISES := {"hit": ["power", "contact"], "throw": ["control", "stuff", "arm"], "field": ["glove"], "run": ["speed"]}
 const PITCHES: Array[String] = ["heat", "hook", "change"]
@@ -22,6 +23,7 @@ static func _coach(all: Dictionary) -> Dictionary:
 		for stat: String in RAISES:
 			var points: float = club.stats[stat] - 5
 			club.pitcher = boost(club.pitcher, stat, points)
+			club.bullpen = club.bullpen.map(func(p: Dictionary) -> Dictionary: return boost(p, stat, points))
 			club.lineup = club.lineup.map(func(p: Dictionary) -> Dictionary: return boost(p, stat, points))
 	return all
 
@@ -56,10 +58,15 @@ static func fence(at: Vector2) -> float:
 	return lerpf(field.fence.corner, field.fence.center, maxf(0.0, cos(2.0 * angle)))
 
 
+## Everyone who can pitch for a club: the starter, then the bullpen.
+static func staff(club: String) -> Array:
+	return [clubs[club].pitcher] + clubs[club].bullpen
+
+
 ## The player standing at fielding spot i (0 = pitcher) for a club.
-static func fielder(club: String, i: int) -> Dictionary:
+static func fielder(club: String, i: int, arm := 0) -> Dictionary:
 	if i == 0:
-		return {"speed": 0.4, "glove": 0.5, "arm": 0.7}.merged(clubs[club].pitcher)
+		return {"speed": 0.4, "glove": 0.5, "arm": 0.7}.merged(staff(club)[arm])
 	for p: Dictionary in clubs[club].lineup:
 		if p.pos == SPOTS[i]:
 			return p

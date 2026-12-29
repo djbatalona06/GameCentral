@@ -21,6 +21,11 @@ function makeAtlas() {
     g.scale(SCALE, SCALE);
     drawHead(g, i, KEY, view);
   }, { dx: view === 'side' ? 6 : 0 }));
+  for (const what of ['shades', 'eyeblack', 'chain']) for (const view of ['front', 'side']) add(`wear/${what}/${view}`, 116, 116, (g) => {
+    g.translate(58 - (view === 'side' ? 6 : 0), what === 'chain' ? 40 : 64);
+    g.scale(SCALE, SCALE);
+    wear(g, what, view);
+  }, { dx: view === 'side' ? 6 : 0, dy: what === 'chain' ? 24 : 0 });
   for (const [id, club] of Object.entries(DATA.clubs)) add(`${id}/crest`, 260, 260, (g) => crest(g, id, club.color));
 
   // Printed-paper panels. Each is stretched from its middle, so the edges stay sharp.
@@ -89,6 +94,13 @@ function makeAtlas() {
 
   // On the field.
   add('fx/ball', 64, 64, (g) => stitched(g, 32, 32, 26));
+  add('fx/bigcap', 230, 150, (g) => {
+    shape(g, (c) => { c.moveTo(24, 118); c.quadraticCurveTo(16, 18, 104, 16); c.quadraticCurveTo(182, 20, 178, 112); c.closePath(); }, STAMP, 6);
+    shape(g, (c) => { c.moveTo(120, 108); c.quadraticCurveTo(190, 92, 220, 122); c.quadraticCurveTo(200, 138, 112, 126); c.closePath(); }, shade(STAMP, -0.3), 6);
+    line2(g, [[104, 20], [116, 108]], 4, INK); line2(g, [[60, 34], [52, 114]], 4, INK);
+    shape(g, (c) => c.arc(104, 16, 8, 0, 7), PAPER, 4);
+  });
+  add('fx/mitt', 260, 220, (g) => { g.translate(130, 118); shape(g, (c) => { c.moveTo(-92, 100); c.quadraticCurveTo(-112, -30, -58, -76); c.quadraticCurveTo(0, -112, 58, -76); c.quadraticCurveTo(112, -30, 92, 100); c.closePath(); }, LEATHER, 5); shape(g, (c) => c.ellipse(0, 6, 56, 52, 0, 0, 7), shade(LEATHER, -0.35), 3); for (let i = -2; i <= 2; i++) line2(g, [[i * 26, -86 + Math.abs(i) * 9], [i * 23, -52 + Math.abs(i) * 8]], 5, shade(LEATHER, -0.4)); });
   add('fx/shadow', 128, 48, (g) => { const r = g.createRadialGradient(64, 64, 8, 64, 64, 62); r.addColorStop(0, 'rgba(27,33,28,.55)'); r.addColorStop(0.7, 'rgba(27,33,28,.42)'); r.addColorStop(1, 'rgba(27,33,28,0)'); g.scale(1, 0.375); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
   add('fx/ring', 256, 256, (g) => { circle(g, 128, 128, 116, 16, INK); circle(g, 128, 128, 116, 8, PAPER); });
   add('fx/band', 256, 256, (g) => { circle(g, 128, 128, 100, 40, INK); circle(g, 128, 128, 100, 31, '#2C7E8F'); circle(g, 128, 128, 100, 13, '#8FC6CC'); });

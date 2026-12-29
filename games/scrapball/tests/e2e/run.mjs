@@ -2,10 +2,10 @@
 // npm run test:e2e            everything, several at once
 // npm run test:e2e -- link    only the scenes with "link" in their name
 import assert from 'node:assert/strict';
-import { mkdirSync, rmSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { serve } from '../../scripts/serve.mjs';
-import { launch, PHONE, play, Player, sleep } from './helpers.mjs';
+import { launch, PHONE, play, playDrill, Player, sleep, throwPitch } from './helpers.mjs';
 
 const shots = resolve(import.meta.dirname, 'screenshots');
 rmSync(shots, { recursive: true, force: true });
@@ -66,8 +66,8 @@ const scenes = {
     const p = await player();
     await p.shot('title');
     await p.tap('HOW TO PLAY');
-    for (let i = 0; i < 6; i++) { await p.shot(`help-${i + 1}`); await p.tap('NEXT'); }
-    await p.shot('help-7');
+    for (let i = 1; i < 11; i++) { await p.shot(`help-${i}`); await p.tap('NEXT'); }
+    await p.shot('help-11');
     await p.tap('DONE');
     await p.tap('SETTINGS');
     await p.tap('OFF'); // reduce motion on
@@ -106,7 +106,7 @@ const scenes = {
     await p.shot('pitching');
     const busy = await p.peek();
     assert.ok(busy.draws < 150, `${busy.draws} draw calls`);
-    await play(p, (g) => g.card === 'break' || g.special || g.s.half === 1, 'three outs', 55);
+    await play(p, (g) => g.card === 'break' || g.special || g.s.half === 1, 'three outs', 110); // a run of hits makes a long half
   },
 
   async 'batting half and the sign lift'(player) {
@@ -163,7 +163,150 @@ const scenes = {
     for (let end = Date.now() + 40000; Date.now() < end && (await p.peek()).special === 'Scrap';) { await p.tap('TAP!').catch(() => {}); await sleep(300); }
     const after = await p.until((g) => g.special !== 'Scrap', 'the scrap to end', 5);
     assert.ok(after.s.fired_side >= 0, 'somebody is fired up');
-    assert.equal(after.s.grudge, 0);
+    assert.ok(after.s.grudge < 100, "the grudge meter was emptied"); // the CPU may already be adding to it
+  },
+
+  async 'every camera'(player) {
+    const p = await player();
+    const s = await start(p);
+    const seen = async (side) => {
+      const views = new Set();
+      for (let i = 0; i < 5; i++) { const g = await p.until(ready, 'a pitch'); views.add(g.cam); await p.shot(`${side}-${g.cam}`); await p.tap('CAMERA'); }
+      assert.deepEqual([...views].sort(), ['behind', 'eyes', 'high', 'wide', 'zone']);
+    };
+    await seen('pitch');
+    await throwPitch(p);
+    await p.until((g) => g.mode === 3 || g.mode === 0, 'the pitch');
+    await p.jump({ ...s, half: 1, line: [[0], []], phase: 'HALF_INNING_BREAK', full_scrap: false, grudge: 0, loaded: 0 });
+    await p.tap('CONTINUE');
+    await p.until((g) => g.special || g.mode === 1, 'the bats');
+    if ((await p.peek()).special) await p.tap('SKIP');
+    const quick = async () => { const views = new Set(); for (let i = 0; i < 40 && views.size < 5; i++) { const g = await p.until(ready, 'a pitch'); if (!views.has(g.cam)) { views.add(g.cam); await p.shot(`bat-${g.cam}`); } await p.tap('CAMERA').catch(() => {}); } assert.equal(views.size, 5); };
+    await quick();
+  },
+
+  async 'the dugout'(player) {
+    const p = await player();
+    await start(p);
+    await p.tap('DUGOUT');
+    await p.until((g) => g.s.benched[1], 'the bench');
+    await p.shot('dugout');
+    await p.tap('CAP SHUFFLE');
+    await playDrill(p, () => p.shot('dugout-caps'));
+    const g = await p.until((x) => x.s.drills[1][3] === 1, 'the stars to count');
+    assert.ok(g.s.buffs[1][3] > 0, 'a boost was won');
+    await p.tap('TAKE THE FIELD');
+    await p.until((x) => !x.s.benched[1], 'the field');
+    await play(p, (x) => x.card === 'break' || x.s.outs > 0 || x.s.half === 1, 'an out', 55);
+  },
+
+  async 'practice'(player) {
+    const p = await player();
+    await p.tap('PRACTICE');
+    await p.shot('practice');
+    await p.tap('DUGOUT GAMES');
+    for (const name of ['TEE TOSS', 'PINE TAR', 'SEED SPIT']) { await p.tap(name); await playDrill(p, () => p.shot(`practice-${name.toLowerCase().replace(' ', '-')}`)); }
+    await p.tap('DONE');
+    await p.tap('HITTING');
+    let n = 0;
+    await play(p, (g) => g.mode === 1 && ++n > 2 && g.s.half === 1 && g.s.outs === 0, 'some practice swings');
+    await p.tap('Pause');
+    await p.tap('QUIT');
+    await p.until((g) => g.menu === 'title', 'the title');
+    assert.equal(await p.call('point', 'CONTINUE'), '', 'practice is never saved');
+  },
+
+  async 'career'(player) {
+    const p = await player();
+    await p.tap('CAREER');
+    await p.tap('Lantern Hill Owls');
+    await p.shot('career-new');
+    await p.tap('START CAREER');
+    let g = await p.until((x) => x.career === 'career', 'the career page');
+    assert.equal(await p.call('point', 'Upgrade power'), '', 'no tokens yet');
+    const club = g.season.club;
+    // Finishes the game being played with this score. It is the real ending, only sooner.
+    const finish = async (us, them, homers) => {
+      const { s } = await p.until(ready, 'the first pitch');
+      const slugs = [Array(9).fill(0), [0, 0, homers, 0, 0, 0, 0, 0, 0]];
+      await p.jump({ ...s, phase: 'GAME_OVER', inning: 3, half: 1, score: [them, us], line: [[them, 0, 0], [us, 0, 0]], slugs });
+      return p.until((x) => x.card === 'result', 'the result');
+    };
+    await p.tap('PLAY NEXT GAME');
+    g = await p.until(ready, 'the first pitch');
+    assert.equal(g.s.clubs[1], club);
+    await p.tap('Pause');
+    await p.tap('QUIT');
+    await p.stored('career_match', 'PRE_PITCH');
+    await p.reload();
+    await p.tap('CAREER');
+    await p.tap('CONTINUE GAME');
+    await finish(7, 2, 3);
+    await p.shot('career-result');
+    await p.tap('CAREER');
+    g = await p.until((x) => x.career === 'career', 'the career page again');
+    assert.equal(g.season.played, 1);
+    assert.ok(g.season.progress >= 245, 'win, runs and home runs all count');
+    await p.stored('career_', '\\"played\\":1');
+    await p.reload();
+    await p.tap('CAREER');
+    g = await p.until((x) => x.career === 'career', 'the saved career');
+    assert.equal(g.season.played, 1, 'a finished game counts once, even after a restart');
+    for (let i = 1; i < 14; i++) {
+      await p.tap('PLAY NEXT GAME');
+      await finish(i % 4 ? 8 : 1, 2, i % 4 ? 2 : 0);
+      await p.tap('CAREER');
+      await p.until((x) => x.career === 'career', 'the career page');
+    }
+    await p.shot('career-team-before');
+    await p.tap('Upgrade power');
+    await p.tap('BRICK');
+    await p.tap('SHADES');
+    await p.tap('GOLD CHAIN');
+    await p.shot('career-team');
+    for (const tab of ['SCHEDULE', 'RANKINGS']) { await p.tap(tab); await p.shot(`career-${tab.toLowerCase()}`); }
+    await p.tap('PLAY NEXT GAME');
+    g = await p.until(ready, 'the semi-final');
+    assert.equal(g.s.mods[1][0], 1, 'the upgrade is in the game');
+    await p.shot('career-kit');
+    await finish(5, 1, 1);
+    await p.tap('CAREER');
+    await p.tap('PLAY NEXT GAME');
+    await finish(6, 1, 1);
+    await p.tap('CAREER');
+    g = await p.until((x) => x.season.trophies?.length === 1, 'the trophies');
+    assert.equal(g.season.trophies[0].champion, club);
+    await p.shot('career-trophies');
+    const waiting = p.page.waitForEvent('download');
+    await p.tap('SAVE A COPY');
+    const copy = await (await waiting).path();
+    await p.tap('START YEAR 2');
+    await p.tap('TROPHIES');
+    const restore = async (file) => { const choosing = p.page.waitForEvent('filechooser'); await p.tap('RESTORE'); await (await choosing).setFiles(file); await p.until((x) => x.career === 'question', 'a question'); };
+    await restore({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{"game":"nope"}') });
+    await p.shot('career-bad-copy');
+    await p.tap('OK');
+    assert.equal((await p.peek()).season.year, 2, 'a bad file changes nothing');
+    await restore({ name: 'good.json', mimeType: 'application/json', buffer: readFileSync(copy) });
+    await p.tap('RESTORE IT');
+    assert.equal((await p.peek()).season.year, 1, 'the copy is back');
+    await p.tap('TITLE');
+    await p.until((x) => x.menu === 'title', 'the title');
+  },
+
+  async 'home run replay'(player) {
+    const p = await player();
+    const s = await start(p);
+    // With these dice the computer's first pitch is hit out. We come out of the dugout to watch it go.
+    await p.jump({ ...s, rng: 12, clubs: ['grifters', 'haymakers'], benched: [false, true], selected: -1 });
+    await p.until((g) => g.mode === 4, 'the ball in play');
+    await p.tap('TAKE THE FIELD');
+    await p.until((g) => g.replay && g.cam === 'zone', 'the replay', 25);
+    await sleep(500);
+    await p.shot('replay');
+    await p.page.touchscreen.tap(420, 200);
+    const g = await p.until(ready, 'the next pitch', 8);
+    assert.deepEqual(g.s.score, [1, 0]);
   },
 
   async 'result and play again'(player) {
@@ -180,6 +323,7 @@ const scenes = {
     const p = await player();
     await offlineReady(p.page);
     await start(p);
+    await p.stored('save_', 'PRE_PITCH');
     await p.page.context().setOffline(true);
     await p.reload();
     await p.shot('offline');

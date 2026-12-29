@@ -1,6 +1,6 @@
 # 01 · Product Requirements: Scrapball
 
-**Status:** built as version 1.0. See [what changed while building](#what-changed-while-building).  
+**Status:** built as version 2.0. Where [Version 2](#version-2) and older text differ, Version 2 is right.  
 **Direction:** [Concept brief](00-concept-brief.md) · **Technical design:** [TRD](02-TRD.md) · **Player journey:** [App flow](03-App-Flow.md) · **Interface:** [UI/UX brief](04-UI-UX-Brief.md)
 
 ## In one sentence
@@ -137,6 +137,25 @@ The full list of dirty actions is open in future versions. Nothing is ruled out 
 ## Still open
 
 Final title and trademark check, club and player names, art and audio direction, exact touch bindings, tuning values, and whether a Bush League enforcement mode is added after the slice. These do not block starting the vertical slice.
+
+## Version 2
+
+Added on request. These replace the older rules they name.
+
+- **CAM-01: five cameras.** Catcher's Eyes (from the head of the kneeling catcher), Strike Zone, High, Behind Pitcher and Wide. Pitching and batting each remember their own (replaces UX-01's fixed camera). Wide also leans in on the batter and follows the ball. The view cuts to Wide when the ball is hit. Home runs are shown again from down low; a tap skips it, and Reduce Motion turns it off.
+- **PITCH-02: the meter (replaces PITCH-01's ring).** Three taps: wind up, power, accuracy. More power is faster and harder to control. The aim marker stays until the ball reaches the plate. Only the pitcher sees it.
+- **BAT-02: hitting.** A mark on the zone starts where the ball looks like it is going, then slides to where it is really going. Normal, Contact and Power swings. A report card after each swing says early or late and shows the bat against the ball.
+- **FIELD-03: be anyone (replaces FIELD-01 and the "pitcher is never in the selection" promise).** Any of the nine fielders can be picked, before the pitch or while the ball is live.
+- **DUGOUT-02: sit out.** The computer fields while the player watches in a small window and plays four mini games: Tee Toss (power), Pine Tar (contact), Seed Spit (vision), Cap Shuffle (speed). One try each per half, zero to three stars, and the boost lasts one batting half. TAKE THE FIELD goes back at any time.
+- **CLUB-01: rivals and spare arms.** The eight clubs of MATCH-06 form four rival pairs, and each has two relievers. Before the 20 points go on, club totals stay within 6% of each other. In 2,016 computer games every club won between 43% and 54%.
+- **HARD-01: Rookie, Veteran, Legend.** Veteran is the version 1 balance.
+- **ARM-01: stamina and bullpen (replaces "one starting pitcher").** A starter and two relievers. A pitcher who leaves cannot come back.
+- **PRACTICE-01: practice.** Pitching, hitting, the dugout games and Sign Lift, with no score and no saving.
+- **CAREER-01: career.** One of eight clubs, 14 games (every other club twice), then a semi-final and final for the top four. A new year can follow.
+- **CAREER-02: the progress meter.** Win 100, loss 25, each run 10 (up to 10 runs), each home run 25, beating the rival 50 more. Every 250 points is a level and one upgrade: power, contact, speed, fielding or pitching, five steps each. Levels also unlock jersey colours, eye black, shades and a gold chain. The rankings show the same points for all eight clubs.
+- **CAREER-03: rivals, trophies, spare copies.** Rivalry games start with Grudge half full in Full Scrap. Awards go on a trophy shelf that keeps every year. A career can be saved to a file and restored; a damaged or changed file is refused.
+
+Still out: nine innings, trades, more parks, online play with strangers, accounts.
 
 ## What changed while building
 

@@ -143,6 +143,11 @@ const POSES = {
   swing: { view: 'side', hip: [3, -36], neck: [-1, -60], head: [2, -74], feet: [[-18, -3], [20, 0]], knees: [-1, -1], hands: [[25, -52], [29, -50]], elbows: [-1, -1], bat: 0.12, shoulders: 7 },
   follow: { view: 'side', hip: [3, -37], neck: [2, -62], head: [6, -75], feet: [[-16, -4], [18, 0]], knees: [-1, -1], hands: [[12, -78], [15, -82]], elbows: [1, 1], bat: -2.7, shoulders: 7 },
   lean: { view: 'side', hip: [4, -37], neck: [13, -59], head: [14, -73], feet: [[-14, 0], [15, 0]], knees: [-1, -1], hands: [[8, -50], [12, -48]], elbows: [-1, -1], bat: 2.3, shoulders: 6, pad: true },
+  // The pitcher seen from behind the mound, and the catcher seen from there too.
+  set_back: { view: 'back', hip: [0, -40], neck: [0, -66], head: [0, -79], feet: [[-8, 0], [7, 0]], knees: [1, -1], hands: [[-8, -56], [8, -56]], elbows: [1, -1], under: true },
+  kick_back: { view: 'back', hip: [1, -41], neck: [5, -67], head: [5, -80], feet: [[-22, -34], [3, 0]], knees: [-1, -1], hands: [[-4, -60], [10, -60]], elbows: [1, -1], under: true },
+  release_back: { view: 'back', hip: [-3, -32], neck: [-6, -56], head: [-6, -68], feet: [[-19, 0], [20, -5]], knees: [1, -1], hands: [[-26, -44], [23, -84]], elbows: [1, -1], glove: 0 },
+  mitt: { view: 'front', hip: [0, -21], neck: [0, -42], head: [0, -55], feet: [[-19, 0], [19, 0]], knees: [1, -1], hands: [[-15, -24], [3, -40]], elbows: [1, -1], glove: 1, gear: true },
   crouch: { view: 'back', hip: [0, -21], neck: [0, -42], head: [0, -55], feet: [[-19, 0], [19, 0]], knees: [1, -1], hands: [[-13, -26], [17, -36]], elbows: [1, -1], glove: 1, gear: true },
   slide: { view: 'side', hip: [2, -9], neck: [-20, -23], head: [-28, -34], feet: [[33, -3], [22, -14]], knees: [-1, -1], hands: [[-32, -4], [-6, -34]], elbows: [1, 1], shoulders: 4 },
   shove: { view: 'side', hip: [-6, -37], neck: [4, -60], head: [6, -74], feet: [[-24, 0], [10, 0]], knees: [-1, -1], hands: [[34, -60], [32, -52]], elbows: [-1, -1], shoulders: 4 },
@@ -185,6 +190,7 @@ function drawPose(g, name, club, number = '7') {
   const far = 0, near = 1;
   const limbArm = (i) => arm(g, shoulder(i ? 1 : -1), p.hands[i], p.elbows[i], club, p.glove === i);
   if (p.view === 'side') limbArm(far);
+  if (p.under) { limbArm(far); limbArm(near); } // hands held in front of the chest, so the back covers them
   if (BAT_BEHIND.includes(name)) bat(g, p.hands[1], p.bat);
   leg(g, [p.hip[0] - hipOff, p.hip[1]], p.feet[far], p.knees[far], club, toes[0]);
   leg(g, [p.hip[0] + hipOff, p.hip[1]], p.feet[near], p.knees[near], club, toes[1]);
@@ -193,9 +199,9 @@ function drawPose(g, name, club, number = '7') {
     line(g, [[-13, p.neck[1] + 6], [12, p.hip[1] - 2]], 4, INK, false);
     line(g, [[13, p.neck[1] + 6], [-12, p.hip[1] - 2]], 4, INK, false);
   }
-  if (p.view !== 'side') limbArm(far);
+  if (p.view !== 'side' && !p.under) limbArm(far);
   if (BAT_IN_FRONT.includes(name)) bat(g, p.hands[1], p.bat);
-  limbArm(near);
+  if (!p.under) limbArm(near);
   if (p.pad) {
     const elbow = joint(shoulder(1), p.hands[1], 16, 15, p.elbows[1]);
     shape(g, (c) => c.ellipse(elbow[0], elbow[1], 7.5, 9, 0.4, 0, 7), MUSTARD);
@@ -247,6 +253,22 @@ function drawHead(g, face, club, view) {
     shape(g, (c) => { c.moveTo(8, -6.8); c.quadraticCurveTo(20, -9, 25, -3.4); c.quadraticCurveTo(16, -3.6, 9, -3.6); c.closePath(); }, shade(club, -0.25), 1.5);
   }
   shape(g, (c) => c.arc(view === 'side' ? -1 : 0, -19.6, 1.9, 0, 7), PAPER, 1);
+}
+
+// Things a career club can buy. Each is drawn over a head or a neck, so any player can wear any of them.
+function wear(g, what, view) {
+  if (view === 'back') return;
+  const x = view === 'side' ? 7 : 0;
+  if (what === 'shades') {
+    if (view === 'front') shape(g, (c) => { c.roundRect(-11.5, -5, 10, 7.4, 2.4); c.roundRect(1.5, -5, 10, 7.4, 2.4); c.rect(-3, -4, 6, 2); }, INK, 0.8);
+    else shape(g, (c) => { c.roundRect(3, -5, 10, 7.4, 2.4); c.rect(-7, -4, 12, 2); }, INK, 0.8);
+    for (const s of view === 'front' ? [-6.5, 6.5] : [8]) line(g, [[s - 2.6, -0.4], [s + 1, -3.6]], 1.5, '#8FC6CC', false);
+  }
+  if (what === 'eyeblack') for (const s of view === 'front' ? [-5, 5] : [8]) shape(g, (c) => c.roundRect(s - 3, 2, 6, 2.8, 1), INK, 0);
+  if (what === 'chain') {
+    line(g, [[x - 8, 13], [x - 5, 19], [x, 21.5], [x + 5, 19], [x + 8, 13]], 2.4, MUSTARD);
+    shape(g, (c) => c.arc(x, 23, 3.4, 0, 7), MUSTARD, 1.4);
+  }
 }
 
 function moustache(g, f, x, y, w) {

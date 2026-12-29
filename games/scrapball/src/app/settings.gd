@@ -4,7 +4,8 @@ class_name Settings
 const PATH := "user://settings.json"
 
 static var values := {
-	"music": 0.6, "effects": 0.9, "reduce_motion": false, "vibration": true, "full_scrap": true, "club": "grifters", "hinted": false,
+	"music": 0.6, "effects": 0.9, "reduce_motion": false, "vibration": true, "full_scrap": true, "club": "grifters", "foe": "haymakers", "hinted": false,
+	"pitch_view": "behind", "bat_view": "eyes", "ball_marker": true, "difficulty": 1.0,
 }
 
 
@@ -17,8 +18,13 @@ static func read(phone_prefers_less_motion: bool) -> void:
 		for key: String in values:
 			if typeof(json.data.get(key)) == typeof(values[key]):
 				values[key] = json.data[key]
-	if not Data.clubs.has(values.club):
+	if not Data.clubs.has(values.club) or not Data.clubs.has(values.foe) or values.club == values.foe:
 		values.club = "grifters"
+		values.foe = "haymakers"
+	values.difficulty = clampf(roundf(values.difficulty), 0, 2)
+	for key in ["pitch_view", "bat_view"]:
+		if not Data.field.views.has(values[key]):
+			values[key] = "wide"
 
 
 static func put(key: String, value: Variant) -> void:

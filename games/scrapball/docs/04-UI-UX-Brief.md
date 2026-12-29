@@ -1,6 +1,6 @@
 # 04 · UI and UX Brief
 
-**Status:** built as version 1.0. See [as built](#as-built).  
+**Status:** built as version 2.0. Where [Version 2](#version-2) and older text differ, Version 2 is right. See also [as built](#as-built).  
 **Product rules:** [PRD](01-PRD.md) · **Player journey:** [App flow](03-App-Flow.md) · **Implementation:** [TRD](02-TRD.md) · **Direction:** [Concept brief](00-concept-brief.md)
 
 ## Feel in three words
@@ -107,7 +107,7 @@ One visual family for ordinary play and one for dirt, with never a scavenger hun
 - **Pitch cards:** three small Paper cards labelled with a tiny break pictogram and the pitch name. The chosen card lifts and takes a Mustard tick. Pitch types are always named in text; the pictogram is redundant.
 - **Dirty controls:** Stamp fill, Paper text, a heavy top ribbon reading `DIRTY`, and a simple original icon (a jar for Load It Up, an elbow guard for Lean In, a sliding spike for Take-Out Slide). They are placed next to the ordinary controls they modify, never inside Pause, a long-press menu or a settings page. Disabled dirty controls say why in one or two words: `LOADED` with a count, or `NO DOUBLE PLAY`.
 - **Timing prompts:** a clean ring closes around a target dot with a pale Clean Blue sweet-spot band. The player taps when the ring meets the band. A successful release flashes the band and shows `GOOD`; a miss shows `OFF` and the ring breaks. Shape, position and text carry the result as well as colour. At bat the ring is thin and rides on the ball, never on the aim.
-- **Do not show** every control at once. Pitching shows pitch cards, LOAD IT UP, target and THROW. Batting shows reticle, SWING and — only while the pitch is on its way — LEAN IN. Fielding shows base throws for the whole play, so a throw can be picked early. Baserunning shows runner chips and GO/BACK only while the ball is live.
+- **Do not show** every control at once. Pitching shows pitch cards, LOAD UP, target and WIND UP. Batting shows reticle, SWING and — only while the pitch is on its way — LEAN IN. Fielding shows base throws for the whole play, so a throw can be picked early. Baserunning shows runner chips and GO/BACK only while the ball is live.
 
 ### Plate calls and result stamps
 
@@ -206,6 +206,17 @@ Not promised in v1: screen-reader narration, full keyboard/gamepad remapping, a 
 ## First art pass
 
 Get these readable before drawing extras: the layered ballpark and field anchors; batter, pitcher and one fielder pose set; the ball, pitch ring and hit burst; the eight nameplate anchors and the selected state; the scorebug; the ordinary/dirty button families; the plate-call banners; and the Sign Lift and Scrap panels. If those work over real field art at the smallest target size, the rest of the slice has a visual language to follow.
+
+## Version 2
+
+- **Cameras:** in Catcher's Eyes the mitt sits at the bottom edge and the batter stands to one side, so nothing covers the ball. Name tags show only in the wide view and while the ball is live. Before the pitch, fielders are picked from a small 3 × 3 pad laid out like the field.
+- **The meter** is a paper bar with a power side and a blue accuracy band. The buttons say what the next tap does.
+- **Aim and landing marks** look different: the pitcher's aim is a yellow target, the hitter's landing mark is red.
+- **Swing report:** a small card with EARLY, GOOD or LATE in words and a picture of bat against ball.
+- **The dugout** is a brown plank wall: a paper card with the mini game on the left, the field in a frame on the right.
+- **Career home:** club and progress meter on top, four tabs, one big mustard button. Locked things say the level they need. Your own club is stamp red in the rankings, and a line marks the top four.
+- **Jerseys:** eight colours, all from the same faded print family.
+- **Trophies** are stamped paper badges, newest year first.
 
 ## As built
 

@@ -1,7 +1,7 @@
 ## Everything needed to resume a game. Plain values only, so it saves as JSON.
 class_name MatchState extends RefCounted
 
-const SCHEMA := 1
+const SCHEMA := 2
 const PITCHING := "PRE_PITCH_PITCHING" ## top half: the home side pitches
 const BATTING := "PRE_PITCH_BATTING" ## bottom half: the home side bats
 const BREAK := "HALF_INNING_BREAK"
@@ -38,17 +38,27 @@ var after_scrap := false ## the scrap followed a third out
 var scrap_seed := 0
 var last_play := ""
 var highlights: Array = []
+# Added in schema 2. Older saves get these starting values.
+var difficulty := 1 ## 0 rookie, 1 veteran, 2 legend
+var mods: Array = [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]] ## career upgrade levels: power, contact, speed, fielding, pitching
+var buffs: Array = [[0, 0, 0, 0], [0, 0, 0, 0]] ## dugout stars: power, contact, vision, speed
+var drills: Array = [[0, 0, 0, 0], [0, 0, 0, 0]] ## dugout games already played since last at bat
+var benched: Array = [false, false] ## that side's person is in the dugout, so the computer fields
+var pitcher_index: Array = [0, 0] ## 0 the starter, then the bullpen
+var stamina: Array = [100, 100]
+var slugs: Array = [[0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0]] ## home runs by lineup slot
+var ks: Array = [[0, 0, 0], [0, 0, 0]] ## strikeouts by pitcher
+var career := -1 ## which career game this is, -1 = a friendly
 
 const FIELDS: Array[String] = ["schema", "phase", "rng", "full_scrap", "clubs", "humans", "inning", "half", "outs",
 	"balls", "strikes", "score", "line", "hits", "errors", "bat_index", "bases", "selected", "grudge", "loaded",
-	"fired_side", "fired_until", "tough", "sign_reward", "after_scrap", "scrap_seed", "last_play", "highlights"]
-
-const NEWER: Array[String] = ["tough"] ## not in saves from version 1.0, so these may be missing
+	"fired_side", "fired_until", "sign_reward", "after_scrap", "scrap_seed", "last_play", "highlights"]
+const SINCE_2: Array[String] = ["difficulty", "mods", "buffs", "drills", "benched", "pitcher_index", "stamina", "slugs", "ks", "career", "tough"]
 
 
 func to_dict() -> Dictionary:
 	var d := {}
-	for f in FIELDS:
+	for f in FIELDS + SINCE_2:
 		var v: Variant = get(f)
 		d[f] = v.duplicate(true) if v is Array else v
 	return d
@@ -57,9 +67,12 @@ func to_dict() -> Dictionary:
 ## Returns null when the saved data is not a legal game.
 static func from_dict(d: Dictionary) -> MatchState:
 	var s := MatchState.new()
-	for f in FIELDS:
+	var old: bool = d.get("schema") is float and d.schema == 1.0 or d.get("schema") is int and d.schema == 1
+	for f in FIELDS + SINCE_2:
+		if old and f == "schema":
+			continue
 		if not d.has(f):
-			if f in NEWER:
+			if f == "tough" or old and f in SINCE_2: # not in older saves: keep the fresh-game value
 				continue
 			return null
 		var v: Variant = _whole(d[f])
@@ -95,10 +108,23 @@ func legal() -> bool:
 	for i: Variant in bat_index:
 		if i not in range(9):
 			return false
-	if bases.size() != 3 or selected < -1 or selected == 0 or selected > 8 or grudge < 0:
+	if bases.size() != 3 or selected < -1 or selected > 8 or grudge < 0:
 		return false
 	for b: Variant in bases:
 		if b not in range(-1, 9):
+			return false
+	if difficulty not in range(3) or career < -1:
+		return false
+	for grid: Array in [[mods, 5, 5], [buffs, 4, 3], [drills, 4, 1], [slugs, 9, 99], [ks, 3, 99]]:
+		if grid[0].size() != 2:
+			return false
+		for row: Variant in grid[0]:
+			if not row is Array or row.size() != grid[1] or not row.all(func(n: Variant) -> bool: return n is int and n >= 0 and n <= grid[2]):
+				return false
+	if benched.size() != 2 or pitcher_index.size() != 2 or stamina.size() != 2:
+		return false
+	for side in 2:
+		if not benched[side] is bool or pitcher_index[side] not in range(3) or stamina[side] not in range(101):
 			return false
 	for side in 2:
 		if line[side].reduce(func(a: int, b: int) -> int: return a + b, 0) != score[side]:
@@ -115,11 +141,11 @@ func fielding_side() -> int:
 
 
 func batter() -> Dictionary:
-	return Data.boost(Data.batter(clubs[half], bat_index[half]), "hit", tough[half])
+	return Data.batter(clubs[half], bat_index[half])
 
 
 func pitcher() -> Dictionary:
-	return Data.boost(Data.clubs[clubs[1 - half]].pitcher, "throw", tough[1 - half])
+	return Data.staff(clubs[1 - half])[pitcher_index[1 - half]]
 
 
 func behind() -> bool:

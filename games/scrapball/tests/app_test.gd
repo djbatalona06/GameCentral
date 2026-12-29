@@ -141,3 +141,132 @@ func test_link_nonsense_is_ignored() -> void:
 	c.cpu_takes_over()
 	t.ok(not c.paused() and c.seats == [MatchController.CPU, MatchController.HERE] and c.s.humans == [false, true], "the computer can take an empty seat")
 	c.free()
+
+
+func test_meter_three_taps() -> void:
+	var m := Meter.new()
+	m.start()
+	while m.level() < 0.5:
+		m.tick(1.0 / 60)
+	m.set_power()
+	t.ok(absf(m.power - 0.5) < 0.05 and m.step == Meter.Step.ACCURACY, "the second tap keeps the power where the bar is")
+	var last := -2.0
+	while absf(m.error()) > 0.03:
+		t.ok(m.error() >= last, "the error only ever moves from too soon to too late")
+		last = m.error()
+		m.tick(1.0 / 60)
+	t.ok(absf(m.level() - Data.tuning.meter.line) < 0.05, "no error means the bar is on the line")
+	m.start()
+	var ran_out := false
+	for i in 300:
+		ran_out = ran_out or m.tick(1.0 / 60)
+	t.ok(ran_out and m.power == 1.0 and m.error() > 0.0, "a meter nobody touches throws as hard as it can, and late")
+	m.free()
+
+
+func match_with(humans := [false, true], half := 0) -> MatchController:
+	var c := MatchController.new()
+	c.saving = false
+	var s := Rules.new_match(12, true, "grifters", "haymakers", humans)
+	c.seats = humans.map(func(h: bool) -> int: return MatchController.HERE if h else MatchController.CPU)
+	c.begin(s, c.seats)
+	if half == 1:
+		c.practice = 1
+		c.s = Rules.practice(s, 1)
+		c._go()
+	return c
+
+
+func run_for(c: MatchController, seconds: float) -> void:
+	for i in int(seconds * 60):
+		c._physics_process(LivePlay.DT)
+
+
+func test_dugout_through_the_controller() -> void:
+	var c := match_with()
+	c.hear(1, {"m": "drill", "game": 0, "stars": 3})
+	t.eq(c.s.buffs[1][0], 0, "no dugout stars while you are out on the field")
+	run_for(c, 5)
+	t.eq(c.mode, MatchController.Mode.READY, "the pitch waits for you")
+	c.hear(1, {"m": "bench", "on": true})
+	t.ok(c.s.benched[1], "into the dugout")
+	c.hear(1, {"m": "select", "spot": 3})
+	t.ok(c.s.selected != 3, "nobody picks a fielder from the dugout")
+	c.hear(1, {"m": "drill", "game": 0, "stars": 99})
+	t.eq(c.s.buffs[1][0], 3, "stars stop at three")
+	c.hear(1, {"m": "drill", "game": 0, "stars": 1})
+	t.eq(c.s.buffs[1][0], 3, "one try for each game")
+	run_for(c, 2.5)
+	t.ok(c.mode != MatchController.Mode.READY, "the computer pitches for you")
+	c.hear(1, {"m": "bench", "on": false})
+	t.ok(not c.s.benched[1], "and back out again")
+	run_for(c, 25)
+	t.eq(c.mode, MatchController.Mode.READY, "the next pitch is yours")
+	c.free()
+
+
+func test_switching_in_the_middle_of_a_play() -> void:
+	var c := match_with()
+	c.live = LivePlay.new(c.s, {"speed": 80.0, "launch": 50.0, "spray": 5.0, "hard": false})
+	c.mode = MatchController.Mode.LIVE
+	for spot: int in [0, 7, 2]:
+		c.hear(1, {"m": "select", "spot": spot})
+		t.eq(c.live.selected, spot, "tapping a name mid-play takes fielder %d" % spot)
+	c.hear(1, {"m": "select", "spot": 40})
+	c.hear(0, {"m": "select", "spot": 4})
+	t.eq(c.live.selected, 2, "a made-up fielder, or the other team, changes nothing")
+	c.free()
+
+
+func test_practice_never_ends() -> void:
+	for half in 2:
+		var c := match_with([false, true], half)
+		c.practice = half
+		var robot := Robot.new()
+		robot.c = c
+		c.said.connect(robot.hear)
+		c._go()
+		for i in 60 * 90:
+			robot.flush()
+			c._physics_process(LivePlay.DT)
+			if c.s.half != half or c.s.outs > 0 and c.mode == MatchController.Mode.READY or c.s.phase == MatchState.OVER:
+				t.ok(false, "practice left its half")
+				break
+		t.ok(robot.heard.get("result", 0) > 5 and c.s.score == [0, 0], "practice half %d keeps going and keeps no score" % half)
+		c.free()
+
+
+func test_a_home_run_waits_to_be_seen() -> void:
+	var c := match_with()
+	c.mode = MatchController.Mode.RESULT
+	c._hold = 1.0
+	c._clock = 0.0
+	c._replay = [false, true]
+	run_for(c, 3)
+	t.eq(c.mode, MatchController.Mode.RESULT, "the game waits for the replay")
+	c.hear(1, {"m": "seen"})
+	run_for(c, 0.1)
+	t.ok(c.mode != MatchController.Mode.RESULT, "and moves on once it is watched or skipped")
+	c.free()
+
+
+func test_cameras_and_clubs() -> void:
+	for view: String in Data.field.views:
+		Cam.use(view)
+		var plate := Cam.to_screen(Vector2.ZERO)
+		t.ok(absf(plate.x - Cam.zone().x) < 6.0, "%s: the strike zone stands over the plate" % view)
+		t.ok(plate.y > Cam.zone().y + Cam.half().y * 0.8, "%s: the zone is above the ground" % view)
+		t.eq(Stage.nearness(0.0), 0.0, "%s: a pitch starts at the mound" % view)
+		t.ok(absf(Stage.nearness(1.0) - 1.0) < 0.001, "%s: and ends at the plate" % view)
+		t.ok(view in Cam.PITCHING and view in Cam.BATTING, "%s can be picked" % view)
+		var inside := Cam.zone_point(0.5, 0.0).x - Cam.zone().x
+		t.ok(signf(inside) == signf(Cam.to_screen(Vector2(1, 0)).x - plate.x), "%s: the zone's left and right match the field's" % view)
+	Cam.use("wide")
+	var talent: Array = []
+	for id: String in Data.clubs:
+		var club: Dictionary = Data.clubs[id]
+		t.ok(club.lineup.size() == 9 and club.bullpen.size() == 2 and Look.frames.has(id + "/crest"), "%s is a whole club" % id)
+		t.eq(Data.clubs[club.rival].rival, id, "%s and its rival agree" % id)
+		# The players as written, before the club's own 20 points go on top (rules_test counts those).
+		talent.append(Data._load("clubs")[id].lineup.reduce(func(n: float, p: Dictionary) -> float: return n + p.power + p.contact + p.speed + p.glove + p.arm, 0.0))
+	t.ok(talent.max() / talent.min() < 1.06, "no club is far better than another")
