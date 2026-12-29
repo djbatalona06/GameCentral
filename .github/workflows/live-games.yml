@@ -1,0 +1,64 @@
+# Are the published games working? Plays them from their real web addresses every day, the way a player
+# gets them. The per-game workflows test a change before it merges; this one tests what is online now.
+name: Published games
+
+on:
+  schedule:
+    - cron: "23 13 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths: [".github/workflows/live-games.yml", "games/scrapball/tests/e2e/live.mjs"]
+
+permissions:
+  contents: read
+
+jobs:
+  scrapball:
+    name: Scrapball is working
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: games/scrapball
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: games/scrapball/package-lock.json
+      - run: npm ci
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: node tests/e2e/live.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scrapball-live
+          path: games/scrapball/tests/e2e/screenshots/
+          if-no-files-found: ignore
+
+  low-ceiling:
+    name: Low Ceiling is working
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: games/low-ceiling
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: games/low-ceiling/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e -- phone
+        env:
+          BASE_URL: https://djbatalona06.github.io/GameCentral/low-ceiling/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: low-ceiling-live
+          path: games/low-ceiling/tests/e2e/screenshots/
+          if-no-files-found: ignore
