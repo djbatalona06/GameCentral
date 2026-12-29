@@ -235,7 +235,7 @@ func _team() -> Control:
 	stand.custom_minimum_size = Vector2(170, 320)
 	for i in 2: # a hitter from the side and one from the front, so every item shows
 		var a := Actor.new()
-		a.dress(season.club, Data.batter(season.club, 3 + i))
+		a.dress(season.club, Data.player(season.club, 3 + i))
 		a.strike(["stance", "ready"][i], 1.0)
 		a.place(Vector2(82, 162 + 164 * i), 142)
 		stand.add_child(a)
@@ -396,7 +396,7 @@ func _trophies() -> Control:
 	page.add_child(Look.label("THIS YEAR'S BEST", 32, Look.INK, Look.bold))
 	var slugger := season.slugs.find(season.slugs.max())
 	var ace := season.ks.find(season.ks.max())
-	page.add_child(Look.label("%s: %d home runs\n%s: %d strikeouts" % [Data.batter(season.club, slugger).name, season.slugs[slugger], Data.staff(season.club)[ace].name, season.ks[ace]], 30))
+	page.add_child(Look.label("%s: %d home runs\n%s: %d strikeouts" % [Data.player(season.club, slugger).name, season.slugs[slugger], Data.staff(season.club)[ace].name, season.ks[ace]], 30))
 	page.add_child(Look.space())
 	page.add_child(_tap(Look.button("SAVE A COPY", "paper", 32), func() -> void: browser.save_file("scrapball-%s-year-%d.json" % [season.club, season.year], season.to_text())))
 	var pair := Look.stack(8, true)

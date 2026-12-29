@@ -24,7 +24,8 @@ static func _coach(all: Dictionary) -> Dictionary:
 			var points: float = club.stats[stat] - 5
 			club.pitcher = boost(club.pitcher, stat, points)
 			club.bullpen = club.bullpen.map(func(p: Dictionary) -> Dictionary: return boost(p, stat, points))
-			club.lineup = club.lineup.map(func(p: Dictionary) -> Dictionary: return boost(p, stat, points))
+			for group: String in ["lineup", "bench"]:
+				club[group] = club[group].map(func(p: Dictionary) -> Dictionary: return boost(p, stat, points))
 	return all
 
 
@@ -63,15 +64,23 @@ static func staff(club: String) -> Array:
 	return [clubs[club].pitcher] + clubs[club].bullpen
 
 
-## The player standing at fielding spot i (0 = pitcher) for a club.
-static func fielder(club: String, i: int, arm := 0) -> Dictionary:
+## Someone on a club by number: 0-8 are the starters in batting order, 9-11 sit on the bench.
+static func player(club: String, number: int) -> Dictionary:
+	return clubs[club].lineup[number] if number < 9 else clubs[club].bench[number - 9]
+
+
+## Which batting slot covers fielding spot i (1-8). A bench player takes over the slot and the spot together.
+static func slot_at(club: String, i: int) -> int:
+	return clubs[club].lineup.find_custom(func(p: Dictionary) -> bool: return p.pos == SPOTS[i])
+
+
+## Who is standing at fielding spot i (0 = pitcher) right now. s is a MatchState or its to_dict().
+static func fielder(s: Variant, side: int, i: int) -> Dictionary:
 	if i == 0:
-		return {"speed": 0.4, "glove": 0.5, "arm": 0.7}.merged(staff(club)[arm])
-	for p: Dictionary in clubs[club].lineup:
-		if p.pos == SPOTS[i]:
-			return p
-	return {}
+		return {"speed": 0.4, "glove": 0.5, "arm": 0.7}.merged(staff(s.clubs[side])[s.pitcher_index[side]])
+	return batter(s, side, slot_at(s.clubs[side], i))
 
 
-static func batter(club: String, slot: int) -> Dictionary:
-	return clubs[club].lineup[slot]
+## Who is in a batting slot right now.
+static func batter(s: Variant, side: int, slot: int) -> Dictionary:
+	return player(s.clubs[side], s.lineup[side][slot])

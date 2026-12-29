@@ -1,4 +1,4 @@
-## The dugout: the computer plays the field in a small window while you play for batting boosts.
+## The dugout: the computer plays for you in a small window, bat or field, while you play for batting boosts.
 ## The wall is painted over the whole screen with a hole in it, and the real field shows through the hole.
 class_name Dugout extends Control
 
@@ -100,6 +100,7 @@ func show_state(s: Dictionary) -> void:
 	_score.text = "%s %d  ·  %s %d   %s%d   %d OUT" % [Data.clubs[s.clubs[0]].abbr, s.score[0], Data.clubs[s.clubs[1]].abbr, s.score[1], "▲" if s.half == 0 else "▼", s.inning, s.outs]
 	_score.text = _score.text.replace("▲", "TOP ").replace("▼", "BOT ")
 	_news.text = s.last_play
+	_leave.text = "GRAB A BAT" if int(s.half) == _side else "TAKE THE FIELD"
 	if game == null:
 		_menu()
 
@@ -113,7 +114,7 @@ func _clear() -> void:
 func _menu() -> void:
 	_clear()
 	_page.add_child(Look.label("THE DUGOUT", 50, Look.INK, Look.slab))
-	_page.add_child(Look.label("Pick a game to practice." if practice else "Win stars to boost your bats next time up. One try each.", 30))
+	_page.add_child(Look.label("Pick a game to practice." if practice else "Watch the game and win stars to boost your bats. One try each.", 30))
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 14)

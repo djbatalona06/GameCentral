@@ -218,6 +218,53 @@ func test_switching_in_the_middle_of_a_play() -> void:
 	c.free()
 
 
+func test_watching_your_own_side_bat() -> void:
+	var c := match_with([false, true], 0)
+	c.s.half = 1
+	c.s.line = [[0], [0]]
+	c.s.phase = MatchState.BATTING
+	c._go()
+	c.hear(1, {"m": "bench", "on": true})
+	t.ok(c.s.benched[1], "the dugout is open while your side bats")
+	c.hear(1, {"m": "drill", "game": 0, "stars": 2})
+	t.eq(c.s.buffs[1][0], 2, "stars won now help the hitters straight away")
+	var swings := [0]
+	c.said.connect(func(m: Dictionary) -> void: swings[0] += int(m.m == "bat"))
+	run_for(c, 40)
+	t.ok(swings[0] > 0, "the computer swings for you")
+	if c.s.half == 1:
+		c.hear(1, {"m": "bench", "on": false})
+		t.ok(not c.s.benched[1], "and you can take the bat back")
+	c.free()
+
+
+func test_bench_through_the_controller() -> void:
+	var c := match_with([false, true], 0)
+	c.s.half = 1
+	c.s.line = [[0], [0]]
+	c.s.phase = MatchState.BATTING
+	c._go()
+	c.hear(1, {"m": "time", "on": true})
+	run_for(c, 10)
+	t.eq(c.mode, MatchController.Mode.READY, "calling time holds the pitch")
+	c.hear(0, {"m": "sub", "slot": 0, "with": 9})
+	t.eq(c.s.lineup[1], range(9), "the other side cannot change your team")
+	c.hear(1, {"m": "sub", "slot": 0, "with": 9})
+	t.eq(c.s.lineup[1][0], 9, "a pinch hitter goes in")
+	run_for(c, 2.2)
+	t.ok(c.mode != MatchController.Mode.READY, "and play goes on")
+	c.hear(1, {"m": "sub", "slot": 0, "with": 10})
+	t.eq(c.s.lineup[1][0], 9, "nobody changes once the pitch is on its way")
+	c._go()
+	run_for(c, Data.tuning.pace.cpu_ready + 0.1)
+	t.eq(c.mode, MatchController.Mode.WINDUP, "the computer is winding up")
+	c.hear(1, {"m": "time", "on": true})
+	t.eq(c.mode, MatchController.Mode.READY, "a hitter can still call time")
+	run_for(c, Data.tuning.pace.time_out + 3)
+	t.ok(c.mode != MatchController.Mode.READY, "time runs out by itself")
+	c.free()
+
+
 func test_practice_never_ends() -> void:
 	for half in 2:
 		var c := match_with([false, true], half)

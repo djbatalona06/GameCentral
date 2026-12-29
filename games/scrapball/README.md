@@ -18,6 +18,12 @@ Every club gets 20 points to spend and one special trick. Five is ordinary.
 
 Beat the computer in a scrap and you also win **Toughness**: +1 hitting and +1 throwing for the rest of the game, up to +3.
 
+## What is in a game
+- **Bowey and Dolly**, every club's bat dogs, sit by the field all game in their club's colours. Bowey fetches the bat after a hit.
+- **PERFECT swings.** A meter shows how well you hit the ball. Nobody is out on a perfect one, unless you send a runner too far.
+- **BENCH** swaps in one of three spare players. **SWITCH** makes you the nearest fielder. **SPECTATE** lets the computer play while you play dugout games.
+- **Ten tantrums** for striking out swinging, and **six skylines** behind the park.
+
 ## Run it
 ```bash
 npm install
@@ -49,6 +55,8 @@ docs/              00 Brief, 01 PRD, 02 TRD, 03 App Flow, 04 UI/UX, 05 Data Sche
 - **Move a camera:** change its numbers under `views` in `src/data/field.json`, then `npm run art -- park`.
 - **Rename a player or club, or change its stats:** `src/data/clubs.json`. Keep each club at 20 points; `npm test` checks.
 - **Change a picture:** edit `tools/people.js` or `tools/things.js`, then `npm run art`.
+- **Change a city or a club's home city:** edit `tools/cities.js`, then `npm run art -- cities`; the club's `city` is in `clubs.json`.
+- **Change a tantrum:** `src/stage/tantrum.gd`. Each one is a short list of times and poses.
 - **Publishing:** a Vercel project with Root Directory `games/scrapball` publishes every merge to `main`. `.github/workflows/scrapball.yml` tests every pull request.
 
 ## Bush Connect in one minute

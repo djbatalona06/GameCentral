@@ -1,7 +1,7 @@
 ## Everything needed to resume a game. Plain values only, so it saves as JSON.
 class_name MatchState extends RefCounted
 
-const SCHEMA := 2
+const SCHEMA := 3
 const PITCHING := "PRE_PITCH_PITCHING" ## top half: the home side pitches
 const BATTING := "PRE_PITCH_BATTING" ## bottom half: the home side bats
 const BREAK := "HALF_INNING_BREAK"
@@ -49,16 +49,20 @@ var stamina: Array = [100, 100]
 var slugs: Array = [[0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0]] ## home runs by lineup slot
 var ks: Array = [[0, 0, 0], [0, 0, 0]] ## strikeouts by pitcher
 var career := -1 ## which career game this is, -1 = a friendly
+# Added in schema 3.
+var lineup: Array = [range(9), range(9)] ## who is in each batting slot: 0-8 the starters, 9-11 the bench
+var used: Array = [[], []] ## players already taken out. They cannot come back
 
 const FIELDS: Array[String] = ["schema", "phase", "rng", "full_scrap", "clubs", "humans", "inning", "half", "outs",
 	"balls", "strikes", "score", "line", "hits", "errors", "bat_index", "bases", "selected", "grudge", "loaded",
 	"fired_side", "fired_until", "sign_reward", "after_scrap", "scrap_seed", "last_play", "highlights"]
 const SINCE_2: Array[String] = ["difficulty", "mods", "buffs", "drills", "benched", "pitcher_index", "stamina", "slugs", "ks", "career", "tough"]
+const SINCE_3: Array[String] = ["lineup", "used"]
 
 
 func to_dict() -> Dictionary:
 	var d := {}
-	for f in FIELDS + SINCE_2:
+	for f in FIELDS + SINCE_2 + SINCE_3:
 		var v: Variant = get(f)
 		d[f] = v.duplicate(true) if v is Array else v
 	return d
@@ -67,12 +71,13 @@ func to_dict() -> Dictionary:
 ## Returns null when the saved data is not a legal game.
 static func from_dict(d: Dictionary) -> MatchState:
 	var s := MatchState.new()
-	var old: bool = d.get("schema") is float and d.schema == 1.0 or d.get("schema") is int and d.schema == 1
-	for f in FIELDS + SINCE_2:
-		if old and f == "schema":
+	var from: Variant = _whole(d.get("schema"))
+	var was: int = from if from is int and from in [1, 2] else SCHEMA
+	for f in FIELDS + SINCE_2 + SINCE_3:
+		if was < SCHEMA and f == "schema":
 			continue
 		if not d.has(f):
-			if f == "tough" or old and f in SINCE_2: # not in older saves: keep the fresh-game value
+			if f == "tough" or was < 2 and f in SINCE_2 or was < 3 and f in SINCE_3: # not in older saves: keep the fresh-game value
 				continue
 			return null
 		var v: Variant = _whole(d[f])
@@ -126,6 +131,15 @@ func legal() -> bool:
 	for side in 2:
 		if not benched[side] is bool or pitcher_index[side] not in range(3) or stamina[side] not in range(101):
 			return false
+	if lineup.size() != 2 or used.size() != 2:
+		return false
+	for side in 2:
+		if not lineup[side] is Array or not used[side] is Array or lineup[side].size() != 9:
+			return false
+		var seen: Array = lineup[side] + used[side]
+		for i in seen.size():
+			if seen[i] not in range(12) or seen.count(seen[i]) > 1 or i < 9 and seen[i] < 9 and seen[i] != i:
+				return false
 	for side in 2:
 		if line[side].reduce(func(a: int, b: int) -> int: return a + b, 0) != score[side]:
 			return false
@@ -141,7 +155,7 @@ func fielding_side() -> int:
 
 
 func batter() -> Dictionary:
-	return Data.batter(clubs[half], bat_index[half])
+	return Data.batter(self, half, bat_index[half])
 
 
 func pitcher() -> Dictionary:

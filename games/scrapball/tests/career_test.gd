@@ -74,7 +74,7 @@ func test_upgrades_and_apparel() -> void:
 	t.ok(s.dress("shades") and s.kit().jackrabbits.wear == ["chain"], "a second tap takes it off")
 	var m := s.next_match(9)
 	t.eq(m.mods[1], [5, 0, 0, 0, 1], "upgrades go into the match")
-	var who := Data.batter("jackrabbits", 6)
+	var who := Data.player("jackrabbits", 6)
 	t.ok(Rules.rating(m, 1, who, "power") > who.power + 0.15, "and make the bats better")
 	t.ok(Season.from_dict(JSON.parse_string(JSON.stringify(s.to_dict()))) != null, "and the career still saves")
 

@@ -178,7 +178,22 @@ POSES.cock = { ...POSES.throw, hip: [-3, -38], neck: [-1, -63], head: [1, -77], 
 POSES.coil = { ...POSES.stance, hip: [-5, -35], neck: [-4, -59], head: [2, -72], feet: [[-17, 0], [12, -6]], hands: [[-18, -60], [-14, -64]], bat: -2.25 };
 POSES.cut = between('coil', 'swing', 0.6, { bat: -0.75 });
 POSES.sweep = between('swing', 'follow', 0.5, { bat: -1.2 });
-const BAT_BEHIND = ['stance', 'coil', 'follow', 'sweep'], BAT_IN_FRONT = ['cut', 'swing', 'lean'];
+// Losing it after strike three (src/stage/tantrum.gd), and the umpire who has to listen.
+Object.assign(POSES, {
+  rage_lift: { view: 'side', hip: [-1, -38], neck: [-3, -63], head: [1, -77], feet: [[-15, 0], [15, 0]], knees: [-1, -1], hands: [[-8, -95], [-4, -98]], elbows: [1, 1], bat: -2.0, shoulders: 7 },
+  rage_slam: { view: 'side', hip: [-3, -33], neck: [11, -52], head: [18, -63], feet: [[-20, 0], [15, 0]], knees: [-1, -1], hands: [[27, -29], [31, -26]], elbows: [-1, -1], bat: 0.42, shoulders: 7 },
+  rage_knee: { view: 'side', hip: [-3, -39], neck: [2, -63], head: [7, -76], feet: [[-8, 0], [13, -24]], knees: [-1, -1], hands: [[-10, -48], [34, -52]], elbows: [-1, 1], shoulders: 7 },
+  rage_yell: { view: 'side', hip: [-4, -38], neck: [9, -60], head: [17, -72], feet: [[-20, 0], [12, 0]], knees: [-1, -1], hands: [[-20, -46], [-12, -40]], elbows: [1, 1], shoulders: 6 },
+  rage_point: { view: 'side', hip: [-3, -38], neck: [6, -62], head: [12, -75], feet: [[-18, 0], [12, 0]], knees: [-1, -1], hands: [[-12, -42], [38, -66]], elbows: [1, 1], shoulders: 6 },
+  rage_kick: { view: 'side', hip: [0, -39], neck: [-8, -62], head: [-6, -76], feet: [[-9, 0], [36, -20]], knees: [-1, -1], hands: [[-28, -56], [12, -52]], elbows: [1, 1], shoulders: 6 },
+  rage_stomp: { view: 'front', hip: [0, -41], neck: [-1, -66], head: [-1, -79], feet: [[-10, 0], [13, -22]], knees: [1, 1], hands: [[-24, -70], [24, -70]], elbows: [-1, 1] },
+  rage_down0: { view: 'side', hip: [4, -9], neck: [-20, -11], head: [-33, -13], feet: [[32, -30], [40, -5]], knees: [-1, -1], hands: [[-14, -40], [-4, -3]], elbows: [1, 1], shoulders: 4 },
+  rage_down1: { view: 'side', hip: [4, -9], neck: [-20, -11], head: [-33, -15], feet: [[40, -6], [32, -32]], knees: [-1, -1], hands: [[-16, -3], [-8, -41]], elbows: [1, 1], shoulders: 4 },
+  rage_sulk: { view: 'front', hip: [0, -38], neck: [0, -60], head: [0, -69], feet: [[-9, 0], [10, 0]], knees: [1, -1], hands: [[-15, -39], [15, -39]], elbows: [1, -1] },
+  punch: { view: 'side', hip: [-2, -36], neck: [2, -60], head: [6, -74], feet: [[-20, 0], [16, 0]], knees: [-1, -1], hands: [[-16, -46], [35, -64]], elbows: [1, 1], shoulders: 6 },
+  eject: { view: 'side', hip: [-2, -39], neck: [-4, -64], head: [0, -77], feet: [[-12, 0], [14, 0]], knees: [-1, -1], hands: [[-14, -44], [22, -98]], elbows: [1, 1], shoulders: 6 },
+});
+const BAT_BEHIND = ['stance', 'coil', 'follow', 'sweep', 'rage_lift'], BAT_IN_FRONT = ['cut', 'swing', 'lean', 'rage_slam'];
 
 function drawPose(g, name, club, number = '7') {
   const p = POSES[name];
@@ -218,7 +233,7 @@ const FACES = [
 ];
 
 // A head is its own cutout so nine players per club can look like nine people.
-function drawHead(g, face, club, view) {
+function drawHead(g, face, club, view, bare = false) {
   const f = FACES[face];
   const R = 13.5;
   if (f.mullet) shape(g, (c) => c.ellipse(view === 'side' ? -9 : 0, 7, view === 'side' ? 8 : 14, 10, 0, 0, 7), f.hair);
@@ -243,6 +258,11 @@ function drawHead(g, face, club, view) {
     else shape(g, (c) => c.ellipse(7.5, -1, 1.6, 2.4, 0, 0, 7), INK, 0);
     shape(g, (c) => c.ellipse(-4.5, 2, 2.6, 3.8, 0, 0, 7), shade(f.skin, -0.14), 1);
     moustache(g, f, 9.5, 6.6, 0.62);
+  }
+  if (bare) { // the cap is on the ground somewhere
+    shape(g, (c) => { c.moveTo(-R - 0.6, -1); c.quadraticCurveTo(-R - 2, -17, 0, -17); c.quadraticCurveTo(R + 2, -17, R + 0.6, -3); c.quadraticCurveTo(6, -10, 0, -6.5); c.quadraticCurveTo(-7, -10, -R - 0.6, -1); }, f.hair);
+    for (const s of [-1, 0, 1]) line(g, [[s * 6 - 1, -15], [s * 9, -22]], 2.4, f.hair);
+    return;
   }
   // The cap: crown, brim, and a paper front panel.
   shape(g, (c) => { c.moveTo(-R - 0.8, -3.5); c.quadraticCurveTo(-R, -19, 0, -19.5); c.quadraticCurveTo(R, -19, R + 0.8, -3.5); c.quadraticCurveTo(0, -8.5, -R - 0.8, -3.5); }, club);

@@ -29,6 +29,7 @@ class Runner:
 	var speed := 0.0
 	var hold := false ## told to stay by the player
 	var pushed := false ## told to go by the player
+	var greedy := false ## sent for a base they did not have to run to: the only way to be out on a perfect hit
 	var out := false
 	var done := false ## crossed home
 
@@ -63,6 +64,7 @@ var _rest := 0 ## step at which the ball stops rolling
 var _best: Array = [] ## [ticks, Vector2] per fielder: soonest they can reach the ball
 var _chaser := -1
 var _cover := {}
+var safe := false ## a perfect swing: it cannot be caught, and nobody is out unless a player gets greedy
 var _hard := 0.0
 var _outs_before := 0
 var _runs_to_win := 99
@@ -91,13 +93,14 @@ func _init(s: MatchState, contact: Dictionary, steal_from := 0) -> void:
 	_outs_before = s.outs
 	_full_scrap = s.full_scrap
 	_human_field = s.humans[1 - s.half] and not s.benched[1 - s.half]
-	_human_bat = s.humans[s.half]
+	_human_bat = s.humans[s.half] and not s.benched[s.half]
+	safe = contact.get("perfect", false)
 	if s.half == 1 and s.inning >= Data.tuning.innings:
 		_runs_to_win = s.score[0] - s.score[1] + 1
 	_hard = clampf((contact.speed - 60.0) / 50.0, 0.0, 1.0)
 	var t: Dictionary = Data.tuning.field
 	for i in 9:
-		var who := Data.fielder(s.clubs[1 - s.half], i, s.pitcher_index[1 - s.half])
+		var who := Data.fielder(s, 1 - s.half, i)
 		var f := Fielder.new()
 		f.spot = i
 		f.at = Data.spot(i)
@@ -123,7 +126,7 @@ func _init(s: MatchState, contact: Dictionary, steal_from := 0) -> void:
 
 
 func _add_runner(s: MatchState, slot: int, from: int) -> void:
-	var who := Data.batter(s.clubs[s.half], slot)
+	var who := Data.batter(s, s.half, slot)
 	var r := Runner.new()
 	r.slot = slot
 	r.name = who.name
@@ -254,6 +257,17 @@ func _nearest_to_play() -> int:
 	return best
 
 
+## Who SWITCH jumps to: the fielder who gets to the ball soonest, or the next one if you already are them.
+func next_best() -> int:
+	if mode != LOOSE or _best.size() < 9:
+		return -1
+	var best := -1
+	for i in 9:
+		if i != selected and (best < 0 or _best[i][0] < _best[best][0]):
+			best = i
+	return best
+
+
 func _move_fielders() -> void:
 	for i in 9:
 		var f := fielders[i]
@@ -281,7 +295,7 @@ func _move_fielders() -> void:
 
 
 func _try_pickup() -> void:
-	if ball.z > 8.0 or time < 0.2:
+	if ball.z > 8.0 or time < 0.2 or safe and (_landed_step < 0 or _step < _landed_step):
 		return
 	var flat := Vector2(ball.x, ball.y)
 	var pace := (_on_path(_step + 1) - _on_path(_step)).length() / DT
@@ -362,7 +376,7 @@ func throw_to(b: int) -> void:
 
 
 func _offer_slide(arrives_in: float) -> void:
-	if not _full_scrap or slide_tried or outs + _outs_before >= 2 or not runners[0].active() or runners[0].p >= 1.0:
+	if safe or not _full_scrap or slide_tried or outs + _outs_before >= 2 or not runners[0].active() or runners[0].p >= 1.0:
 		return
 	for r in runners:
 		if r.from == 1 and r.active() and r.p < 2.0 and _forced(r):
@@ -442,7 +456,7 @@ func _ahead_of(r: Runner) -> Runner:
 
 
 func _catchable() -> bool:
-	if mode != LOOSE or _homer or _step >= _landed_step and _landed_step >= 0:
+	if safe or mode != LOOSE or _homer or _step >= _landed_step and _landed_step >= 0:
 		return false
 	for b: Array in _best:
 		if _step + b[0] < _landed_step:
@@ -517,6 +531,7 @@ func command(slot: int, go: bool) -> void:
 				if lead == null or lead.goal > next or lead.goal == 4 and next < 4:
 					r.goal = next
 					r.pushed = true
+					r.greedy = not _forced(r)
 
 
 func _move_runners() -> void:
@@ -528,8 +543,11 @@ func _move_runners() -> void:
 		var bag := roundi(r.p)
 		if r.p == bag and was != r.p and bag >= 1:
 			var beaten := mode == HELD and held_for > 0.04 and fielders[holder].at.distance_to(Data.base(bag)) < 4.0
-			if beaten and not (r.from == 0 and bag == 1):
+			if beaten and not (r.from == 0 and bag == 1) and _can_be_out(r):
 				_put_out(r, "tag", bag)
+			r.greedy = false # made it, or got back: safe again
+			if r.out:
+				pass
 			elif bag == 4:
 				r.done = true
 				if runs() >= _runs_to_win:
@@ -538,7 +556,7 @@ func _move_runners() -> void:
 				_hit_bases = maxi(_hit_bases, bag)
 		elif r.from == 0:
 			_hit_bases = maxi(_hit_bases, floori(r.p))
-		if r.active() and mode == HELD and r.p != roundf(r.p) and not (r.from == 0 and r.p < 1.0):
+		if r.active() and _can_be_out(r) and mode == HELD and r.p != roundf(r.p) and not (r.from == 0 and r.p < 1.0):
 			if fielders[holder].at.distance_to(runner_at(r.p)) < 3.5:
 				_put_out(r, "tag", clampi(r.goal, 1, 4))
 
@@ -548,7 +566,7 @@ func _check_forces() -> void:
 		return
 	var at := fielders[holder].at
 	for r in runners:
-		if _forced(r) and at.distance_to(Data.base(r.from + 1)) < 4.0:
+		if _forced(r) and _can_be_out(r) and at.distance_to(Data.base(r.from + 1)) < 4.0:
 			var b := r.from + 1
 			var ends := _outs_before + outs == 2
 			_put_out(r, "force", b)
@@ -556,6 +574,10 @@ func _check_forces() -> void:
 			if b == 2 and not over and runners[0].active() and runners[0].p < 1.0:
 				_relay_at = time + Data.tuning.field.pivot
 			return
+
+
+func _can_be_out(r: Runner) -> bool:
+	return r.greedy or not safe
 
 
 func _put_out(r: Runner, kind: String, b: int) -> void:
@@ -725,6 +747,6 @@ func snapshot() -> Dictionary:
 			r.append([x.slot, snappedf(x.p, 0.001), x.goal])
 	return {
 		"ball": [snappedf(ball.x, 0.1), snappedf(ball.y, 0.1), snappedf(ball.z, 0.1)],
-		"f": f, "r": r, "held": holder, "sel": selected, "best": best_throw() if _human_field else 0, "next": queued,
+		"f": f, "r": r, "held": holder, "sel": selected, "best": best_throw() if _human_field else 0, "alt": next_best() if _human_field else -1, "next": queued,
 		"slide": snappedf(slide_due - time, 0.001) if slide_due >= 0.0 else -1.0,
 	}

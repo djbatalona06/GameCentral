@@ -26,6 +26,7 @@ var _action := {}
 var _swung := false
 var _steal := 0
 var _taps: Array = [[], []]
+var _wait := 0.0 ## time is called: somebody at bat has the bench open
 var _replay := [false, false] ## who is still watching a home run again
 
 
@@ -92,8 +93,7 @@ func hear(side: int, ask: Dictionary) -> void:
 	var pitching := side == s.fielding_side()
 	match what:
 		"bench":
-			if pitching:
-				_bench(side, ask.get("on") == true)
+			_bench(side, ask.get("on") == true)
 			return
 		"drill":
 			if Rules.finish_drill(s, side, _int(ask, "game"), _int(ask, "stars")):
@@ -102,8 +102,8 @@ func hear(side: int, ask: Dictionary) -> void:
 		"seen":
 			_replay[side] = false
 			return
-	if pitching and s.benched[side]:
-		return # the computer has the field; only TAKE THE FIELD gets it back
+	if s.benched[side] and mode != Mode.PHASE:
+		return # the computer is playing for them until they come back out
 	match [what, mode, pitching]:
 		["select", Mode.READY, true]:
 			var spot := _int(ask, "spot")
@@ -112,6 +112,17 @@ func hear(side: int, ask: Dictionary) -> void:
 				_update()
 		["select", Mode.LIVE, true]:
 			live.take_over(_int(ask, "spot"))
+		["time", Mode.WINDUP, false]: # a hitter can still step out while the computer winds up
+			if ask.get("on") == true and _cpu_fields():
+				_go()
+				_wait = Data.tuning.pace.time_out
+		["time", Mode.READY, _]:
+			_wait = Data.tuning.pace.time_out if ask.get("on") == true else 0.0
+		["sub", Mode.READY, _]:
+			_wait = 0.0
+			if practice < 0 and Rules.sub(s, side, _int(ask, "slot"), _int(ask, "with")):
+				_commit()
+				_update("sub")
 		["bullpen", Mode.READY, true]:
 			if Rules.can_change_pitcher(s):
 				Rules.change_pitcher(s)
@@ -179,11 +190,23 @@ func _cpu_fields() -> bool:
 	return seats[s.fielding_side()] == CPU or s.benched[s.fielding_side()]
 
 
-## Into the dugout, or back out of it, at any moment.
+func _cpu_bats() -> bool:
+	return seats[s.half] == CPU or s.benched[s.half]
+
+
+## Into the dugout, or back out of it, at any moment. The computer plays for them while they watch.
 func _bench(side: int, on: bool) -> void:
 	if s.benched[side] == on or s.phase not in [MatchState.PITCHING, MatchState.BATTING]:
 		return
 	s.benched[side] = on
+	_wait = 0.0
+	if side == s.half:
+		if mode == Mode.FLIGHT and on and _action.is_empty():
+			_action = Rules.cpu_bat(s, _flight)
+		elif mode == Mode.LIVE:
+			live._human_bat = not on
+		_update("bench")
+		return
 	match mode:
 		Mode.READY:
 			_pick = Rules.cpu_pitch(s) if on else {}
@@ -206,7 +229,10 @@ func _physics_process(delta: float) -> void:
 	var pace: Dictionary = Data.tuning.pace
 	match mode:
 		Mode.READY:
-			if _pick and _clock >= pace.cpu_ready:
+			if _wait > 0.0:
+				_wait -= delta
+				_clock -= delta
+			elif _pick and _clock >= pace.cpu_ready:
 				if _pick.load:
 					Rules.load_up(s)
 					_update("load")
@@ -236,6 +262,7 @@ func _physics_process(delta: float) -> void:
 ## Opens whatever the saved phase says comes next.
 func _go() -> void:
 	_clock = 0.0
+	_wait = 0.0
 	_steal = 0
 	_pick = {}
 	_action = {}
@@ -249,7 +276,7 @@ func _go() -> void:
 			_pick = Rules.cpu_pitch(s)
 			if s.sign_reward:
 				message.reveal = _pick.type
-		if seats[s.half] == CPU:
+		if _cpu_bats():
 			_steal = Rules.cpu_steal(s)
 	elif s.phase == MatchState.SCRAP:
 		_taps = [[], []]
@@ -275,7 +302,7 @@ func _throw(type: String, target: Vector2, error: float, power: float) -> void:
 	_swung = false
 	_clock = 0.0
 	mode = Mode.FLIGHT
-	if seats[s.half] == CPU:
+	if _cpu_bats():
 		_action = Rules.cpu_bat(s, _flight)
 	said.emit({"m": "pitch", "f": _flight, "steal": _steal, "lean": Rules.can_lean(s, _flight), "window": Rules.swing_window(s)})
 
@@ -287,7 +314,7 @@ func _fly() -> void:
 			_action = {"do": "take"}
 		else:
 			return
-	if _action.do == "swing" and seats[s.half] == CPU:
+	if _action.do == "swing" and _cpu_bats():
 		late = clampf(_action.t, -1.5, 1.5) * Rules.swing_window(s)
 	if _clock >= _flight.time + minf(late, 0.0) - 0.08:
 		_show_action()
@@ -308,7 +335,7 @@ func _resolve() -> void:
 		live = LivePlay.new(s, result.contact, _steal)
 		mode = Mode.LIVE
 		_clock = 0.0
-		said.emit({"m": "contact", "hard": result.contact.hard})
+		said.emit({"m": "contact", "hard": result.contact.hard, "mph": roundi(result.contact.speed), "perfect": result.contact.perfect})
 	else:
 		_settle(result.events)
 
@@ -323,6 +350,8 @@ func _settle(events: Array) -> void:
 	_clock = 0.0
 	var quick := events.all(func(e: Dictionary) -> bool: return e.e in ["ball", "strike", "foul"])
 	_hold = Data.tuning.pace.hold_pitch if quick else Data.tuning.pace.hold_play
+	if events.any(func(e: Dictionary) -> bool: return e.get("rage", -1) >= 0):
+		_hold = Data.tuning.pace.hold_rage
 	if live and events.any(func(e: Dictionary) -> bool: return e.e == "home_run"):
 		for side in 2:
 			_replay[side] = seats[side] != CPU
