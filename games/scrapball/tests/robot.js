@@ -6,7 +6,8 @@
   let wake; line.port1.onmessage = () => wake();
   const breathe = () => new Promise((ok) => { wake = ok; line.port2.postMessage(0); });
   g.view.render = () => {}; window.paint = draw; // painting is slow without a graphics card, so only pictures get painted
-  window.tick = async (sec) => { for (let t = 0; t < sec - 1e-9; t += 1 / 60) { real((g.L && window.pace || 1) / 60); await null; await null; await null; await breathe(); } };
+  const spent = window.spent = { steps: 0, game: 0, wait: 0 }; // where the time goes, for the report when a run is too slow
+  window.tick = async (sec) => { for (let t = 0; t < sec - 1e-9; t += 1 / 60) { const a = performance.now(); real((g.L && window.pace || 1) / 60); await null; await null; await null; const b = performance.now(); await breathe(); spent.steps++; spent.game += b - a; spent.wait += performance.now() - b; } };
   const play = g.sound.play.bind(g.sound); g.sound.play = (n, ...a) => { if (/^sign\d/.test(n) && $('.flash')) signs.push(+n[4]); return play(n, ...a); };
 
   let from = 0, pitch = null, asked = null, drills = 0; const any = Math.random;

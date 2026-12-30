@@ -13,10 +13,10 @@ import * as Season from '../src/season.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const port = Number(process.env.PORT) || 4191, url = `http://localhost:${port}/`, server = await serve(port), robot = readFileSync(new URL('./robot.js', import.meta.url), 'utf8');
 mkdirSync('shots', { recursive: true });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), errors = [], doing = {};
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), errors = [], doing = {}, pages = {};
 
 async function open(name, worker = 'block') {
-  const context = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, serviceWorkers: worker, acceptDownloads: true }), page = await context.newPage();
+  const context = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, serviceWorkers: worker, acceptDownloads: true }), page = pages[name] = await context.newPage();
   page.on('pageerror', (e) => errors.push(`${name}: ${e.stack}`));
   page.on('console', (m) => m.type() === 'error' && !/409|ERR_INTERNET/.test(m.text()) && errors.push(`${name}: ${m.text()}`)); // 409: that code is not ready yet, ask again
   page.start = async () => { await page.goto(url); await page.waitForFunction('window.scrapball', null, { timeout: 90000 }); await page.evaluate(robot); };
@@ -109,7 +109,10 @@ const plays = {
 const only = process.argv.slice(2), began = Date.now(), sec = () => Math.round((Date.now() - began) / 1000);
 // GitHub shows ::error:: lines next to the check, so a failure explains itself.
 const report = (text) => { console.log(process.env.CI ? `::error::${text.replaceAll('\n', '%0A')}` : text); process.exitCode = 1; };
-const late = setTimeout(() => { report(`Not finished after ${sec()}s. ${JSON.stringify(doing)} ${errors.join('; ')}`); process.exit(); }, 5 * 60000);
+const late = setTimeout(async () => {
+  const spent = await Promise.all(Object.entries(pages).map(([n, p]) => Promise.race([p.evaluate(() => window.spent).catch(String), p.waitForTimeout(5000)]).then((v) => [n, v])));
+  report(`Not finished after ${sec()}s on Chromium ${browser.version()}. ${JSON.stringify(doing)} ${JSON.stringify(spent)} ${errors.join('; ')}`); process.exit();
+}, (Number(process.env.LIMIT) || 300) * 1000);
 await Promise.all(Object.entries(plays).filter(([n]) => !only.length || only.includes(n)).map(async ([n, play]) => { try { const said = await play(); console.log(`${n} (${sec()}s): ${said}`); } catch (e) { report(`${n}: ${e.stack}`); } }));
 if (errors.length) report(errors.join('\n'));
 clearTimeout(late); await browser.close(); server.close();
