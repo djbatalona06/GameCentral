@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs><radialGradient id="sky" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#2f5a5c"/><stop offset="1" stop-color="#0c1a1e"/></radialGradient><clipPath id="ball"><circle cx="256" cy="250" r="138"/></clipPath></defs>
+  <rect width="512" height="512" fill="url(#sky)"/>
+  <path d="M0 512V392h52v-54h58v36h34v-66h52v88h120v-104h50v68h40v-44h56v62h50v134z" fill="#0a1417"/>
+  <g fill="#ffcf73"><path d="M66 356h12v12H66zm26 22h12v12H92zm70-48h12v12h-12zm168 0h12v12h-12zm20 30h12v12h-12zm66-4h12v12h-12zm24 30h12v12h-12z"/></g>
+  <path d="M96 70 176 300M416 70 336 300" stroke="#ffe9b8" stroke-width="54" opacity=".10"/>
+  <circle cx="256" cy="262" r="138" fill="#7d2c19"/>
+  <circle cx="256" cy="250" r="138" fill="#f7ead0"/>
+  <g clip-path="url(#ball)" fill="none" stroke="#b43c22" stroke-width="11" stroke-linecap="round"><circle cx="82" cy="250" r="124"/><circle cx="430" cy="250" r="124"/><g stroke-width="8"><path d="m176 160 30-12M192 192l32-7M203 228l33-3M204 266l33 4M196 302l31 10M180 336l28 15M336 160l-30-12M320 192l-32-7M309 228l-33-3M308 266l-33 4M316 302l-31 10M332 336l-28 15"/></g></g>
+  <path d="M283 132 214 262h42l-26 112 84-144h-46z" fill="#f0b429" stroke="#17110d" stroke-width="12" stroke-linejoin="round"/>
+</svg>
