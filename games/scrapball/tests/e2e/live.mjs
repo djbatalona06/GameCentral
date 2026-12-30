@@ -13,6 +13,8 @@ const browser = await launch();
 try {
   const page = await (await browser.newContext(PHONE)).newPage();
   const reply = await page.goto(site);
+  // The host sometimes asks visitors to prove they are people. A robot cannot see the game then.
+  assert.notEqual(reply.headers()['x-vercel-mitigated'], 'challenge', `${site} is there, but Vercel is blocking robots (Security Checkpoint), so this check cannot see the game`);
   assert.ok(reply.ok(), `${site} is not there (it answered ${reply.status()})`);
   const p = new Player(page, shots);
   await p.open(`${site}?test=1`);
