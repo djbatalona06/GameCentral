@@ -27,4 +27,8 @@ let last = performance.now();
 const frame = (now) => { requestAnimationFrame(frame); const ms = now - last; last = now; game.update(ms / 1000); view.render(); if (!document.hidden && ms < 200) view.pace(ms); };
 requestAnimationFrame(frame);
 window.scrapball = game; // the play test drives the game through this
-if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+if (import.meta.env.PROD && 'serviceWorker' in navigator && window === window.top) {
+  // What this first visit already loaded is saved too, so the second one needs no internet.
+  const loaded = () => [location.pathname, ...performance.getEntriesByType('resource').map((r) => r.name).filter((n) => n.startsWith(location.origin))];
+  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => caches.open('nightshift-1')).then((c) => Promise.allSettled([...new Set(loaded())].map((n) => c.add(n)))).catch(() => {});
+}

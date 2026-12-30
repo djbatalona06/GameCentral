@@ -20,7 +20,7 @@ export class Hud {
     teams.innerHTML = [0, 1].map((side) => `<div style="--c:${club(s, side).color}" class="${side === s.half ? 'up' : ''}"><span>${club(s, side).abbr}</span><b>${s.score[side]}</b></div>`).join('');
     document.querySelector('#bug .inning').innerHTML = `${arrow}<br>${s.inning}`;
     document.querySelector('#bug .count').innerHTML = `<span>${s.balls}-${s.strikes}</span><span>OUT${dots(Math.min(s.outs, 2), 2)}</span>`;
-    [1, 0, 2].forEach((b, i) => $('bases').children[i].classList.toggle('on', s.bases[b] >= 0));
+    [1, 2, 0].forEach((b, i) => $('bases').children[i].classList.toggle('on', s.bases[b] >= 0));
     const g = $('grudge'); g.hidden = !s.fullScrap; g.style.display = s.fullScrap ? '' : 'none'; g.lastElementChild.style.transform = `scaleX(${s.grudge / tuning.grudge.max})`; g.classList.toggle('hot', s.grudge >= 75);
   }
   card(s) {
