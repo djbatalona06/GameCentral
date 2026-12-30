@@ -248,7 +248,9 @@ Backend, accounts, cloud saves, leaderboards, multiplayer, ads, analytics, live 
 
 | Piece | Where | How it works |
 |---|---|---|
-| Cameras | `src/stage/cam.gd`, `views` in `field.json` | One set of numbers per view turns field feet into screen pixels. `tools/ballpark.js` uses the same numbers to paint a park for each view, so players always stand on the paint. |
+| Cameras | `src/stage/cam.gd`, `views` in `field.json` | One set of numbers per view turns field feet into screen pixels. Gliding is blending one set of numbers into another. |
+| Park | `src/stage/park.gd`, `ground.gdshader`, `stands.gdshader` | Drawn live from the camera's numbers, so players always stand on the paint. The ground shader works backwards: which spot on the field is this pixel looking at, and what colour is it there? |
+| Players | `src/stage/rig.gd`, `poses.json` | A pose is a list of joints. Limbs swing to the next pose on springs, and a limiter slows the whole body if any joint would jump. |
 | One rating | `Rules.rating()` | Born with it, plus career upgrades, plus dugout stars. Every rule asks here. |
 | Shirt colours | `src/stage/jersey.gdshader` | People are printed in magenta. The shader swaps the magenta for the club's colour, so one picture sheet serves eight clubs and every jersey. |
 | Meter | `src/ui/meter.gd` | Sends two numbers with the throw: power from 0 to 1, and how early or late the last tap was. The rules never see the drawing. |
@@ -277,6 +279,6 @@ Where this list and the sections above differ, this list is what the code does.
 | Rules and view | `MatchController` is the only thing that changes a match. The view hears short messages and sends back what the thumbs did. Because of that, the second phone needed no new game rules: the same messages travel over the link. |
 | Bush Connect | A WebRTC data channel, straight from phone to phone, with no STUN or TURN servers. One small Vercel Function introduces the phones. Details in [05](05-Backend-Schema.md). |
 | Hosting | Vercel, because of that function. Solo play and camera linking also work from any plain HTTPS host. |
-| Drawing | One picture sheet for players, buttons and icons, so the phone draws a busy screen in about 30 to 60 batches. There is one baked ballpark for each camera. |
+| Drawing | One picture sheet for players, buttons and icons, so the phone draws a busy screen in about 30 to 60 batches. The grass and dirt are one rectangle with a shader. |
 | Download | About 15 MB, against a budget of 25 MB. The build fails if it goes over. |
 | Not checked yet | Real phones: speed, sound, touch feel, notches, iPhone home-screen launch, and linking over real Wi-Fi and hotspots. |

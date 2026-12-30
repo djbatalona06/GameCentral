@@ -432,7 +432,7 @@ func _peek() -> String:
 		"draws": Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), "fps": Performance.get_monitor(Performance.TIME_FPS),
 		"cpu": Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, "size": [get_viewport().get_visible_rect().size.x, get_viewport().get_visible_rect().size.y],
 		"swung": view._acted and absf(view._swing_off) < 9.0, "aim": [view._aim.x, view._aim.y], "screen": [(stage.transform * stage._ball.position).x, (stage.transform * stage._ball.position).y],
-		"tantrum": stage.tantrum != null, "meter": [view._meter.step, view._meter.level(), view._meter.error()], "cam": Cam.now, "replay": view._replaying, "drill": _peek_drill(), "stage": [stage.position.x, stage.position.y]})
+		"tantrum": stage.tantrum != null, "meter": [view._meter.step, view._meter.level(), view._meter.error()], "cam": Cam.now, "lens": [Cam.c.toward, Cam.c.back, Cam.c.height, Cam.c.horizon, Cam.c.across], "replay": view._replaying, "drill": _peek_drill(), "stage": [stage.position.x, stage.position.y]})
 
 
 func _peek_drill() -> Dictionary:

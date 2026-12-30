@@ -134,7 +134,7 @@ The base play screen. Layout, nameplates, scorebug and action deck follow the se
 
 - On first entering defence, the eight resting tags fade in over half a second with a one-line hint: “Tap a name to take that fielder.” This hint appears once per match, not as a blocking dialog. If no tag is chosen, the default is visible immediately.
 - A Sign Lift reward appears as a compact chip near the batting controls, never a modal. The CPU's first pitch type name stays visible until that pitch is resolved.
-- On contact, the camera stays fixed; the active nameplate and ball carry the eye. There is no cut to a different field view that hides the nameplate.
+- On contact, the camera glides (see Version 2); the active nameplate and ball carry the eye. There is no cut to a different field view that hides the nameplate.
 - After a pitch resolves, show the banner and result first. The next pre-pitch control deck returns only after the result has been read. Repeated taps during this gap do nothing.
 - When the Grudge meter fills, a brief `SCRAP READY!` stamp appears on the meter. The comic takeover arrives after the current result, not on top of the ball.
 
@@ -210,6 +210,7 @@ Get these readable before drawing extras: the layered ballpark and field anchors
 ## Version 2
 
 - **Cameras:** in Catcher's Eyes the mitt sits at the bottom edge and the batter stands to one side, so nothing covers the ball. Name tags show only in the wide view and while the ball is live. Before the pitch, fielders are picked from a small 3 × 3 pad laid out like the field.
+- **Moving camera:** from the hit to the end of the play it glides: back and up, then after a deep ball, then back out when somebody holds it so the bases can be seen. Reduce motion turns every glide into a cut.
 - **The meter** is a paper bar with a power side and a blue accuracy band. The buttons say what the next tap does.
 - **Aim and landing marks** look different: the pitcher's aim is a yellow target, the hitter's landing mark is red.
 - **Swing report:** a small card with EARLY, GOOD or LATE in words and a picture of bat against ball.

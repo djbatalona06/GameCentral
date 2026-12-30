@@ -22,6 +22,7 @@ Beat the computer in a scrap and you also win **Toughness**: +1 hitting and +1 t
 - **Bowey and Dolly**, every club's bat dogs, sit by the field all game in their club's colours. Bowey fetches the bat after a hit.
 - **PERFECT swings.** A meter shows how well you hit the ball. Nobody is out on a perfect one, unless you send a runner too far.
 - **BENCH** swaps in one of three spare players. **SWITCH** makes you the nearest fielder. **SPECTATE** lets the computer play while you play dugout games.
+- **Players bend, the camera glides.** Arms, legs and bats swing through every step between two poses, and from the hit to the end of the play the camera follows the ball without a cut. **Reduce motion** turns both off.
 - **Ten tantrums** for striking out swinging, and **six skylines** behind the park.
 
 ## Run it
@@ -52,8 +53,9 @@ docs/              00 Brief, 01 PRD, 02 TRD, 03 App Flow, 04 UI/UX, 05 Data Sche
 ## Common changes
 - **Easier or harder:** change a number in `src/data/tuning.json`, then `npm test`. The season test says if games stop feeling like baseball.
 - **Faster or slower levels:** change `level` in `src/data/career.json`.
-- **Move a camera:** change its numbers under `views` in `src/data/field.json`, then `npm run art -- park`.
+- **Move a camera:** change its numbers under `views` in `src/data/field.json`. The park draws itself to match, so there are no pictures to remake.
 - **Rename a player or club, or change its stats:** `src/data/clubs.json`. Keep each club at 20 points; `npm test` checks.
+- **Change how a player stands or swings:** edit a pose in `src/data/poses.json`. Each one is a list of where the hands, feet and head go. No pictures to remake.
 - **Change a picture:** edit `tools/people.js` or `tools/things.js`, then `npm run art`.
 - **Change a city or a club's home city:** edit `tools/cities.js`, then `npm run art -- cities`; the club's `city` is in `clubs.json`.
 - **Change a tantrum:** `src/stage/tantrum.gd`. Each one is a short list of times and poses.

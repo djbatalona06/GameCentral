@@ -2,7 +2,9 @@
 
 **Goal in one line:** make Scrapball play and look more like a TV ball game (the feel of MLB The Show) while staying our own game: our clubs, players, art and dirty tricks.
 
-## Read this first: where we are starting from
+**Status: all built.** What each phase made and how it is checked is in [06](06-Implementation-Plan.md). Still open: frame rate on a real mid-range phone, and one cut that stays on purpose: from "behind the pitcher" to the play, because the camera has to turn round.
+
+## Read this first: where we were starting from
 
 This plan sits **on top of pull request #18**, which is not merged yet. Much of the wish list is already in it.
 

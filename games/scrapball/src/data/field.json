@@ -1,23 +1,23 @@
 {
   "views": {
     "wide": {
-      "label": "WIDE", "toward": 1, "horizon": 63, "back": 130, "focal": 1004, "height": 69.56, "center_x": 640, "across": 0, "lift": 0,
+      "label": "WIDE", "toward": 1, "horizon": 63, "back": 130, "focal": 1004, "height": 69.56, "center_x": 640, "across": 0,
       "zone": [640, 512], "half": [62, 66], "batter": [118, 640, 196], "catcher": [10, 165], "dogs": [[195, 420], [110, 432], [1085, 420], [1170, 432], 92], "deck": [318, 962, 462, 124], "ball": [0.2, 0.62]
     },
     "eyes": {
-      "label": "CATCHER'S EYES", "toward": 1, "horizon": 290, "back": 40, "focal": 1004, "height": 11.6, "center_x": 640, "across": 0, "lift": 112,
+      "label": "CATCHER'S EYES", "toward": 1, "horizon": 290, "back": 40, "focal": 1004, "height": 11.6, "center_x": 640, "across": 0,
       "zone": [640, 410], "half": [116, 122], "batter": [246, 676, 372], "catcher": [], "dogs": [[150, 452], [56, 466], [1136, 424], [1228, 434], 116], "ball": [0.24, 1.08], "mitt": true
     },
     "zone": {
-      "label": "STRIKE ZONE", "toward": 1, "horizon": 150, "back": 60, "focal": 1004, "height": 29.3, "center_x": 640, "across": 0, "lift": 14,
+      "label": "STRIKE ZONE", "toward": 1, "horizon": 150, "back": 60, "focal": 1004, "height": 29.3, "center_x": 640, "across": 0,
       "zone": [640, 440], "half": [100, 106], "batter": [212, 712, 330], "catcher": [], "dogs": [[150, 440], [58, 454], [1130, 422], [1220, 432], 108], "ball": [0.24, 0.95]
     },
     "high": {
-      "label": "STRIKE ZONE HIGH", "toward": 1, "horizon": -60, "back": 70, "focal": 1004, "height": 48.8, "center_x": 640, "across": 0, "lift": -151,
+      "label": "STRIKE ZONE HIGH", "toward": 1, "horizon": -60, "back": 70, "focal": 1004, "height": 48.8, "center_x": 640, "across": 0,
       "zone": [640, 450], "half": [92, 98], "batter": [196, 706, 300], "catcher": [], "dogs": [[250, 424], [150, 440], [1040, 414], [1140, 428], 108], "ball": [0.24, 0.88]
     },
     "behind": {
-      "label": "BEHIND PITCHER", "toward": -1, "horizon": 206, "back": 105.5, "focal": 1004, "height": 21.6, "center_x": 797, "across": -16.5, "lift": 0,
+      "label": "BEHIND PITCHER", "toward": -1, "horizon": 206, "back": 105.5, "focal": 1004, "height": 21.6, "center_x": 797, "across": -16.5,
       "zone": [640, 330], "half": [62, 66], "batter": [104, 440, 190], "catcher": [18, 150], "dogs": [[262, 430], [164, 442], [1034, 420], [1130, 432], 112], "ball": [0.6, 0.26]
     }
   },

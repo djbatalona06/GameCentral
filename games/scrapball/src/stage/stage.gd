@@ -39,16 +39,16 @@ var _trail: Array[Sprite2D] = []
 var _ball_at := Vector3.ZERO
 var _feet := Sprite2D.new()
 var _zone := Node2D.new()
-var _city: Sprite2D
-var _park: Sprite2D
+var _city := Sprite2D.new()
+var _park := Park.new()
 var _dogs: Array[Dog] = [] ## the away club's Bowey and Dolly, then the home club's
 var _errand: Tween ## Bowey going to get the bat
 var _dropped := Sprite2D.new()
+var _dropped_at := Vector2.ZERO ## in feet
 var _on_deck := Actor.new()
 var _circle := Sprite2D.new()
-var _pictures := {} ## parks already loaded
-var _crowd: Array[Sprite2D] = []
-var _crowd_top := 60.0
+var _nobody_home := false ## behind the title there is no next hitter
+var _pictures := {} ## cities already loaded
 var _mitt := Sprite2D.new()
 var _marks := Marks.new()
 var _film: Array = [] ## this play's snapshots, kept for a home run replay
@@ -58,19 +58,23 @@ var _clock := 0.0
 var _shake := 0.0
 var _puffs: Array[Sprite2D] = []
 var _held := -1
+var _picked_up := false ## somebody has had the ball this play
 var _steal := 0
 var _leads := {} ## slot -> where a runner waits for the pitch
 var _walk: Tween ## a new batter on the way to the plate
+var _late := 0.0 ## how many feet they still have to go
+var _ready_once := false ## the camera has been put somewhere
+var _hurry := 0.0 ## how fast the camera is gliding. It sets off gently
 var _zoom := 1.0
 var _focus := Vector2(640, 360)
 
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_city = _sheet()
-	_park = _sheet()
-	for i in 2:
-		_crowd.append(_sheet())
+	_city.centered = false
+	for scenery: Node2D in [_city, _park]:
+		scenery.z_index = -2 # under the players' shadows, which sit at -1
+		add_child(scenery)
 	_cut(_feet, "fx/feet", self)
 	_cut(_circle, "fx/deck", self)
 	_circle.z_index = -1
@@ -90,12 +94,11 @@ func _ready() -> void:
 	for i in 4:
 		_dogs.append(Dog.new(["bowey", "dolly"][i % 2]))
 		_bodies.add_child(_dogs[i])
-	_on_deck.visible = false
+	_on_deck.modulate.a = 0.0
 	_bodies.add_child(_on_deck)
 	_zone.draw.connect(_draw_zone)
 	add_child(_zone)
 	_cut(_mitt, "fx/mitt", self)
-	_mitt.position = Vector2(640, 716)
 	for i in 5:
 		var s := Sprite2D.new()
 		_cut(s, "fx/ball", self)
@@ -120,38 +123,68 @@ func _ready() -> void:
 	look_from("wide")
 
 
-func _sheet() -> Sprite2D:
-	var s := Sprite2D.new()
-	s.centered = false
-	s.z_index = -2 # under the players' shadows, which sit at -1
-	add_child(s)
-	return s
-
-
-## Move the camera. Everyone is put back where they were, as seen from the new place.
-func look_from(view: String) -> void:
+## Move the camera: a glide, unless the new place looks the other way, or cut asks for a jump.
+func look_from(view: String, cut := false) -> void:
 	_show_city()
-	if view == Cam.now and _park.texture:
+	if view == Cam.now and not cut and _ready_once:
 		return
-	Cam.use(view)
-	_zoom = 1.0 # a cut, not a glide
-	_focus = Vector2(640, 360)
-	var layers := [_park] + _crowd
-	for i in 3:
-		var file := "res://assets/park/%s%s.webp" % [view, ["", "_a", "_b"][i]]
-		if not _pictures.has(file):
-			_pictures[file] = load(file)
-		layers[i].texture = _pictures[file]
-		layers[i].scale = Vector2.ONE * 1760.0 / _pictures[file].get_width()
-	_city.position = Vector2(-240, -240 + Cam.c.lift)
-	_park.position = Vector2(-240, -120)
-	_crowd_top = 60.0 + Cam.c.lift
-	for c in _crowd:
-		c.position = Vector2(-240, _crowd_top)
-	_mitt.visible = Cam.c.has("mitt")
-	_zone.queue_redraw()
+	if cut or not _ready_once or Settings.calm() or Cam.views[view].toward != Cam.c.toward:
+		Cam.use(view)
+		_zoom = 1.0
+		_focus = Vector2(640, 360)
+		_ready_once = true
+		_point_the_lens()
+	else:
+		Cam.head_for(view)
+		_hurry = 0.0
 	if not state.is_empty():
 		_place_everyone()
+
+
+## Everything that depends on the camera and nothing else.
+func _point_the_lens() -> void:
+	_park.aim()
+	_city.position = Vector2(-240 - Cam.c.across * 0.3 * Cam.c.toward, -240 + _park.slide)
+	_mitt.position = Vector2(640, 716 + Cam.c.mitt_drop)
+	_mitt.visible = Cam.c.mitt_drop < 220.0
+	_zone.queue_redraw()
+
+
+## Glide towards wherever we should be watching from. Nobody walks because the camera does: they are put back down.
+func _move_camera(delta: float) -> void:
+	var change := {}
+	var view: Dictionary = Cam.views[Cam.now]
+	if Settings.calm() or view.toward < 0:
+		pass
+	elif not snapshot.is_empty():
+		change = _follow_the_ball(view)
+	elif close_up and Cam.now == "wide" and not tantrum:
+		change = {"back": 110.0, "height": 60.0}
+	elif _late > 0.0:
+		change = {"back": view.back + 8.0, "height": view.height + 4.0} # step back to let the new batter in
+	Cam.head_for(Cam.now, change)
+	if Cam.arrived() and Cam.c.hash() == Cam.goal.hash():
+		return
+	_hurry = minf(4.5, _hurry + delta * 14.0)
+	Cam.glide(1.0 if Settings.calm() else 1.0 - exp(-delta * _hurry))
+	_point_the_lens()
+	if not state.is_empty():
+		_stay_put()
+
+
+## Up the field after a deep ball, across with it, and tilted up for a high one.
+func _follow_the_ball(view: Dictionary) -> Dictionary:
+	var far := Vector2(_ball_at.x, _ball_at.y)
+	var deep := clampf((far.length() - 110.0) / 190.0, 0.0, 1.0)
+	if _picked_up:
+		deep *= 0.2 # now it is about the bases, so show them all
+	var change := {
+		"back": view.back * (1.0 - 0.75 * deep), "height": view.height * (1.0 - 0.2 * deep),
+		"across": clampf(far.x * (0.1 + 0.4 * deep), -110.0, 110.0),
+	}
+	var ball: float = view.horizon + (change.height - _ball_at.z) * view.focal / maxf(40.0, change.back + far.y)
+	change.horizon = view.horizon + clampf(120.0 - ball, 0.0, 110.0)
+	return change
 
 
 func _show_city() -> void:
@@ -260,7 +293,7 @@ func _place_everyone() -> void:
 		if _spots[i] == Data.spot(i):
 			_rest(i)
 		else:
-			_stand_at_spot(i)
+			_put_fielder(i)
 	_seat_the_dogs()
 	if not snapshot.is_empty():
 		return # the live play puts the runners down every frame
@@ -268,12 +301,34 @@ func _place_everyone() -> void:
 	var facing: float = side * Cam.c.toward
 	if _walk:
 		_walk.kill()
-	_runners[0].place(Vector2(Cam.zone().x - facing * Cam.c.batter[0], Cam.c.batter[1]), Cam.c.batter[2])
+		_late = 0.0
+	_put_batter()
 	_runners[0].strike("stance" if flight.is_empty() or _runners[0].pose == "stance" else _runners[0].pose, facing)
 	for i in 3:
 		if state.bases[i] >= 0:
 			_put_runner(_runners[i + 1], _runner_at[int(state.bases[i])])
 			_runners[i + 1].strike("stand", 1.0)
+
+
+## The batter stands beside the plate, on the side they hit from.
+func _put_batter() -> void:
+	var box: Vector4 = Cam.c.batter
+	var side := 1.0 if state_batter().bats == "R" else -1.0
+	_runners[0].place(Cam.to_screen(Vector2(box.x - side * (box.z + _late), box.y)), box.w * Cam.size_at(box.y))
+
+
+## The camera moved, so put everybody back down on their own spot. Poses are left alone.
+func _stay_put() -> void:
+	_put_dogs()
+	if not snapshot.is_empty():
+		return # the live play puts everyone down every frame
+	for i in 9:
+		_put_fielder(i)
+	_put_batter()
+	for i in 3:
+		var slot := int(state.bases[i])
+		if slot >= 0 and _runner_at.has(slot):
+			_put_runner(_runners[i + 1], _runner_at[slot])
 
 
 ## The home club's dogs sit by first base, the visitors' by third. Whoever bats next waits near their own.
@@ -282,96 +337,106 @@ func _seat_the_dogs() -> void:
 		_errand.kill()
 	_dropped.visible = false
 	for i in 4:
-		var right: bool = (i > 1) == (Cam.c.toward > 0)
-		var seat: Array = Cam.c.dogs[i % 2 + (2 if right else 0)]
-		_dogs[i].place(Vector2(seat[0], seat[1]), Cam.c.dogs[4])
 		_dogs[i].bat.visible = false
-		_dogs[i].strike("sit0", -1.0 if right else 1.0)
-	_on_deck.visible = Cam.c.has("deck")
-	_circle.visible = _on_deck.visible
-	if _on_deck.visible:
-		var right: bool = state.half == 1
-		_on_deck.place(Vector2(Cam.c.deck[int(right)], Cam.c.deck[2]), Cam.c.deck[3])
-		_on_deck.strike("stance", -1.0 if right else 1.0)
-		_circle.position = _on_deck.position
-		_circle.scale = Vector2.ONE * 0.5
+		_dogs[i].set_meta("out", 0.0)
+		_dogs[i].strike("sit0", -1.0 if _on_right(i) else 1.0)
+	_on_deck.strike("stance", -1.0 if state.half == 1 else 1.0)
+	_put_dogs()
+
+
+func _on_right(i: int) -> bool:
+	return (i > 1) == (Cam.c.toward > 0)
+
+
+## Dogs in their seats, or part of the way to the bat. "out" is how far, from 0 to 1.
+func _put_dogs() -> void:
+	for i in 4:
+		var seat: Vector3 = Cam.c["dog%d" % (i % 2 + (2 if _on_right(i) else 0))]
+		var at := Vector2(seat.x, seat.y).lerp(_dropped_at, _dogs[i].get_meta("out", 0.0))
+		_dogs[i].place(Cam.to_screen(at), seat.z * Cam.size_at(at.y))
+	_dropped.position = Cam.to_screen(_dropped_at)
+	_dropped.scale = Vector2.ONE * 0.09 * Cam.size_at(_dropped_at.y)
+	var spot: Vector3 = Cam.c["deck%d" % int(state.half)]
+	_on_deck.place(Cam.to_screen(Vector2(spot.x, spot.y)), spot.z * Cam.size_at(spot.y))
+	_circle.position = _on_deck.position
+	_circle.scale = Vector2.ONE * 0.087 * Cam.size_at(spot.y)
 
 
 ## The batting side's Bowey trots out for the bat once the hitter has run, and brings it back.
 func _fetch_the_bat() -> void:
 	if Settings.calm():
 		return
-	var dog := _dogs[int(state.half) * 2]
-	var home := dog.position
+	var i: int = int(state.half) * 2
+	var dog := _dogs[i]
 	var seated := dog.facing
-	var tall: float = Cam.c.dogs[4]
-	_dropped.position = _runners[0].position + Vector2(_runners[0].facing * 26, -4)
-	_dropped.scale = Vector2.ONE * 0.75
+	var seat: Vector3 = Cam.views.wide["dog%d" % (2 if _on_right(i) else 0)]
+	var box: Vector4 = Cam.c.batter
+	_dropped_at = Vector2(box.x - signf(_runners[0].facing) * (box.z - 3.0), box.y + 1.0)
 	_dropped.rotation = 0.16
-	var out := (_dropped.position - home).length() / 420.0
-	var trot := func(at: Vector2) -> void:
-		var moved := at - dog.position
-		dog.place(at, tall * pow(at.y / home.y, 1.3))
-		dog.run(moved.length(), signf(moved.x) if moved.x else dog.facing)
+	var feet := Vector2(seat.x, seat.y).distance_to(_dropped_at)
+	var trot := func(out: float) -> void:
+		var ran: float = absf(out - dog.get_meta("out", 0.0)) * feet * Cam.size_at(_dropped_at.y)
+		dog.run(ran, seated if out > dog.get_meta("out", 0.0) else -seated)
+		dog.set_meta("out", out)
 	_errand = create_tween()
 	_errand.tween_interval(0.45)
 	_errand.tween_callback(_dropped.show)
-	_errand.tween_method(trot, home, _dropped.position + Vector2(-seated * 40, 8), out)
+	_errand.tween_method(trot, 0.0, 0.94, feet / 55.0)
 	_errand.tween_callback(func() -> void: _dropped.hide(); dog.bat.show())
-	_errand.tween_method(trot, _dropped.position + Vector2(-seated * 40, 8), home, out)
+	_errand.tween_method(trot, 0.94, 0.0, feet / 55.0)
 	_errand.tween_callback(func() -> void: dog.strike("sit0", seated))
 
 
 ## A new batter comes in from the side of the plate they hit from.
 func _walk_up() -> void:
-	var a := _runners[0]
-	var box := a.position
-	a.position.x -= a.facing * 170
-	_walk = a.create_tween()
-	_walk.tween_property(a, "position", box, 0.5).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
-	a.act(["run0", "run1", "run2", "run3", "run4", "run5", "run6", "run7", "stance"], 0.056)
+	_late = 20.0
+	_put_batter()
+	_walk = create_tween()
+	_walk.tween_method(func(left: float) -> void: _late = left; _put_batter(), _late, 0.0, 0.5).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+	_runners[0].act(["run0", "run1", "run2", "run3", "run4", "run5", "run6", "run7", "stance"], 0.056)
 
 
 ## The empty-ish park behind the title screen.
 func loiter() -> void:
-	look_from("wide")
+	look_from("wide", true)
 	set_up(MatchState.new().to_dict())
 	_zone.visible = false
 	for i in 9:
 		_fielders[i].visible = i in [3, 5, 6, 8]
 	_runners[0].visible = false
-	_on_deck.visible = false
-	_circle.visible = false
+	_nobody_home = true
 	_dogs[0].visible = false # their seats are under the menu
 	_dogs[1].visible = false
 	show_tags(false)
 
 
 func everyone_visible() -> void:
+	_nobody_home = false
 	for a in _fielders:
 		a.visible = true
 	_dogs[0].visible = true
 	_dogs[1].visible = true
 
 
-func _stand_at_spot(i: int) -> void:
-	_fielders[i].place(Cam.to_screen(_spots[i]), Cam.tall(_spots[i]))
-	_fielders[i].visible = Cam.in_front(_spots[i])
+## Put a fielder down where they are. The catcher squats, nearer than the rest, and the closest views look out through them.
+func _put_fielder(i: int) -> void:
+	var a := _fielders[i]
+	a.visible = Cam.in_front(_spots[i])
+	if i == 1 and a.pose in ["crouch", "mitt"]:
+		var k := Cam.size_at(_spots[1].y)
+		a.visible = Cam.c.toward < 0 or Cam.c.back > 75.0
+		a.place(Cam.to_screen(_spots[1]) + Vector2(0, k), k * 18.3)
+	else:
+		a.place(Cam.to_screen(_spots[i]), Cam.tall(_spots[i]))
 
 
 func _rest(i: int) -> void:
-	var a := _fielders[i]
-	var at := Cam.to_screen(_spots[i])
 	var back: bool = Cam.c.toward < 0
-	a.visible = Cam.in_front(_spots[i])
 	if i == 1 and _spots[1].distance_to(Data.spot(1)) < 2.0:
-		a.visible = not Cam.c.catcher.is_empty() # the closest views look out through the catcher
-		if a.visible:
-			a.place(at + Vector2(0, Cam.c.catcher[0]), Cam.c.catcher[1])
-			a.strike("mitt" if back else "crouch", 1.0)
-		return
-	a.place(at, Cam.tall(_spots[i]))
-	a.strike(("set_back" if back else "set") if i == 0 and snapshot.is_empty() else "ready", 1.0)
+		_fielders[1].strike("mitt" if back else "crouch", 1.0)
+	else:
+		_fielders[i].strike(("set_back" if back else "set") if i == 0 and snapshot.is_empty() else "ready", 1.0)
+	_put_fielder(i)
 
 
 ## Between pitches: fielders jog home and runners take their leads.
@@ -383,8 +448,8 @@ func _settle_in(delta: float) -> void:
 			continue
 		var was := _spots[i]
 		_spots[i] = was.move_toward(home, delta * maxf(12.0, far * 2.8))
-		_stand_at_spot(i)
 		_fielders[i].run(minf(was.distance_to(_spots[i]), delta * 30.0), Cam.c.toward * (1.0 if home.x >= was.x else -1.0))
+		_put_fielder(i)
 		if _spots[i] == home:
 			_rest(i)
 	for i in 3:
@@ -503,12 +568,14 @@ func contact(hard: bool) -> void:
 	_zone.visible = false
 	_marks.clear()
 	var bat_at := _ball.position
-	if Cam.now != "wide":
-		look_from("wide")
+	var turned: bool = Cam.c.toward < 0
+	look_from("wide")
+	if turned or Settings.calm(): # that was a cut, so find the ball again
 		bat_at = Cam.zone_point(flight.x, flight.y) if flight else Cam.zone_point(0, 0)
 		for ball: Sprite2D in [_ball] + _trail:
 			ball.position = bat_at
 	flight = {}
+	_picked_up = false
 	burst(bat_at, 1.25 if hard else 0.7)
 	Sound.play("crack" if hard else "tink", 1.0 if hard else 0.85)
 	Sound.buzz(35 if hard else 15)
@@ -517,7 +584,7 @@ func contact(hard: bool) -> void:
 	_excited = 1.0
 	# Start the hit exactly where the pitch was drawn, so the ball never jumps.
 	var k := Cam.size_at(0.0)
-	_ball_at = Vector3((bat_at.x - Cam.c.center_x) / k, 0, Cam.c.height - (bat_at.y - Cam.c.horizon) / k)
+	_ball_at = Vector3(Cam.c.across + (bat_at.x - Cam.c.center_x) / k, 0, Cam.c.height - (bat_at.y - Cam.c.horizon) / k)
 	if _runners[0].pose not in SWINGING:
 		_runners[0].act(["swing", "sweep", "follow"], 0.05)
 	_fetch_the_bat()
@@ -562,6 +629,7 @@ func follow(snap: Dictionary) -> void:
 			_fielders[_held].act(["cock", "throw"], 0.06, 1.0 if snap.ball[0] >= _spots[_held].x else -1.0)
 			Sound.play("throw")
 		_held = held
+		_picked_up = _picked_up or held >= 0
 
 
 func _follow_live(delta: float) -> void:
@@ -574,16 +642,14 @@ func _follow_live(delta: float) -> void:
 		var a := _fielders[i]
 		var moved := was.distance_to(_spots[i])
 		_busy[i] -= delta
-		if _busy[i] > 0.0:
-			a.place(Cam.to_screen(_spots[i]), Cam.tall(_spots[i]))
-		elif moved > delta * 3.0:
-			a.place(Cam.to_screen(_spots[i]), Cam.tall(_spots[i]))
-			a.run(moved, 1.0 if want.x >= was.x else -1.0)
-		elif i == _held:
-			a.place(Cam.to_screen(_spots[i]), Cam.tall(_spots[i]))
-			a.strike("stand", 1.0)
-		else:
-			_rest(i)
+		if _busy[i] <= 0.0:
+			if moved > delta * 3.0:
+				a.run(moved, 1.0 if want.x >= was.x else -1.0)
+			elif i == _held:
+				a.strike("stand", 1.0)
+			else:
+				_rest(i)
+		_put_fielder(i)
 	var up: int = state.bat_index[state.half]
 	var seen := {}
 	for r: Array in snapshot.r:
@@ -594,9 +660,17 @@ func _follow_live(delta: float) -> void:
 		var was: float = _runner_at.get(slot, r[1])
 		_runner_at[slot] = lerpf(was, r[1], body)
 		var moved := absf(_runner_at[slot] - was) * 90.0
-		if index == 0 and r[1] < 0.02:
-			continue
-		_put_runner(a, _runner_at[slot])
+		if index == 0 and r[1] < 0.3: # out of the box and onto the line, a step at a time
+			_put_batter()
+			var box := [a.position, a.scale.x * Actor.FULL]
+			var onto := smoothstep(0.02, 0.3, _runner_at[slot])
+			_put_runner(a, _runner_at[slot])
+			a.place(box[0].lerp(a.position, onto), lerpf(box[1], a.scale.x * Actor.FULL, onto))
+			a.visible = true
+			if r[1] < 0.02:
+				continue
+		else:
+			_put_runner(a, _runner_at[slot])
 		var ahead: float = signf(r[2] - r[1])
 		var dir := LivePlay.runner_at(minf(4.0, r[1] + 0.05)).x - LivePlay.runner_at(r[1]).x
 		if absf(r[2] - r[1]) < 0.09 and ahead != 0.0 and r[1] > 1.2:
@@ -624,7 +698,7 @@ func _show_ball() -> void:
 	var at := Cam.to_screen(flat, _ball_at.z)
 	_leave_trail(at, size, _held < 0)
 	_ball.visible = true
-	_ball.scale = Vector2.ONE * size
+	_ball.scale = _ball.scale.lerp(Vector2.ONE * size, 0.3)
 	_ball.rotation += 0.2 if _held < 0 else 0.0
 	_ball_shadow.visible = _held < 0
 	_ball_shadow.position = Cam.to_screen(flat)
@@ -698,17 +772,26 @@ func celebrate(events: Array) -> void:
 
 func _lose_it(which: int) -> void:
 	_calm_down()
-	look_from("wide")
+	look_from("wide", true)
 	_zone.visible = false
 	var a := _runners[0]
-	tantrum = Tantrum.new(which, state.clubs[state.half], state_batter(), a.position, Cam.c.batter[2], a.facing)
+	tantrum = Tantrum.new(which, state.clubs[state.half], state_batter(), a.position, a.scale.x * Actor.FULL, a.facing)
 	a.visible = false
 	add_child(tantrum)
 
 
+## The next hitter comes and goes softly, because the close views leave them out.
+func _show_next_hitter(delta: float) -> void:
+	var on: bool = Cam.goal.has_deck and not _nobody_home
+	_on_deck.modulate.a = move_toward(_on_deck.modulate.a, float(on), 1.0 if Settings.calm() else delta * 8.0)
+	_circle.modulate.a = _on_deck.modulate.a
+	_on_deck.visible = _on_deck.modulate.a > 0.0
+	_circle.visible = _on_deck.visible
+
+
 ## Is this where the next hitter is waiting? Tapping them opens the bench.
 func on_deck_at(at: Vector2) -> bool:
-	return _on_deck.visible and Rect2(_on_deck.position - Vector2(56, 130), Vector2(112, 146)).has_point(at)
+	return _on_deck.modulate.a > 0.5 and Rect2(_on_deck.position - Vector2(56, 130), Vector2(112, 146)).has_point(at)
 
 
 func state_batter() -> Dictionary:
@@ -728,7 +811,7 @@ func can_replay() -> bool:
 
 
 func replay() -> void:
-	look_from("zone")
+	look_from("zone", true)
 	_film_at = 0.0
 	snapshot = _film[0]
 	_held = -1
@@ -739,7 +822,7 @@ func replay() -> void:
 		_spots[i] = Vector2(snapshot.f[i * 2], snapshot.f[i * 2 + 1])
 	_ball_at = Vector3(0, 0, 3)
 	_runners[0].visible = true
-	_runners[0].place(Vector2(Cam.zone().x - _runners[0].facing * Cam.c.batter[0], Cam.c.batter[1]), Cam.c.batter[2])
+	_put_batter()
 	_runners[0].strike("follow")
 	Sound.play("crack")
 
@@ -791,44 +874,29 @@ func burst(at: Vector2, size: float) -> void:
 	t.tween_callback(s.hide)
 
 
-## Follows the play: close on the batter, wide for the infield, in tight on a ball to the outfield.
-func _aim_camera(delta: float) -> void:
-	var zoom := 1.0
-	var focus := Vector2(640, 360)
+## The stage itself only moves to fit the dugout's window, or to lean in on a tantrum. The rest is the camera's job.
+func _frame(delta: float) -> void:
 	if window.has_area():
 		position = window.position
 		scale = Vector2.ONE * window.size.x / 1280.0
 		return
-	if tantrum:
-		zoom = 1.0 if tantrum.indoors else 1.6
-		focus = Vector2(640, 360) if tantrum.indoors else Vector2(640, 555)
-	elif Cam.now != "wide":
-		pass # the close views are already where they should be
-	elif close_up:
-		zoom = 1.18
-		focus = Vector2(640, 420)
-	elif not snapshot.is_empty() and not Settings.calm():
-		var deep := clampf((Vector2(_ball_at.x, _ball_at.y).length() - 130.0) / 130.0, 0.0, 1.0)
-		if _held >= 0:
-			deep *= 0.45 # show the bases again, so there is somewhere to throw
-		zoom = 1.0 + 0.42 * deep
-		focus = focus.lerp(Cam.to_screen(Vector2(_ball_at.x, _ball_at.y), _ball_at.z * 0.5), deep)
+	var close := tantrum != null and not tantrum.indoors
 	var k := 1.0 if Settings.calm() else 1.0 - exp(-delta * 3.6)
-	_zoom = lerpf(_zoom, zoom, k)
-	_focus = _focus.lerp(focus, k)
+	_zoom = lerpf(_zoom, 1.6 if close else 1.0, k)
+	_focus = _focus.lerp(Vector2(640, 555) if close else Vector2(640, 360), k)
 	var half := screen / _zoom / 2.0
-	var edge := _park.position + _park.texture.get_size() * _park.scale
-	var at := _focus.clamp(_park.position + half, (edge - half).max(_park.position + half))
+	var at := _focus.clamp(Park.SHEET.position + half, (Park.SHEET.end - half).max(Park.SHEET.position + half))
 	scale = Vector2.ONE * _zoom
 	position = screen / 2.0 - at * _zoom
 
 
 func _process(delta: float) -> void:
 	_clock += delta
+	_move_camera(delta)
 	if not Settings.calm():
 		_excited = maxf(0.0, _excited - delta * 0.5)
-		for i in 2:
-			_crowd[i].position.y = _crowd_top - absf(sin(_clock * (3.0 + _excited * 6.0) + i * 1.6)) * (1.5 + _excited * 9.0)
+		var hop := Vector2(sin(_clock * (3.0 + _excited * 6.0)), sin(_clock * (3.0 + _excited * 6.0) + 1.6)).abs()
+		_park.bob(hop * (1.5 + _excited * 9.0))
 		_shake = maxf(0.0, _shake - delta * 6.0)
 		_bodies.position = Vector2(sin(_clock * 90) * 6, cos(_clock * 70) * 5) * _shake
 	if not flight.is_empty():
@@ -851,6 +919,7 @@ func _process(delta: float) -> void:
 		_follow_live(delta)
 	if snapshot.is_empty() and not state.is_empty():
 		_settle_in(delta)
+	_show_next_hitter(delta)
 	_halo.queue_redraw()
-	_aim_camera(delta)
+	_frame(delta)
 	_move_tags()
