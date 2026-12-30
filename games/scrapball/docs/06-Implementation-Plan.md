@@ -28,17 +28,20 @@ Each phase ends with a check that has to pass before the next one starts.
 
 ## Version 3: the show update
 
-Phases 1 and 2 of the show plan (`07-The-Show-Update.md`), plus the dogs, cities, tantrums and contact meter. Still to do from that plan: jointed players and a park the camera can glide through.
+All of the show plan (`07-The-Show-Update.md`), plus the dogs, cities, tantrums and contact meter.
 
 | # | Phase | What it makes | How it is checked |
 |---|---|---|---|
 | 15 | SWITCH, bench, spectate | Save layout 3, `Data.batter` and `Data.fielder` read the lineup | Old saves load; nobody returns; `the bench`, `spectating at bat` and `switch to the nearest fielder` in the browser |
 | 16 | Perfect swings | `Rules.quality`, `LivePlay.safe` | 960 perfect hits with nobody out, then the same balls with greedy runners |
 | 17 | The show | `tantrum.gd`, `dog.gd`, `tools/dogs.js`, `tools/cities.js` | `taking strike three badly` plays all ten |
+| 18 | Jointed players | `rig.gd`, `poses.json` | `app_test`: 400 random moves, no joint jumps 12 pixels in a frame (batter in the wide view) |
+| 19 | Live park, gliding camera | `park.gd`, `cam.gd`, two shaders | `app_test`: the glide never leaps and lands exactly; in the browser, the camera is read on every frame of a live play |
 
 ## Phase 8: the phone checklist
 
 - [ ] iPhone (Safari) and Android (Chrome): add to Home Screen, turn on airplane mode, open, continue a game.
+- [ ] A long fly ball stays smooth on a mid-range phone (aim for 60 frames a second). The park is now drawn live, so this matters more than before.
 - [ ] Sound starts after the first tap and stops when the phone locks.
 - [ ] Nothing hides behind the notch or the bottom bar.
 - [ ] Two phones on home Wi-Fi link from the nearby list.

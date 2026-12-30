@@ -358,6 +358,16 @@ const scenes = {
     await p.jump({ ...s, rng: 12, clubs: ['grifters', 'haymakers'], benched: [false, true], selected: -1 });
     await p.until((g) => g.mode === 4, 'the ball in play');
     await p.tap('TAKE THE FIELD');
+    // From contact on the camera glides after the ball: every frame it is a little further on, and it never turns round.
+    const seen = await p.page.evaluate(() => new Promise((ok) => {
+      const all = [];
+      const look = () => { scrapball.peek(); const g = JSON.parse(scrapball.answer); if (g.mode !== 4 || g.replay || all.length > 600) return ok(all); all.push([performance.now(), ...g.lens]); requestAnimationFrame(look); };
+      look();
+    }));
+    const steps = seen.slice(1).map((v, i) => Math.abs(v[2] - seen[i][2]) / Math.max(16, v[0] - seen[i][0]));
+    assert.ok(seen.every((v) => v[1] === 1), 'the camera never turns round');
+    assert.ok(Math.min(...seen.map((v) => v[2])) < 70, 'it flies up the field');
+    assert.ok(Math.max(...steps) < 0.6, `and it never jumps: ${Math.max(...steps).toFixed(2)} feet in a millisecond`);
     await p.until((g) => g.replay && g.cam === 'zone', 'the replay', 25);
     await sleep(500);
     await p.shot('replay');

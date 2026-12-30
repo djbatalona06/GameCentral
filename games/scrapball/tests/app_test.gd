@@ -297,6 +297,69 @@ func test_a_home_run_waits_to_be_seen() -> void:
 	c.free()
 
 
+## The whole point of jointed players: whatever pose comes next, no joint may leap. Measured on a batter in the wide view.
+func test_no_joint_jumps() -> void:
+	var a := Actor.new()
+	a.dress("grifters", {"name": "X", "power": 1.0})
+	a.place(Vector2.ZERO, 196)
+	a.strike("ready", 1.0)
+	var worst := [0.0, ""]
+	var was := a.rig.joints()
+	var names: Array = Rig.poses.keys()
+	var dice := Rng.new(3)
+	for n in 400:
+		var pose: String = names[dice.pick(names.size())]
+		var way := 1.0 if dice.pick(2) else -1.0
+		if n % 4 == 0:
+			a.act(["coil", "cut", "swing", "swing", "sweep", "follow"], 0.045, way)
+		elif n % 4 != 1:
+			a.strike(pose, way)
+		for frame in 5 + dice.pick(25):
+			if n % 4 == 1:
+				a.run(28.0 / 60.0, way)
+			a._process(1.0 / 60.0)
+			var now := a.rig.joints()
+			for i in now.size():
+				var jump := (now[i] * a.rig.scale).distance_to(was[i] * a.rig.scale) * Rig.UNIT * a.scale.x
+				if jump > worst[0]:
+					worst = [jump, a.pose]
+			was = now
+	t.ok(worst[0] < 12.0, "no joint jumps 12 pixels in one frame: %.1f in %s" % worst)
+	t.ok(worst[0] > 6.0, "and they do move: %.1f" % worst[0])
+	a.strike("cheer", 1.0)
+	for frame in 90:
+		a._process(1.0 / 60.0)
+	t.ok(not a.rig.awake and a.rig.joints()[5].distance_to(Vector2(-25, -99)) < 0.2, "a held pose is reached, and then costs nothing")
+	Settings.values.reduce_motion = true
+	a.strike("slide", -1.0)
+	t.ok(not a.rig.awake and a.rig.joints()[2].is_equal_approx(Vector2(28, -34)), "with reduce motion on, poses change at once")
+	Settings.values.reduce_motion = false
+	a.free()
+
+
+func test_every_pose_can_be_drawn() -> void:
+	for pose: String in Rig.poses:
+		for side: float in [1.0, -1.0]:
+			var p: Dictionary = Rig.poses[pose]
+			var at := Rig.joints_of(Rig.posture(pose, side))
+			for i in 2:
+				t.ok(at[5 + i * 3].distance_to(Vector2(p.hands[i][0] * side, p.hands[i][1])) < 0.1 and at[11 + i * 3].distance_to(Vector2(p.feet[i][0] * side, p.feet[i][1])) < 0.1, "%s: hands and feet are where the table says" % pose)
+		t.ok(Look.frames.has("part/torso_" + Rig.poses[pose].view), "%s has a shirt" % pose)
+
+
+func test_the_camera_glides() -> void:
+	Cam.use("eyes")
+	Cam.head_for("wide")
+	var was := Cam.to_screen(Vector2.ZERO)
+	var far := 0.0
+	for frame in 180:
+		Cam.glide(1.0 - exp(-minf(4.5, frame * 14.0 / 60.0) / 60.0)) # it sets off gently, as in Stage._move_camera
+		far = maxf(far, was.distance_to(Cam.to_screen(Vector2.ZERO)))
+		was = Cam.to_screen(Vector2.ZERO)
+	t.ok(far < 30.0, "home plate slides, never leaps: %.1f" % far)
+	t.ok(Cam.arrived() and Cam.zone().distance_to(Vector2(640, 512)) < 1.0 and Cam.half().distance_to(Vector2(62, 66)) < 0.5, "and it ends up exactly where the wide view says")
+
+
 func test_cameras_and_clubs() -> void:
 	for view: String in Data.field.views:
 		Cam.use(view)

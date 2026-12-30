@@ -35,7 +35,6 @@ if (!only || only === 'atlas') {
   save('assets/atlas.png', atlas.image);
   writeFileSync(join(root, 'assets/atlas.json'), JSON.stringify(atlas.frames));
 }
-if (!only || only === 'park') for (const view of Object.keys(JSON.parse(readFileSync(join(root, 'src/data/field.json'))).views)) for (const [name, data] of Object.entries(await page.evaluate((v) => makePark(v), view))) save(`assets/${name}`, data);
 if (!only || only === 'cities') for (const id of await page.evaluate(() => CITIES)) save(`assets/city/${id}.webp`, await page.evaluate((c) => makeCity(c), id));
 if (!only || only === 'icons') for (const [name, data] of Object.entries(await page.evaluate(() => makeIcons()))) save(name, data);
 await browser.close();
