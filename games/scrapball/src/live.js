@@ -1,7 +1,7 @@
 // One ball in play, from the crack of the bat until everyone stops running.
 // Runs at a fixed 60 steps a second in field feet: home plate is 0,0 and y points to centre field.
-// A port of the original's src/core/live_play.gd.
-import { Rng, tuning, field, clamp, lerp, rating, fielder, batterAt, club } from './rules.js';
+// Two linked phones each run this from the same start with the same taps, so it must give the same answer on both.
+import { Rng, tuning, field, clamp, lerp, rating, fielder, batterAt, club, person } from './rules.js';
 
 export const DT = 1 / 60;
 const GRAVITY = 32.2, DRAG = 0.0017, PATH_TICKS = 600, REPLAN = 12;
@@ -9,12 +9,15 @@ export const LOOSE = 0, HELD = 1, THROWN = 2;
 const F = tuning.field;
 
 export const base = (i) => field.bases[i];
-export const fence = (x, y) => lerp(field.fence.corner, field.fence.center, Math.max(0, Math.cos(2 * Math.atan2(x, y))));
+export const fence = (x, y) => lerp(field.fence.corner, field.fence.center, Math.max(0, same(Math.cos(2 * same(Math.atan2(x, y))))));
 export function runnerAt(p) {
   const i = clamp(Math.floor(p), 0, 3), a = base(i), b = base(i + 1);
   return [lerp(a[0], b[0], p - i), lerp(a[1], b[1], p - i)];
 }
-const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+// Phones may disagree on the last digit of a sine or a logarithm, so those are rounded before anyone uses them.
+const same = (v) => Math.round(v * 1e9) / 1e9;
+const len = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z);
+const dist = (a, b) => len(a[0] - b[0], a[1] - b[1]);
 const towards = (a, b, step) => { const d = dist(a, b); return d <= step || d < 1e-9 ? [b[0], b[1]] : [a[0] + ((b[0] - a[0]) / d) * step, a[1] + ((b[1] - a[1]) / d) * step]; };
 const active = (r) => !r.out && !r.done;
 
@@ -26,7 +29,7 @@ export class LivePlay {
       slideDue: -1, slideTried: false, queued: 0,
       path: [], stepNo: 0, pathFrom: 0, landed: 0, rest: 0, best: [], chaser: -1, cover: {}, safe: !!contact.perfect,
       hard: clamp((contact.speed - 60) / 50, 0, 1), outsBefore: s.outs, runsToWin: 99,
-      humanField: s.humans[1 - s.half], humanBat: s.humans[s.half], autoPick: false, sureHands: club(s, 1 - s.half).perk.errors ?? 1,
+      humanField: person(s, 1 - s.half), humanBat: person(s, s.half), autoPick: false, sureHands: club(s, 1 - s.half).perk.errors ?? 1,
       fullScrap: s.fullScrap, hitBases: 0, caught: false, noHit: false, forceEnded: false, homer: false,
       throwFrom: [0, 0], throwBase: 0, throwTime: 0, throwTotal: 1, carry: 0, relayAt: -1, brokenUp: false, still: 0,
     });
@@ -41,8 +44,8 @@ export class LivePlay {
       const r = this.addRunner(s, s.bases[i], i + 1);
       if (stealFrom === i + 1) { r.p += F.steal_lead ?? 0; r.goal = i + 2; }
     }
-    const up = (contact.launch * Math.PI) / 180, side = (contact.spray * Math.PI) / 180, v = contact.speed * 1.467, flat = Math.cos(up) * v;
-    this.fly([0, 0, 3], [Math.sin(side) * flat, Math.cos(side) * flat, Math.sin(up) * v]);
+    const up = (contact.launch * Math.PI) / 180, side = (contact.spray * Math.PI) / 180, v = contact.speed * 1.467, flat = same(Math.cos(up)) * v;
+    this.fly([0, 0, 3], [same(Math.sin(side)) * flat, same(Math.cos(side)) * flat, same(Math.sin(up)) * v]);
     this.plan();
     this.selected = s.selected;
     if (this.humanField && this.selected < 0) { this.autoPick = true; this.selected = this.nearest(); }
@@ -69,10 +72,10 @@ export class LivePlay {
     let [x, y, z] = from, [vx, vy, vz] = velocity;
     for (let i = 0; i < PATH_TICKS; i++) {
       if (z > 0 || vz > 0) {
-        const k = 1 - Math.hypot(vx, vy, vz) * DRAG * DT;
+        const k = 1 - len(vx, vy, vz) * DRAG * DT;
         vx *= k; vy *= k; vz = vz * k - GRAVITY * DT;
       } else {
-        const slow = Math.max(0, 1 - (17 * DT) / Math.max(0.01, Math.hypot(vx, vy)));
+        const slow = Math.max(0, 1 - (17 * DT) / Math.max(0.01, len(vx, vy)));
         vx *= slow; vy *= slow; vz = 0;
         if (vx * vx + vy * vy < 0.01) { this.rest = i; this.path[i] = [x, y, z]; break; }
       }
@@ -82,7 +85,7 @@ export class LivePlay {
         if (this.landed < 0) this.landed = this.stepNo + i;
         if (vz < 0) { vx *= 0.78; vy *= 0.78; vz = vz < -7 ? -vz * 0.42 : 0; }
       }
-      const far = Math.hypot(x, y), wall = fence(x, y);
+      const far = len(x, y), wall = fence(x, y);
       if (!this.homer && far >= wall) {
         if (z > field.fence.height && this.landed < 0) this.homer = true;
         else {
@@ -101,7 +104,7 @@ export class LivePlay {
 
   // ---------------------------------------------------------------- fielders
 
-  get steered() { return Math.hypot(...this.steer) > 0.1; }
+  get steered() { return len(...this.steer) > 0.1; }
 
   // Decides who chases the ball and who covers each base.
   plan() {
@@ -140,6 +143,11 @@ export class LivePlay {
     return [Math.max(this.rest + this.pathFrom - this.stepNo, wait + Math.ceil(dist(f.at, last) / perStep)), [last[0], last[1]]];
   }
   nearest() { let n = 0; this.best.forEach((b, i) => { if (b[0] < this.best[n][0]) n = i; }); return n; }
+  // Somebody got up from the dugout, or sat down in it, while the ball was rolling.
+  handOver(toPerson) {
+    Object.assign(this, { humanField: toPerson, autoPick: toPerson, queued: 0, steer: [0, 0] });
+    this.selected = !toPerson ? -1 : this.mode === LOOSE ? this.nearest() : Math.max(this.holder, 0);
+  }
   // Who SWITCH jumps to: the soonest fielder, or the next one if you already are them.
   nextBest() {
     if (this.mode !== LOOSE) return -1;
@@ -156,7 +164,7 @@ export class LivePlay {
   }
 
   moveFielders() {
-    const pull = Math.hypot(...this.steer);
+    const pull = len(...this.steer);
     this.fielders.forEach((f, i) => {
       if (f.stun > 0) { f.stun -= DT; return; }
       let target = f.at, speed = f.speed;
@@ -166,7 +174,7 @@ export class LivePlay {
       else if (i === this.chaser) target = this.best[i][1];
       else for (const b in this.cover) if (this.cover[b] === i) target = base(+b);
       f.at = towards(f.at, target, speed * DT);
-      const far = Math.hypot(...f.at), max = fence(...f.at) - 3;
+      const far = len(...f.at), max = fence(...f.at) - 3;
       if (far > max) f.at = [(f.at[0] / far) * max, (f.at[1] / far) * max];
     });
   }
@@ -175,13 +183,13 @@ export class LivePlay {
     const [bx, by, bz] = this.ball, inAir = this.landed < 0 || this.stepNo < this.landed;
     if (bz > 8 || this.time < 0.2 || (this.safe && inAir)) return;
     const a = this.onPath(this.stepNo), b = this.onPath(this.stepNo + 1);
-    const pace = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / DT, reach = pace > 85 ? F.liner_reach : F.reach;
+    const pace = len(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / DT, reach = pace > 85 ? F.liner_reach : F.reach;
     for (let i = 0; i < 9; i++) {
       const f = this.fielders[i];
       if (f.stun > 0 || dist(f.at, this.ball) > reach * (i === this.selected ? 1.3 : 1)) continue;
       if (this.rng.chance((F.error_base + F.error_hard * this.hard * Math.max(0, 1 - f.glove)) * this.sureHands)) {
         const angle = this.rng.unit() * 2 * Math.PI, kick = this.rng.between(10, 22);
-        this.error(f, [bx, by, 0.5], [Math.cos(angle) * kick, Math.sin(angle) * kick], 0.8);
+        this.error(f, [bx, by, 0.5], [same(Math.cos(angle)) * kick, same(Math.sin(angle)) * kick], 0.8);
         return;
       }
       if (inAir) {
@@ -373,7 +381,7 @@ export class LivePlay {
     this.time += DT;
     if (this.mode === LOOSE) {
       this.ball = this.onPath(this.stepNo).slice();
-      if (this.homer && Math.hypot(this.ball[0], this.ball[1]) >= fence(this.ball[0], this.ball[1])) return this.clearTheFence();
+      if (this.homer && len(this.ball[0], this.ball[1]) >= fence(this.ball[0], this.ball[1])) return this.clearTheFence();
       this.tryPickup();
     } else if (this.mode === THROWN) this.flyThrow();
     else { this.heldFor += DT; this.ball = [...this.fielders[this.holder].at, 4]; }

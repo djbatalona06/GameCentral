@@ -1,4 +1,4 @@
-// The rulebook tests. `UPDATE=1 npm test` also rewrites tests/golden.json, which the Rust version must match pitch for pitch.
+// The rulebook tests. `UPDATE=1 npm test` also rewrites tests/golden.json, a record of five whole games: if a change moves them, the game plays differently.
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import test from 'node:test';
@@ -101,4 +101,50 @@ test('the golden games have not changed', () => {
   const file = new URL('./golden.json', import.meta.url);
   if (process.env.UPDATE) writeFileSync(file, JSON.stringify(games, null, 1));
   assert.deepEqual(games, JSON.parse(readFileSync(file, 'utf8')));
+});
+test('the bench: anyone who comes out stays out', () => {
+  const s = R.newMatch({});
+  assert.ok(!R.sub(s, 0, 4, 9), 'only the batter or a runner');
+  assert.ok(R.sub(s, 0, 0, 9) && R.batter(s).name === R.clubs.haymakers.bench[0].name);
+  assert.ok(!R.sub(s, 0, 0, 9) && !R.canSub(s, 0, 0, 0) && R.legal(s));
+  const ss = R.slotAt(s, 1, 5);
+  assert.ok(R.sub(s, 1, ss, 11) && R.fielder(s, 1, 5).name === R.clubs.grifters.bench[2].name && s.selected === 5);
+});
+test('dugout stars lift the bats once, until that side has batted', () => {
+  const s = R.newMatch({}), who = R.player('grifters', 0);
+  assert.ok(!R.finishDrill(s, 1, 0, 3), 'not while playing');
+  s.benched[1] = true;
+  assert.ok(R.finishDrill(s, 1, 0, 3) && !R.finishDrill(s, 1, 0, 3));
+  assert.equal(R.rating(s, 1, who, 'power'), who.power, 'not while fielding');
+  for (let i = 0; i < 9; i++) take(s, STRIKE);
+  assert.ok(R.rating(s, 1, who, 'power') > who.power + 0.2 && !s.benched[1]);
+});
+test('sign lift: the right signs give away the first pitch', () => {
+  const s = R.newMatch({}); s.phase = R.BREAK; s.half = 1;
+  R.leaveBreak(s);
+  assert.equal(s.phase, R.SIGNS);
+  const signs = R.signSequence(s);
+  assert.ok(signs.length >= 3 && signs.length <= 5);
+  const wrong = structuredClone(s); R.leaveSigns(wrong, signs.slice(1)); assert.equal(wrong.signReward, false);
+  R.leaveSigns(s, signs);
+  assert.ok(s.signReward && s.phase === R.BATTING);
+  take(s, BALL); assert.equal(s.signReward, false);
+});
+test('practice never ends', () => {
+  let s = R.practice(R.newMatch({}), 0);
+  for (let i = 0; i < 40; i++) { take(s, STRIKE); s = R.practice(s, 0); assert.ok(s.phase === R.PITCHING && s.outs === 0 && R.legal(s)); }
+});
+test('made-up games from a file or another phone are refused', () => {
+  const s = R.newMatch({});
+  assert.ok(R.legal(s) && R.legal(JSON.parse(JSON.stringify(s))));
+  for (const bad of [null, {}, { ...s, v: 1 }, { ...s, clubs: ['owls', '__proto__'] }, { ...s, score: [3, 0] }, { ...s, bases: [9, -1, -1] }, { ...s, highlights: ['<img>'] }, { ...s, outs: 0.5 }, { ...s, lineup: [[1, 1, 2, 3, 4, 5, 6, 7, 8], s.lineup[1]] }, { ...s, batIndex: [0, 12] }]) assert.equal(R.legal(bad), false);
+});
+test('two phones playing one ball agree to the last inch', () => {
+  for (let seed = 1; seed < 60; seed++) {
+    const s = R.newMatch({ seed: seed * 991, humans: [true, true] }), c = { speed: 70 + (seed % 40), launch: seed % 35, spray: (seed * 7) % 80 - 40, hard: false };
+    const a = new LivePlay(s, c), b = new LivePlay(JSON.parse(JSON.stringify(s)), JSON.parse(JSON.stringify(c))), log = [];
+    while (!a.over) { if (a.stepNo % 40 === 7) { a.steer = [0.5, -0.25]; log.push([a.stepNo, [0.5, -0.25]]); } a.step(); }
+    while (!b.over) { if (log[0]?.[0] === b.stepNo) b.steer = log.shift()[1]; b.step(); }
+    assert.deepEqual([a.ball, a.outs, a.finalBases(), a.rng.state], [b.ball, b.outs, b.finalBases(), b.rng.state]);
+  }
 });
