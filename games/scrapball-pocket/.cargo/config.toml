@@ -1,0 +1,3 @@
+# The web page hands these functions to the game when it starts, so the linker should not worry that they are missing.
+[target.wasm32-unknown-unknown]
+rustflags = ["-C", "link-arg=--allow-undefined"]
