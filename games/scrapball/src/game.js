@@ -625,7 +625,7 @@ export class Game {
     view.light(0, -60, 60);
     await this.until(() => L.over || link?.inbox.some((m) => m.t === 'sync') || (v0.homer && this.time - start > 0.4 && L.homer === false));
     if (L.homer) await this.until(() => L.over || link?.inbox.some((m) => m.t === 'sync'));
-    L.close(); hud.tools(false);
+    link?.catchUp(L); L.close(); hud.tools(false);
     hud.buttons([]); hud.tip(''); this.mode = null; this.steer = [0, 0];
     const events = R.finishLive(s, L);
     hud.bug(s);

@@ -13,19 +13,19 @@ import * as Season from '../src/season.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const port = Number(process.env.PORT) || 4191, url = `http://localhost:${port}/`, server = await serve(port), robot = readFileSync(new URL('./robot.js', import.meta.url), 'utf8');
 mkdirSync('shots', { recursive: true });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), errors = [];
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), errors = [], doing = {};
 
 async function open(name, worker = 'block') {
   const context = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, serviceWorkers: worker, acceptDownloads: true }), page = await context.newPage();
   page.on('pageerror', (e) => errors.push(`${name}: ${e.stack}`));
   page.on('console', (m) => m.type() === 'error' && !/409|ERR_INTERNET/.test(m.text()) && errors.push(`${name}: ${m.text()}`)); // 409: that code is not ready yet, ask again
   page.start = async () => { await page.goto(url); await page.waitForFunction('window.scrapball', null, { timeout: 90000 }); await page.evaluate(robot); };
-  page.shot = async (n) => { await page.waitForTimeout(400); await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => { paint(); ok(); }))); await page.screenshot({ path: `shots/${name}-${n}.png` }); };
+  page.shot = async (n) => { await page.waitForTimeout(400); doing[name] = `picture ${n}`; await page.evaluate(() => new Promise((ok) => { const go = () => { paint(); ok(); }; requestAnimationFrame(go); setTimeout(go, 1000); })); await page.screenshot({ path: `shots/${name}-${n}.png` }); };
   page.act = (act, value) => page.evaluate(([a, v]) => window.scrapball.menu(a, v), [act, value]);
   page.go = (q) => page.evaluate((s) => document.querySelector(s).click(), q);
   page.play = (sec) => page.evaluate((s) => tick(s), sec);
   // Plays in short stretches until stop is true.
-  page.until = async (stop, max = 300) => { let r; for (let t = 0; t < max; t += 60) { r = await page.evaluate(`playTo((g, k) => ${stop}, 60)`); if (r.ok) return r; } assert.fail(`${name} never got to ${stop}: ${JSON.stringify(r)}`); };
+  page.until = async (stop, max = 300) => { doing[name] = `playing until ${stop}`; let r; for (let t = 0; t < max; t += 60) { r = await page.evaluate(`playTo((g, k) => ${stop}, 60)`); if (r.ok) return r; } assert.fail(`${name} never got to ${stop}: ${JSON.stringify(r)}`); };
   await page.start();
   return page;
 }
@@ -78,6 +78,7 @@ const plays = {
     await b.act('club', 'comets'); await a.waitForFunction(() => window.scrapball.pick.them === 'comets'); await b.shot('1-lobby');
     // Before each pitch the host sends the whole game. The guest's own copy must already be the same.
     await b.evaluate(() => { const l = window.scrapball.link, sync = l.sync.bind(l), flat = (o) => JSON.stringify(o, (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v)); window.pitches = 0; window.drift = []; l.sync = async (s) => { const was = flat(s); await sync(s); window.pitches++; if (was !== flat(s)) window.drift.push([was, flat(s)]); }; });
+    await b.evaluate(() => { window.pace = 0.5; }); // the guest's phone is slow while the ball is in play
     await a.act('start'); await both((p) => p.waitForFunction(() => document.body.dataset.screen === 'play'));
     await Promise.all([a.until('g.L?.time > 1.1'), b.until('g.L?.time > 0.8')]); await both((p) => p.shot('2-live'));
     await both((p) => p.until('g.s.phase === "break"', 900));
@@ -105,7 +106,10 @@ const plays = {
     return 'fine without internet';
   },
 };
-const only = process.argv.slice(2), began = Date.now();
-await Promise.all(Object.entries(plays).filter(([n]) => !only.length || only.includes(n)).map(async ([n, play]) => { const said = await play(); console.log(`${n} (${Math.round((Date.now() - began) / 1000)}s): ${said}`); }));
-assert.deepEqual(errors, []);
-await browser.close(); server.close();
+const only = process.argv.slice(2), began = Date.now(), sec = () => Math.round((Date.now() - began) / 1000);
+// GitHub shows ::error:: lines next to the check, so a failure explains itself.
+const report = (text) => { console.log(process.env.CI ? `::error::${text.replaceAll('\n', '%0A')}` : text); process.exitCode = 1; };
+const late = setTimeout(() => { report(`Not finished after ${sec()}s. ${JSON.stringify(doing)} ${errors.join('; ')}`); process.exit(); }, 5 * 60000);
+await Promise.all(Object.entries(plays).filter(([n]) => !only.length || only.includes(n)).map(async ([n, play]) => { try { const said = await play(); console.log(`${n} (${sec()}s): ${said}`); } catch (e) { report(`${n}: ${e.stack}`); } }));
+if (errors.length) report(errors.join('\n'));
+clearTimeout(late); await browser.close(); server.close();

@@ -61,5 +61,7 @@ export class Link {
   steer([x, y]) { const [a, b] = this.pushed; if (Math.hypot(x - a, y - b) > 0.12 || (!x && !y && (a || b))) { this.pushed = [x, y]; this.tap('steer', x, y); } }
   ready(L) { return this.host || L.stepNo < this.live.n; }
   before(L) { if (!this.host) for (; this.live.q[0]?.[0] <= L.stepNo;) { const [, side, ...a] = this.live.q.shift(); this.game.obey(L, side === 1 ? 1 : 0, a); } }
+  // The host is already done with this play and our phone is behind: run the rest of it at once, so nobody misses how it ended.
+  catchUp(L) { while (!this.host && !L.over && this.ready(L)) { this.before(L); L.step(); } }
   after(L) { if (this.host && (this.log.length || L.stepNo - this.sent >= 3 || (L.over && L.stepNo > this.sent))) { this.say('live', { n: L.stepNo, q: this.log }); this.log = []; this.sent = L.stepNo; } }
 }
