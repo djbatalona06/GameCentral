@@ -48,6 +48,8 @@ export class Rng {
   bell() { const a = Math.sqrt(-2 * Math.log(Math.max(this.unit(), 1e-9))); return a * Math.cos(2 * Math.PI * this.unit()); }
 }
 // Runs fn with the match dice and puts them back afterwards.
+// Phones may disagree on the last digit of a sine, so those are rounded before anyone uses them.
+export const same = (v) => Math.round(v * 1e9) / 1e9;
 const roll = (s, fn) => { const r = new Rng(s.rng); const out = fn(r); s.rng = r.state; return out; };
 
 export function newMatch({ seed = 1, fullScrap = true, home = 'grifters', away = 'haymakers', humans = [false, true], difficulty = 1 }) {
@@ -175,7 +177,7 @@ export function deliver(s, type, target, error, power = 0.5) {
     if (loaded) scatter *= t.loaded_scatter;
     const angle = rng.unit() * 2 * Math.PI, spread = scatter * Math.sqrt(rng.unit());
     const far = Math.hypot(...target), k = far > 2.2 ? 2.2 / far : 1;
-    let x = target[0] * k + Math.cos(angle) * spread, y = target[1] * k + Math.sin(angle) * spread;
+    let x = target[0] * k + same(Math.cos(angle)) * spread, y = target[1] * k + same(Math.sin(angle)) * spread;
     const wild = loaded && Math.abs(error) >= t.wild_error && rng.chance(t.wild_chance);
     if (wild) { x = 1.7 * sideSign(s); y = -1.7; }
     const bend = (0.85 + 0.3 * rating(s, side, pitcher(s), 'stuff')) * (loaded ? t.loaded_break : 1);
@@ -201,7 +203,7 @@ export function reach(s, kind = 0) {
   const b = tuning.batting;
   return b.reach * b.swings[kind].reach * perk(s.clubs[s.half], 'reach', 1) * (1 + b.reach_contact * (rating(s, s.half, batter(s), 'contact') - 0.55));
 }
-export const quality = (t, d) => (t < 1 && d < 1 ? (1 - t ** 1.6) * (1 - d ** 1.6) : 0);
+export const quality = (t, d) => (t < 1 && d < 1 ? same((1 - t ** 1.6) * (1 - d ** 1.6)) : 0);
 
 // Settles one pitch. action: {do: 'take' | 'swing' | 'lean', t, x, y, kind}
 export function plate(s, flight, action, stealFrom = 0) {

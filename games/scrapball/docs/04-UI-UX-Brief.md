@@ -1,5 +1,7 @@
 # 04 · UI and UX Brief
 
+> **Version 3:** Scrapball is now one 3D game made with JavaScript. The player rules here still hold; for how it is built and saved, read [08 One Game](08-One-Game.md) first.
+
 **Status:** built as version 2.0. Where [Version 2](#version-2) and older text differ, Version 2 is right. See also [as built](#as-built).  
 **Product rules:** [PRD](01-PRD.md) · **Player journey:** [App flow](03-App-Flow.md) · **Implementation:** [TRD](02-TRD.md) · **Direction:** [Concept brief](00-concept-brief.md)
 

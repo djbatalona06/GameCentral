@@ -1,5 +1,5 @@
 // Every sound is a small file loaded once. Nothing plays until the first tap, because browsers insist.
-const NAMES = ['bell', 'cheer', 'crack', 'crowd', 'good', 'groan', 'jar', 'lose', 'off', 'ouch', 'pop', 'press', 'punch', 'rally', 'skid', 'stamp', 'throw', 'thump', 'tick', 'tink', 'whoosh', 'win', 'song'];
+const NAMES = ['bell', 'cheer', 'crack', 'crowd', 'good', 'groan', 'jar', 'lose', 'off', 'ouch', 'pop', 'press', 'punch', 'rally', 'skid', 'stamp', 'throw', 'thump', 'tick', 'tink', 'whoosh', 'win', 'song', 'sign0', 'sign1', 'sign2', 'sign3'];
 
 export class Sound {
   constructor(settings) { this.settings = settings; this.clips = {}; this.loops = {}; }

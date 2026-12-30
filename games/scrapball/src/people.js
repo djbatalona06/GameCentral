@@ -150,20 +150,25 @@ function buildBody(who, kit, look, role) {
     add(ball(0.06, 6, 5), kit.brim, HEAD, { at: [0, 1.33, -0.02] });
     add(new THREE.CircleGeometry(0.2, 12), kit.trim, HEAD, { at: [0, 0.98, 0.625], rot: [-0.5, 0, 0] });
   }
+  if (kit.wear.includes('shades')) for (const s of [-1, 1]) {
+    add(ball(0.17, 12, 8), '#0c0c10', HEAD, { at: [s * 0.24, 0.62, R * 0.86], scale: [1.15, 0.8, 0.4], rot: [0, s * 0.35, 0] });
+    add(new THREE.BoxGeometry(0.05, 0.06, 0.62), '#0c0c10', HEAD, { at: [s * 0.57, 0.64, 0.26] });
+  }
+  if (kit.wear.includes('chain')) { add(new THREE.TorusGeometry(0.36, 0.045, 6, 22), '#ffc93c', CHEST, { at: [0, 1.44, 0.16], rot: [1.05, 0, 0], scale: [1, 1, 1.25] }); add(ball(0.12, 10, 8), '#ffc93c', CHEST, { at: [0, 1.12, 0.52], scale: [1, 1, 0.5] }); }
   return mergeGeometries(g);
 }
 
 // Home wears cream with club colours, the visitors wear their colour.
-export function kitFor(club, home) {
+export function kitFor(club, home, wear = []) {
   const c = new THREE.Color(club.color), hsl = c.getHSL({});
   const vivid = `#${new THREE.Color().setHSL(hsl.h, Math.min(1, hsl.s * 1.18 + 0.03), Math.max(0.3, hsl.l * 1.04)).getHexString()}`;
   const dark = `#${new THREE.Color().setHSL(hsl.h, hsl.s, hsl.l * 0.5).getHexString()}`;
-  const common = { cap: vivid, brim: dark, glove: '#f0e4cc', gear: dark, word: club.short, vivid };
+  const common = { cap: vivid, brim: dark, glove: '#f0e4cc', gear: dark, word: club.short, vivid, wear };
   return home
     ? { ...common, shirt: '#f3e7cf', pin: `${vivid}55`, pants: '#efe2c8', sleeve: vivid, sock: vivid, trim: '#f0b429', ink: dark, letters: vivid }
     : { ...common, shirt: vivid, pants: '#b9b4a8', sleeve: '#efe2c8', sock: dark, trim: '#efe2c8', ink: dark, letters: '#fdf0d5' };
 }
-const UMP = { shirt: '#23303a', pants: '#54534e', sleeve: '#23303a', sock: '#17130f', trim: '#9aa6a8', cap: '#17130f', brim: '#17130f', gear: '#2b2b2b', ink: '#111', letters: '#fff', glove: '#222' };
+const UMP = { shirt: '#23303a', pants: '#54534e', sleeve: '#23303a', sock: '#17130f', trim: '#9aa6a8', cap: '#17130f', brim: '#17130f', gear: '#2b2b2b', ink: '#111', letters: '#fff', glove: '#222', wear: [] };
 
 const material = (map, ghost) => {
   const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.72, metalness: 0 });
@@ -188,13 +193,13 @@ const DOWN = V(0, -1, 0), tmpA = V(), tmpB = V(), tmpC = V(), pole = V(), grip =
 const cur = new Float32Array(SIZE);
 
 let batGeo;
-const batShape = () => (batGeo ??= lathe([[0.001, -0.3], [0.1, -0.28], [0.1, -0.22], [0.055, -0.18], [0.06, 0.6], [0.09, 1.3], [0.145, 1.95], [0.155, 2.5], [0.13, 2.68], [0.001, 2.72]], 12));
+export const batShape = () => (batGeo ??= lathe([[0.001, -0.3], [0.1, -0.28], [0.1, -0.22], [0.055, -0.18], [0.06, 0.6], [0.09, 1.3], [0.145, 1.95], [0.155, 2.5], [0.13, 2.68], [0.001, 2.72]], 12));
 
 export class Person {
   constructor(who, kit, { role = 'field', left = false, size = 256 } = {}) {
     const h = hash(who.name), pick = (list, n) => list[(h >>> n) % list.length], power = who.power ?? 0.5, speed = who.speed ?? 0.5;
-    const look = this.look = {
-      skin: pick(SKIN, 2), hair: pick(HAIR, 7), beard: (h >>> 11) % 3 === 0, stache: (h >>> 13) % 3 === 0, long: (h >>> 17) % 3 === 0, brow: (h >>> 19) % 9 - 2, black: (h >>> 21) % 2 === 0,
+    const wear = (kit ?? UMP).wear, look = this.look = {
+      skin: pick(SKIN, 2), hair: pick(HAIR, 7), beard: (h >>> 11) % 3 === 0, stache: (h >>> 13) % 3 === 0, long: (h >>> 17) % 3 === 0, brow: (h >>> 19) % 9 - 2, black: (h >>> 21) % 4 === 0 || wear.includes('eyeblack'),
       wide: 0.92 + 0.26 * power - 0.08 * speed, belly: Math.max(0, (power - speed) * 0.3), leather: pick(['#8a4b22', '#a2622c', '#6d3517'], 5),
     };
     look.nose = `#${new THREE.Color(look.skin).multiplyScalar(0.9).getHexString()}`;

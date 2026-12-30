@@ -2,6 +2,7 @@
 // The field shape comes from the same numbers the rules use, so what you see is what the ball hits.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { skyline } from './skyline.js';
 import { field } from './rules.js';
 import { fence } from './live.js';
 
@@ -402,12 +403,12 @@ function moths() {
 }
 
 export function buildPark(colors, people, blades) {
-  const group = new THREE.Group(), tex = glow(), st = stands(), fans = crowd(st.seats, colors, people), j = junk(), s = sky(), c = city(), board = scoreboard(), ex = extras(tex, st), mo = moths();
-  group.add(s, c, ground(), tufts(blades), bases(), wall(), st.mesh, fans.mesh, j.group, towers(tex), board.group, ex.group, mo);
+  const group = new THREE.Group(), tex = glow(), st = stands(), fans = crowd(st.seats, colors, people), j = junk(), s = sky(), c = city(), board = scoreboard(), ex = extras(tex, st), mo = moths(), sky2 = skyline();
+  group.add(s, c, ground(), tufts(blades), bases(), wall(), st.mesh, fans.mesh, j.group, towers(tex), board.group, ex.group, mo, sky2);
   let joy = 0;
   const white = new THREE.Color();
   return {
-    group, board, dress: fans.dress,
+    group, board, dress: fans.dress, visit: sky2.userData.visit,
     cheer(n) { joy = Math.max(joy, n); },
     update(dt, t, scale) {
       joy = Math.max(0.05, joy - dt * 0.3);

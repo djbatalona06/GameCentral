@@ -24,7 +24,7 @@ jobs:
   rules:
     name: Rules and season
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,10 +32,6 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: games/scrapball/package-lock.json
-      - uses: actions/cache@v4
-        with:
-          path: games/scrapball/.godot-tools
-          key: godot-${{ hashFiles('games/scrapball/scripts/godot.mjs') }}
       - run: npm ci
       - run: npm test
 
@@ -50,17 +46,13 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: games/scrapball/package-lock.json
-      - uses: actions/cache@v4
-        with:
-          path: games/scrapball/.godot-tools
-          key: godot-${{ hashFiles('games/scrapball/scripts/godot.mjs') }}
       - run: npm ci
       - run: npm run build
       - run: npm install --no-save playwright && npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - run: npm run test:play
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: scrapball-screenshots
-          path: games/scrapball/tests/e2e/screenshots/
+          path: games/scrapball/shots/
           if-no-files-found: ignore

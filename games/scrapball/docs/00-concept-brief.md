@@ -1,5 +1,7 @@
 # Scrapball — Game Brief
 
+> **Version 3:** Scrapball is now one 3D game made with JavaScript. The player rules here still hold; for how it is built and saved, read [08 One Game](08-One-Game.md) first.
+
 **Working title:** Scrapball  
 **Tagline:** Bush-league baseball. Major-league grudges.  
 **Status:** built as version 1.0. The one addition since this brief is [Bush Connect](05-Backend-Schema.md#3-bush-connect), a way to link two nearby phones.  

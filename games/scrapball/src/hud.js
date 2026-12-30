@@ -1,9 +1,12 @@
 // Everything flat: score bug, captions, buttons, panels and the drawing layer over the plate.
-import { clubs, tuning, club, batter, pitcher, PITCHING, BATTING, field } from './rules.js';
+import { clubs, tuning, club, batter, pitcher, field } from './rules.js';
 import { runnerAt } from './live.js';
 
 const $ = (id) => document.getElementById(id);
 const crest = (id) => `./crests/${id}.webp`;
+
+// The four signs: one finger, two, a fist, an open hand.
+const hand = (i) => { const up = [1, 2, 0, 4][i], w = 13; return `<svg class="hand" viewBox="0 0 84 104">${[0, 1, 2, 3].map((n) => `<rect x="${12 + n * (w + 2)}" y="${n < up ? 6 + Math.abs(n - 1) * 5 : 42}" width="${w}" height="${n < up ? 58 : 24}" rx="6.5"/>`).join('')}<rect x="11" y="50" width="60" height="48" rx="17"/>${i === 3 ? '<rect x="62" y="38" width="13" height="38" rx="6.5" transform="rotate(32 68 60)"/>' : '<rect x="22" y="62" width="40" height="14" rx="7"/>'}</svg>`; };
 
 export class Hud {
   constructor() {
@@ -24,12 +27,29 @@ export class Hud {
     const g = $('grudge'); g.hidden = !s.fullScrap; g.style.display = s.fullScrap ? '' : 'none'; g.lastElementChild.style.transform = `scaleX(${s.grudge / tuning.grudge.max})`; g.classList.toggle('hot', s.grudge >= 75);
   }
   card(s) {
-    const c = $('card'), pitching = s.phase === PITCHING, side = s.half, who = batter(s), bar = (label, v) => `${label}<span class="bar"><i style="width:${Math.min(100, v * 100)}%"></i></span>`;
+    const c = $('card'), pitching = s.half !== this.me, side = s.half, who = batter(s), bar = (label, v) => `${label}<span class="bar"><i style="width:${Math.min(100, v * 100)}%"></i></span>`;
     const p = pitcher(s), gas = s.stamina[1 - side] / 100;
     c.style.setProperty('--c', club(s, side).color);
     c.innerHTML = `<img src="${crest(club(s, side).id)}" alt=""><div><h2>${who.name}</h2><p>${bar('POW', who.power)}${bar('CON', who.contact)}${bar('SPD', who.speed)}</p></div>
       <div><h2>${p.name}</h2><p>GAS<span class="bar ${gas < 0.4 ? 'low' : ''}" style="width:60px"><i style="width:${gas * 100}%"></i></span></p></div>`;
     c.classList.remove('off');
+  }
+  // Bench and Dugout, next to the pause button. While the ball is rolling only the dugout makes sense.
+  tools(on, rolling = false) { $('tools').classList.toggle('on', on); $('tools').classList.toggle('rolling', rolling); }
+  hush() { $('call').classList.remove('on'); $('swing').classList.remove('on'); }
+  toast(text) { const t = $('toast'); t.textContent = text; t.classList.add('on'); clearTimeout(this.toastTimer); this.toastTimer = setTimeout(() => t.classList.remove('on'), 4200); }
+  ask(title, text, act, yes) { this.panel(`<h2>${title}</h2><p>${text}</p><div class="row"><button data-act="${act}" class="plate red">${yes}</button><button data-act="close" class="plate">Not now</button></div>`); }
+  // How the last swing went: early or late along the bottom, bat and ball in the middle.
+  swing({ t, x, y, reach, met, perfect }) {
+    const word = perfect ? 'Perfect' : Math.abs(t) < tuning.batting.perfect ? 'On time' : Math.abs(t) < 0.45 ? 'Good' : t < 0 ? 'Early' : 'Late', c = (v, m) => Math.max(-m, Math.min(m, v)), r = Math.min(46, reach * 44), box = $('swing');
+    box.innerHTML = `<h3 class="${Math.abs(t) < 0.45 ? '' : 'bad'}">${word}</h3><svg viewBox="-80 -52 160 126"><ellipse rx="${r * 1.15}" ry="${r / 1.15}"/><path d="M-9 0H9M0 -9V9"/><circle cx="${c(x * 44, 70)}" cy="${c(-y * 44, 44)}" r="10"/><rect x="-64" y="60" width="128" height="7"/><rect class="ok" x="-26" y="57" width="52" height="13"/><rect class="now" x="${c(t, 1.3) * 48 - 4}" y="51" width="8" height="24"/></svg><p>Contact <b>${Math.round(met * 100)}%</b></p>`;
+    box.classList.add('on'); clearTimeout(this.swingTimer); this.swingTimer = setTimeout(() => box.classList.remove('on'), 2200);
+  }
+  // Sign Lift. Everything here is drawn again whenever something changes.
+  signs(o) {
+    const box = $('signs'); box.hidden = !o; box.innerHTML = ''; if (!o) return;
+    const names = ['One finger', 'Two fingers', 'Fist', 'Open hand'], pips = o.of ? `<div class="pips">${Array.from({ length: o.of }, (_, i) => `<i class="${i < (o.at ?? 0) ? 'on' : ''}"></i>`).join('')}</div>` : '';
+    box.innerHTML = `${o.title ? `<h2>${o.title}</h2>` : ''}<p>${o.line}</p>${o.of && !o.pads ? `<div class="flash">${o.show === undefined ? '' : hand(o.show)}</div>` : ''}${pips}${o.pads ? `<div class="pads">${names.map((n, i) => `<button data-act="sign" data-value="${i}" class="plate" aria-label="${n}">${hand(i)}</button>`).join('')}</div>` : ''}${o.go || o.pads ? `<div class="row">${o.go ? '<button data-act="next" class="plate red">Read the signs</button>' : ''}<button data-act="skip" class="plate small">Skip</button></div>` : ''}`;
   }
   hideCard() { $('card').classList.add('off'); }
   call(text, small = '', color = 'var(--red)') { const c = $('call'); c.className = ''; void c.offsetWidth; c.style.setProperty('--k', color); c.innerHTML = `${text}${small ? `<small>${small}</small>` : ''}`; c.className = 'on'; }
@@ -64,6 +84,7 @@ export class Hud {
     [['you', you], ['them', them]].forEach(([id, c]) => { $(id).innerHTML = `<img src="${crest(c)}" alt=""><h2>${clubs[c].short}</h2><p>${clubs[c].style}</p><p class="perk">${clubs[c].perk.text}</p>`; });
     $('clubs').innerHTML = Object.keys(clubs).map((c) => `<button data-act="club" data-value="${c}" aria-label="${clubs[c].name}" aria-pressed="${c === you}"><img src="${crest(c)}" alt=""></button>`).join('');
   }
+  guest(on) { $('setup').classList.toggle('guest', !!on); document.querySelector('#setup [data-act=start]').textContent = on ? 'Waiting for the host' : 'Take the field'; document.querySelector('#setup [data-act=start]').disabled = !!on; }
   picks(level, full) {
     $('level').innerHTML = tuning.difficulty.map((d, i) => `<button data-act="level" data-value="${i}" aria-pressed="${i === level}">${d.label}</button>`).join('');
     $('rules').innerHTML = [['1', 'FULL SCRAP'], ['', 'CLEAN']].map(([v, t]) => `<button data-act="rules" data-value="${v}" aria-pressed="${!!v === full}">${t}</button>`).join('');

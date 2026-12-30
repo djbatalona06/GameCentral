@@ -1,4 +1,4 @@
-"""Writes the Night Shift theme from nothing but maths: ballpark organ, walking bass and brushes, 16 bars that loop.
+"""Writes the Scrapball theme from nothing but maths: ballpark organ, walking bass and brushes, 16 bars that loop.
 Run: python3 tools/song.py   (needs numpy and ffmpeg)"""
 import subprocess, wave
 from pathlib import Path

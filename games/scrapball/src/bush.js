@@ -16,7 +16,7 @@ let lastHeard = 0;
 let away = false;
 let stream = null;
 
-const bush = (window.bush = {
+export const bush = {
   onopen() {}, onmessage() {}, onclose() {}, oncancel() {}, onjoinlink() {},
   show() {
     const code = new URLSearchParams(location.search).get('join');
@@ -34,7 +34,7 @@ const bush = (window.bush = {
   },
   send(text) { if (line?.readyState === 'open') line.send(text); },
   hangUp() { round++; drop(); },
-});
+};
 
 function open(name) {
   if (!box.open) box.showModal();
@@ -81,7 +81,7 @@ function useLine(p, l) {
     away = false;
     stopCamera();
     box.close();
-    bush.onopen(host, '');
+    bush.onopen(host);
     const beat = setInterval(() => {
       if (p !== peer) return clearInterval(beat);
       if (l.readyState === 'open') l.send(document.hidden ? '~away' : '~');
@@ -194,7 +194,7 @@ async function lookNear() {
       if (mine !== round) return;
       $('near-title').textContent = games.length ? 'Games near you:' : 'No games near you yet. Ask your friend to tap “Host a game”.';
       $('near').replaceChildren(...games.map((code) => {
-        const b = Object.assign(document.createElement('button'), { type: 'button', className: 'mustard', textContent: code });
+        const b = Object.assign(document.createElement('button'), { type: 'button', className: 'plate gold', textContent: code });
         b.onclick = () => join(code);
         return b;
       }));
@@ -338,7 +338,7 @@ async function reader() {
     const detector = new BarcodeDetector({ formats: ['qr_code'] });
     return async (video) => (await detector.detect(video)).map((found) => found.rawValue);
   }
-  const { default: jsQR } = await import('./vendor/jsqr.js');
+  const { default: jsQR } = await import('jsqr');
   const canvas = document.createElement('canvas');
   const g = canvas.getContext('2d', { willReadFrequently: true });
   return async (video) => {
@@ -353,7 +353,7 @@ async function reader() {
 }
 
 async function square(canvas, text) {
-  const { default: qrcode } = await import('./vendor/qrcode.js');
+  const { default: qrcode } = await import('qrcode-generator');
   const qr = qrcode(0, 'L');
   qr.addData(text);
   qr.make();

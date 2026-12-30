@@ -1,5 +1,5 @@
 // Fingers, mouse and keys all end up as the same few messages: press(act), release(act), drag, point and steer.
-const KEYS = { Space: 'go', Enter: 'go', Digit1: 'k1', Digit2: 'k2', Digit3: 'k3', Digit4: 'k4', KeyZ: 'contact', KeyX: 'swing', KeyC: 'power', KeyL: 'dirty', KeyT: 'steal', ShiftLeft: 'switch', ShiftRight: 'switch', KeyG: 'run', KeyB: 'back', KeyR: 'relief', Escape: 'pause', KeyP: 'pause' };
+const KEYS = { Space: 'go', Enter: 'go', Digit1: 'k1', Digit2: 'k2', Digit3: 'k3', Digit4: 'k4', KeyZ: 'contact', KeyX: 'swing', KeyC: 'power', KeyL: 'dirty', KeyT: 'steal', ShiftLeft: 'switch', ShiftRight: 'switch', KeyG: 'run', KeyB: 'back', KeyR: 'relief', KeyN: 'bench', KeyM: 'dugout', Escape: 'pause', KeyP: 'pause' };
 const MOVE = { ArrowUp: [0, 1], KeyW: [0, 1], ArrowDown: [0, -1], KeyS: [0, -1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
 
 export function controls(game, hud) {
@@ -38,14 +38,14 @@ export function controls(game, hud) {
   const up = (e) => { const b = e.target.closest?.('[data-go]'); if (!b) return; b.classList.remove('down'); game.release(b.dataset.go); };
   hud.box.addEventListener('pointerup', up); hud.box.addEventListener('pointercancel', up);
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b) { game.wake(); game.menu(b.dataset.act, b.dataset.value); } });
-  document.addEventListener('input', (e) => { if (e.target.dataset.set) game.set(e.target.dataset.set, e.target.type === 'checkbox' ? e.target.checked : +e.target.value); });
+  document.addEventListener('input', (e) => { const { type, value, checked, dataset } = e.target; if (dataset.set) game.set(dataset.set, type === 'checkbox' ? checked : type === 'range' ? +value : value); });
 
   addEventListener('keydown', (e) => {
     if (MOVE[e.code]) { held.add(e.code); keys(); if (e.code.startsWith('Arrow')) e.preventDefault(); return; }
     const act = KEYS[e.code];
-    if (!act || e.repeat || (act === 'go' && e.target.closest?.('button'))) return;
+    if (!act || e.repeat || (act === 'go' && e.target.closest?.('button')) || e.target.closest?.('input, dialog')) return;
     game.wake();
-    if (act === 'pause') game.menu('pause'); else if (document.body.dataset.screen === 'play') { e.preventDefault(); game.press(act); }
+    if (['pause', 'bench', 'dugout'].includes(act)) game.menu(act); else if (document.body.dataset.screen === 'play') { e.preventDefault(); game.press(act); }
   });
   addEventListener('keyup', (e) => { if (held.delete(e.code)) keys(); else if (KEYS[e.code]) game.release(KEYS[e.code]); });
   addEventListener('blur', () => { held.clear(); keys(); });

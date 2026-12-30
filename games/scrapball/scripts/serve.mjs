@@ -8,7 +8,7 @@ import * as bush from '../api/bush.js';
 const root = resolve(import.meta.dirname, '..');
 const dist = join(root, 'dist');
 const rules = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8')).headers.map((r) => [new RegExp(`^${r.source}$`), r.headers]);
-const kinds = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.wasm': 'application/wasm', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
+const kinds = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.mp3': 'audio/mpeg', '.webp': 'image/webp', '.json': 'application/json', '.txt': 'text/plain; charset=utf-8', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 
 // change: lets a test pretend a new version was published.
 export function serve(port = 4180, change = (path, text) => text) {
@@ -28,7 +28,7 @@ export function serve(port = 4180, change = (path, text) => text) {
     if (!file.startsWith(dist + sep) || !existsSync(file) || !statSync(file).isFile()) return res.writeHead(404).end();
     if (pathname === '/sw.js') return res.setHeader('content-type', kinds['.js']).end(change(pathname, readFileSync(file, 'utf8')));
     res.setHeader('content-type', kinds[extname(file)] ?? 'application/octet-stream');
-    if (!/\.(png|woff2)$/.test(file) && /gzip/.test(req.headers['accept-encoding'] ?? '')) {
+    if (!/\.(png|webp|mp3|woff2)$/.test(file) && /gzip/.test(req.headers['accept-encoding'] ?? '')) {
       res.setHeader('content-encoding', 'gzip');
       return createReadStream(file).pipe(createGzip({ level: 1 })).pipe(res);
     }

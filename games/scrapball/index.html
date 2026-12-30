@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Scrapball: Night Shift</title>
+  <title>Scrapball</title>
   <meta name="description" content="Bush-league baseball after dark. Three innings, one junkyard, no referees worth listening to.">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#0d1a1c">
@@ -24,13 +24,16 @@
     <header>
       <p class="tag">Bush-league baseball after dark</p>
       <h1>Scrapball</h1>
-      <p class="sub">Night Shift</p>
     </header>
     <nav>
       <button data-act="continue" class="plate gold" hidden>Continue game</button>
-      <button data-act="play" class="plate red">Play ball</button>
-      <button data-act="help" class="plate">How to play</button>
-      <button data-act="settings" class="plate">Settings</button>
+      <button data-act="career" class="plate red">Career</button>
+      <button data-act="play" class="plate red">Quick game</button>
+      <button data-act="phones" class="plate">Two phones</button>
+      <button data-act="practice" class="plate">Practice</button>
+      <i></i>
+      <button data-act="help" class="plate small">How to play</button>
+      <button data-act="settings" class="plate small">Settings</button>
     </nav>
   </section>
 
@@ -51,6 +54,8 @@
     </div>
   </section>
 
+  <section id="career" class="screen"></section>
+
   <section id="play" class="screen">
     <div id="bug">
       <div class="teams"></div>
@@ -60,12 +65,26 @@
       <div id="grudge"><span>Bad blood</span><i></i></div>
     </div>
     <button data-act="pause" id="pause" aria-label="Pause">II</button>
+    <div id="tools">
+      <button data-act="bench" class="plate small">Bench</button>
+      <button data-act="dugout" class="plate small">Dugout</button>
+    </div>
+    <div id="swing" aria-live="polite"></div>
     <div id="card"></div>
     <canvas id="radar" width="260" height="220" aria-hidden="true"></canvas>
     <p id="booth" aria-live="polite"></p>
     <p id="tip"></p>
     <div id="buttons"></div>
     <div id="stick"><i></i></div>
+    <div id="signs" hidden></div>
+  </section>
+
+  <section id="dugout" aria-label="Dugout games" hidden>
+    <header><h2>The dugout</h2><button data-act="field" id="dug-leave" class="plate small red">Grab a bat</button></header>
+    <p id="dug-how"></p>
+    <div id="drills"></div>
+    <canvas id="drill" width="1280" height="840" hidden></canvas>
+    <p id="dug-news" aria-live="polite"></p>
   </section>
 
   <div id="call" aria-live="assertive"></div>
@@ -73,6 +92,75 @@
   <div id="wipe" aria-hidden="true"><i></i><i></i><i></i></div>
 
   <section id="panel" role="dialog" aria-modal="true" hidden></section>
+  <dialog id="bush" aria-labelledby="bush-title">
+    <header>
+      <h2 id="bush-title">Bush Connect</h2>
+      <button id="bush-close" class="plate small" type="button">Close</button>
+    </header>
+
+    <div class="view" data-view="menu">
+      <p>Two phones, side by side, one ball game. Both need the same Wi-Fi or hotspot.</p>
+      <div class="row">
+        <button id="do-host" class="plate gold" type="button">Host a game<small>You pitch first</small></button>
+        <button id="do-join" class="plate small" type="button">Join a game<small>You bat first</small></button>
+      </div>
+      <button id="do-offline" class="plate small" type="button">No internet? Link by camera</button>
+    </div>
+
+    <div class="view" data-view="host">
+      <div class="split">
+        <canvas id="host-square" class="square" role="img" aria-label="Square code to join this game"></canvas>
+        <div>
+          <p>Tell your friend this code, or let their camera see the square.</p>
+          <output id="host-code"></output>
+          <p class="status" data-status></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="view" data-view="join">
+      <p id="near-title">Looking for games near you…</p>
+      <div id="near" class="row"></div>
+      <form id="join-form" class="row">
+        <label for="join-code">Code</label>
+        <input id="join-code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="4" pattern="[A-Za-z]{4}" required />
+        <button class="plate gold" type="submit">Join</button>
+        <button id="do-scan" class="plate small" type="button">Scan</button>
+      </form>
+      <p class="status" data-status></p>
+    </div>
+
+    <div class="view" data-view="offline">
+      <p>Same Wi-Fi, or one phone sharing its hotspot. Each phone reads one square. Allow the camera when asked.</p>
+      <div class="row">
+        <button id="off-host" class="plate gold" type="button">Show the first square<small>You pitch first</small></button>
+        <button id="off-join" class="plate small" type="button">Read the first square<small>You bat first</small></button>
+      </div>
+      <p class="status" data-status></p>
+    </div>
+
+    <div class="view" data-view="show">
+      <div class="split">
+        <canvas id="show-square" class="square" role="img" aria-label="Square code for the other phone"></canvas>
+        <div>
+          <p id="show-text"></p>
+          <button id="show-next" class="plate gold" type="button">Now read theirs</button>
+          <p class="status" data-status></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="view" data-view="scan">
+      <div class="split">
+        <video id="camera" playsinline muted></video>
+        <div>
+          <p id="scan-text">Point the camera at the square on the other phone.</p>
+          <p class="status" data-status></p>
+        </div>
+      </div>
+    </div>
+  </dialog>
+  <p id="toast" role="status"></p>
   <div id="turn"><p>Turn your phone sideways</p></div>
   <script type="module" src="./src/main.js"></script>
 </body>

@@ -1,7 +1,7 @@
 // One ball in play, from the crack of the bat until everyone stops running.
 // Runs at a fixed 60 steps a second in field feet: home plate is 0,0 and y points to centre field.
 // Two linked phones each run this from the same start with the same taps, so it must give the same answer on both.
-import { Rng, tuning, field, clamp, lerp, rating, fielder, batterAt, club, person } from './rules.js';
+import { Rng, tuning, field, clamp, lerp, rating, fielder, batterAt, club, person, same } from './rules.js';
 
 export const DT = 1 / 60;
 const GRAVITY = 32.2, DRAG = 0.0017, PATH_TICKS = 600, REPLAN = 12;
@@ -14,8 +14,6 @@ export function runnerAt(p) {
   const i = clamp(Math.floor(p), 0, 3), a = base(i), b = base(i + 1);
   return [lerp(a[0], b[0], p - i), lerp(a[1], b[1], p - i)];
 }
-// Phones may disagree on the last digit of a sine or a logarithm, so those are rounded before anyone uses them.
-const same = (v) => Math.round(v * 1e9) / 1e9;
 const len = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z);
 const dist = (a, b) => len(a[0] - b[0], a[1] - b[1]);
 const towards = (a, b, step) => { const d = dist(a, b); return d <= step || d < 1e-9 ? [b[0], b[1]] : [a[0] + ((b[0] - a[0]) / d) * step, a[1] + ((b[1] - a[1]) / d) * step]; };

@@ -1,6 +1,6 @@
 {
-  "name": "Scrapball: Night Shift",
-  "short_name": "Night Shift",
+  "name": "Scrapball",
+  "short_name": "Scrapball",
   "description": "Bush-league baseball after dark.",
   "start_url": "./",
   "scope": "./",
