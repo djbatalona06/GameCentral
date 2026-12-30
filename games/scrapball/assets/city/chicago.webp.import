@@ -2,23 +2,23 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b2kl0huabpeg0"
-path="res://.godot/imported/crowd_b.webp-37dc469fa88e182ce4e689b22abccabd.ctex"
+uid="uid://k4tgqldkk06"
+path="res://.godot/imported/chicago.webp-e9518d4fc64966b17f0dfcbe0d0abb31.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/crowd_b.webp"
-dest_files=["res://.godot/imported/crowd_b.webp-37dc469fa88e182ce4e689b22abccabd.ctex"]
+source_file="res://assets/city/chicago.webp"
+dest_files=["res://.godot/imported/chicago.webp-e9518d4fc64966b17f0dfcbe0d0abb31.ctex"]
 
 [params]
 
 compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.9
+compress/lossy_quality=0.85
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

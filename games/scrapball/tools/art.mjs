@@ -23,7 +23,7 @@ await page.evaluate((d) => { window.DATA = d; }, {
   clubs: JSON.parse(readFileSync(join(root, 'src/data/clubs.json'))),
   field: JSON.parse(readFileSync(join(root, 'src/data/field.json'))),
 });
-for (const f of ['people.js', 'things.js', 'ballpark.js']) await page.addScriptTag({ path: join(here, f) });
+for (const f of ['people.js', 'dogs.js', 'things.js', 'ballpark.js', 'cities.js']) await page.addScriptTag({ path: join(here, f) });
 
 const save = (file, data) => {
   mkdirSync(dirname(join(root, file)), { recursive: true });
@@ -35,6 +35,6 @@ if (!only || only === 'atlas') {
   save('assets/atlas.png', atlas.image);
   writeFileSync(join(root, 'assets/atlas.json'), JSON.stringify(atlas.frames));
 }
-if (!only || only === 'park') for (const [name, data] of Object.entries(await page.evaluate(() => makePark()))) save(`assets/${name}`, data);
+if (!only || only === 'cities') for (const id of await page.evaluate(() => CITIES)) save(`assets/city/${id}.webp`, await page.evaluate((c) => makeCity(c), id));
 if (!only || only === 'icons') for (const [name, data] of Object.entries(await page.evaluate(() => makeIcons()))) save(name, data);
 await browser.close();

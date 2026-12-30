@@ -13,6 +13,24 @@ const shell = (window.scrapball = {
   onhide() {},
   onturn() {},
   onedges() {},
+  onfile() {},
+  saveFile(name, text) {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  },
+  pickFile() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json,application/json';
+    input.onchange = async () => {
+      const file = input.files[0];
+      if (file) shell.onfile(file.size < 200000 ? await file.text() : '');
+    };
+    input.click();
+  },
   ready() {
     $('loading').remove();
     tellEdges();
@@ -78,9 +96,10 @@ async function start() {
   if (missing.length) return fail('This browser is too old for Scrapball. Try a newer one.');
   const config = JSON.parse($('game-config').textContent);
   config.canvas = $('canvas');
+  const bar = $('loading-bar'); // kept, because news about the download can still arrive after ready() takes the bar away
   try {
     await new Engine(config).startGame({
-      onProgress: (now, all) => { if (all) $('loading-bar').value = now / all; },
+      onProgress: (now, all) => { if (all) bar.value = now / all; },
     });
   } catch (error) {
     console.error(error);

@@ -6,7 +6,7 @@ Low Ceiling stays an original game. It borrows the *kind* of play found in Assas
 
 ## Read this first: where we are starting from
 
-This plan sits **on top of pull request #21**, which is not merged yet.
+This plan sits **on top of pull request #21**, which is now merged.
 
 | You asked for | In #21 | Still to build |
 |---|---|---|
@@ -133,7 +133,7 @@ Everything stays on the device. There is no server and no account.
 
 | Phase | Build | Check before moving on |
 |---|---|---|
-| 0 | Merge #21. **Spike:** today's city as 3D boxes with the Meridian camera, Wren walking | 30 fps on a real phone. If not, stop and rethink |
+| 0 | **Spike:** today's city as 3D boxes with the Meridian camera, Wren walking | 30 fps on a real phone. If not, stop and rethink |
 | 1 | All of today's movement, takedowns and guards in 3D | Existing rules tests pass; all six levels finish |
 | 2 | Split the world into cells and stream them | Scripted 10 minute crossing: memory stays flat |
 | 3 | Items, inventory, shops | Test: buy, equip, use, save, reload |

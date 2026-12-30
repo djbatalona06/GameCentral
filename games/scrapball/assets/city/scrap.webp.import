@@ -2,23 +2,23 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cmi47vxqsmmw2"
-path="res://.godot/imported/crowd_a.webp-c85e5f1abb492e5feb205b5330318d48.ctex"
+uid="uid://ct1gow7ft54gf"
+path="res://.godot/imported/scrap.webp-ee403c847429f1f28ed5f84ce88ccf70.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/crowd_a.webp"
-dest_files=["res://.godot/imported/crowd_a.webp-c85e5f1abb492e5feb205b5330318d48.ctex"]
+source_file="res://assets/city/scrap.webp"
+dest_files=["res://.godot/imported/scrap.webp-ee403c847429f1f28ed5f84ce88ccf70.ctex"]
 
 [params]
 
 compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.9
+compress/lossy_quality=0.85
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

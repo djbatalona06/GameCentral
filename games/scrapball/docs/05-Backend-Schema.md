@@ -1,6 +1,6 @@
 # 05 · Backend Schema
 
-**Status:** built as version 1.0.  
+**Status:** built as version 2.0.  
 **Product rules:** [PRD](01-PRD.md) · **Implementation:** [TRD](02-TRD.md) · **Player journey:** [App flow](03-App-Flow.md)
 
 Scrapball has no database, no accounts and no tracking. Data lives in three places: on the phone, on a noticeboard that wipes itself after ten minutes, and in messages between two linked phones.
@@ -9,7 +9,13 @@ Scrapball has no database, no accounts and no tracking. Data lives in three plac
 
 Saved with Godot's `user://` files, which the browser keeps in IndexedDB. Code: `src/app/save_store.gd`, `src/app/settings.gd`.
 
-**The saved game** is written after every pitch, to two files in turn. If the newest is damaged, the older one is used.
+**A save** is written after every pitch, to two files in turn. If the newest is damaged, the older one is used. There are three kinds, and none can overwrite another:
+
+| Files | Holds |
+|---|---|
+| `save_a`, `save_b` | A friendly match |
+| `career_a`, `career_b` | The career |
+| `career_match_a`, `career_match_b` | The career game being played |
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -41,7 +47,37 @@ Saved with Godot's `user://` files, which the browser keeps in IndexedDB. Code: 
 | `rng` | number | Where the dice are, so a reload cannot change your luck |
 | `last_play`, `highlights` | text | Words for the pause and result cards |
 
-**Settings:** `music`, `effects`, `reduce_motion`, `vibration`, `full_scrap`, `club`, `hinted`.
+**Added to the match in layout 2.** Older saves get safe starting values, so nobody loses a game.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `difficulty` | number | 0 Rookie, 1 Veteran, 2 Legend |
+| `mods` | two lists of 5 | Career upgrades: power, contact, speed, fielding, pitching |
+| `buffs`, `drills` | two lists of 4 | Dugout stars won, and games already tried |
+| `benched` | two yes/no | Who is in the dugout, watching, at bat or in the field |
+| `lineup` | two lists of 9 player numbers | Who is in each batting slot: 0-8 the starters, 9-11 the bench (new in schema 3) |
+| `used` | two lists of player numbers | Who has come out. They cannot come back (new in schema 3) |
+| `pitcher_index`, `stamina` | pairs | Who is pitching, and how fresh (0 to 100) |
+| `slugs`, `ks` | lists | Home runs by batter, strikeouts by pitcher |
+| `career` | number | Which career game this is, −1 for a friendly |
+
+**The career** (`src/core/season.gd`)
+
+| Field | Type | Meaning |
+|---|---|---|
+| `club`, `year`, `full_scrap`, `difficulty` | mixed | What was picked at the start, and which year it is |
+| `seed_value` | number | Decides the schedule and the games nobody watches |
+| `played` | number | Games finished this year; 14 is the semi-final, 15 the final |
+| `table` | 8 rows | Won, lost, runs, runs against, home runs, points |
+| `bracket` | list | Top four, then two finalists, then the champion |
+| `progress` | number | Every point ever earned; levels are worked out from it |
+| `upgrades`, `color`, `wear` | mixed | What has been bought and what is worn |
+| `slugs`, `ks`, `results` | lists | This year's home runs, strikeouts and scores |
+| `trophies` | list | One entry for each finished year |
+
+**A spare copy** is a file with `game`, `checksum` and `state`. Restoring checks the fingerprint and then every rule: upgrades must be paid for, standings must add up, clothes must be unlocked.
+
+**Settings:** `music`, `effects`, `reduce_motion`, `vibration`, `full_scrap`, `club`, `foe`, `difficulty`, `pitch_view`, `bat_view`, `ball_marker`, `hinted`, `city`.
 
 ## 2. Rules for who can change what
 
@@ -91,9 +127,12 @@ JSON messages on an encrypted WebRTC channel. The host's phone runs the match an
 
 | Friend sends | Meaning |
 |---|---|
-| `select`, `windup`, `throw`, `load` | Pitching |
+| `select`, `windup`, `throw`, `load`, `bullpen` | Pitching |
 | `swing`, `lean`, `take`, `steal` | Batting |
 | `steer`, `base`, `go`, `slide` | Fielding and running |
+| `time` | Hold the pitch while the bench is open, 20 seconds at most |
+| `sub` | `slot`, `with`: bench player `with` (9-11) goes in for whoever is in batting slot `slot`. Own side only, before the pitch, and only someone who has not played |
+| `bench`, `drill`, `seen` | The dugout, its stars, and "I have seen the replay" |
 | `sign`, `tap`, `next`, `again`, `pause`, `bye` | Everything else |
 
 The host checks every message: right side, right moment, sensible numbers. Anything else is ignored. The friend checks match states the same way a save file is checked. A phone that knows how could still claim perfect timing; that is fine between friends in the same room.

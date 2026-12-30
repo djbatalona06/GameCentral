@@ -4,6 +4,8 @@ import type { Box, Level } from "../sim/level";
 
 export const PX = 80;
 export const HEAD = 3.8;
+/** The city is cut into square tiles this many pixels wide. Must match CHUNK in tools/art.py. */
+export const CHUNK = 1040;
 const PITCH = (55 * Math.PI) / 180;
 export const SY = Math.sin(PITCH), SZ = Math.cos(PITCH);
 

@@ -52,6 +52,32 @@ export const MISSIONS: Record<string, Mission> = {
   },
 };
 
+/** Shown the first time each thing happens in a fight. {HIT} and {GUARD} become the right button names. */
+export const TEACH = {
+  windup: "A ring is closing on you. Tap {GUARD} just before it shuts.",
+  heavy: "A spiky ring can't be blocked. Push the stick any way and tap {GUARD} to dodge.",
+  open: "They're off balance! Tap {HIT} to finish it.",
+  chain: "Quick, tap {HIT} again: the next guard is wide open.",
+  trap: "Something hard, high or wet is right behind them. Tap {USE} to shove.",
+  block: "Auditors shield themselves from jabs. Keep {HIT} held for a sweep, or block their blow first.",
+  read: "They've seen that move. Mix it up: hold {HIT}, or tap it while running.",
+  hang: "Hanging on. Push toward the wall to climb up, away to drop, or tap {GUARD} to leap.",
+};
+
+export const CITY = {
+  start: "The whole city is yours. A gold ring starts the next story. Three dots mean trouble worth a look.",
+  wanted: "That's done it, they're all looking. Get out of sight and stay there.",
+  clear: "They've stopped looking. Walk like you live here.",
+  busker: "The busker strikes up and a crowd gathers. Stand in it.",
+  dockhand: "The docker steps in. Finish it!",
+  runner: "The kid's off, and they're chasing the wrong coat.",
+  locked: "That one comes later. Follow the gold arrow first.",
+};
+export const JOB: Record<string, string> = {
+  listen: "Listen in: between the rings", watch: "Look through the telescope", read: "Pick it up", question: "Question the auditor",
+  brawl: "Help out", follow: "Follow them, not too close", dash: "Step into the ring to race",
+};
+
 export const SAID = {
   huh: ["Somebody heard that. Stay still.", "Careful. They're curious."],
   alert: ["They've seen you! Break the line, get high, get gone.", "Run! Corners are your friend."],

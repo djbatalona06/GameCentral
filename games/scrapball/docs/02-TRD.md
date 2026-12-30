@@ -1,6 +1,6 @@
 # 02 · Technical Requirements
 
-**Status:** built as version 1.0. See [as built](#as-built).  
+**Status:** built as version 2.0. Where [Version 2](#version-2) and older text differ, Version 2 is right. See also [as built](#as-built).  
 **Product behaviour:** [PRD](01-PRD.md) · **Direction:** [Concept brief](00-concept-brief.md) · **Player journey:** [App flow](03-App-Flow.md) · **Interface:** [UI/UX brief](04-UI-UX-Brief.md)
 
 This document owns how the vertical slice is built. Where it and the PRD differ, the PRD's player-visible behaviour wins and this document is corrected.
@@ -244,6 +244,23 @@ Headless tests do not need a browser. Run them before every export; the web expo
 
 Backend, accounts, cloud saves, leaderboards, multiplayer, ads, analytics, live operations, push notifications, nine-inning modes, seasons, substitutions, officials' enforcement, more dirty actions, more minigames and extra stadiums are not part of this design. A future Bush League `Umpire Heat` ruleset can read the same dirty-action events, but no unused enforcement framework is built now.
 
+## Version 2
+
+| Piece | Where | How it works |
+|---|---|---|
+| Cameras | `src/stage/cam.gd`, `views` in `field.json` | One set of numbers per view turns field feet into screen pixels. Gliding is blending one set of numbers into another. |
+| Park | `src/stage/park.gd`, `ground.gdshader`, `stands.gdshader` | Drawn live from the camera's numbers, so players always stand on the paint. The ground shader works backwards: which spot on the field is this pixel looking at, and what colour is it there? |
+| Players | `src/stage/rig.gd`, `poses.json` | A pose is a list of joints. Limbs swing to the next pose on springs, and a limiter slows the whole body if any joint would jump. |
+| One rating | `Rules.rating()` | Born with it, plus career upgrades, plus dugout stars. Every rule asks here. |
+| Shirt colours | `src/stage/jersey.gdshader` | People are printed in magenta. The shader swaps the magenta for the club's colour, so one picture sheet serves eight clubs and every jersey. |
+| Meter | `src/ui/meter.gd` | Sends two numbers with the throw: power from 0 to 1, and how early or late the last tap was. The rules never see the drawing. |
+| Dugout | `src/ui/dugout/` | Four games on one base class. A side in the dugout is treated as a computer seat on defence. The match decides if stars count: right side, one try, three at most. |
+| Replay | `src/stage/stage.gd` | Keeps the positions it already drew and draws them again, slower. No rules run. |
+| Career | `src/core/season.gd` | Rules only. Schedule, level and spare upgrades are worked out from a few saved numbers. Games nobody watches use seeded dice weighted by ratings. Each game has a number, so it counts exactly once. |
+| Saves | `src/app/save_store.gd` | Friendly, career, and career match each have two files. Files are blanked, never deleted: a file that vanishes while the browser is copying saves cancels the whole copy. |
+
+Browsers put saves away in the background, a moment after the game writes them (about half a second on the slow test machine). Closing the page inside that moment can lose the last play.
+
 ## References
 
 - [Godot: Exporting for the Web](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html) — WebGL 2/Compatibility, single-threaded export, PWA service worker, IndexedDB persistence, Sample audio and service-worker cache notes.
@@ -262,6 +279,6 @@ Where this list and the sections above differ, this list is what the code does.
 | Rules and view | `MatchController` is the only thing that changes a match. The view hears short messages and sends back what the thumbs did. Because of that, the second phone needed no new game rules: the same messages travel over the link. |
 | Bush Connect | A WebRTC data channel, straight from phone to phone, with no STUN or TURN servers. One small Vercel Function introduces the phones. Details in [05](05-Backend-Schema.md). |
 | Hosting | Vercel, because of that function. Solo play and camera linking also work from any plain HTTPS host. |
-| Drawing | One picture sheet for players, buttons and icons, so the phone draws a busy screen in about 30 to 60 batches. The ballpark is one baked picture. |
-| Download | About 13 MB, against a budget of 25 MB. The build fails if it goes over. |
+| Drawing | One picture sheet for players, buttons and icons, so the phone draws a busy screen in about 30 to 60 batches. The grass and dirt are one rectangle with a shader. |
+| Download | About 15 MB, against a budget of 25 MB. The build fails if it goes over. |
 | Not checked yet | Real phones: speed, sound, touch feel, notches, iPhone home-screen launch, and linking over real Wi-Fi and hotspots. |

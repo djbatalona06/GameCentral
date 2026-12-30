@@ -2,23 +2,23 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cwv0mk262bt5q"
-path="res://.godot/imported/park.webp-e81e11a3f2cdb6daeff0be774b89cf2e.ctex"
+uid="uid://c3k8uxmcvbyx4"
+path="res://.godot/imported/new_york.webp-4e533d6509ce46a151d829f9c9bf5a15.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/park.webp"
-dest_files=["res://.godot/imported/park.webp-e81e11a3f2cdb6daeff0be774b89cf2e.ctex"]
+source_file="res://assets/city/new_york.webp"
+dest_files=["res://.godot/imported/new_york.webp-4e533d6509ce46a151d829f9c9bf5a15.ctex"]
 
 [params]
 
 compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.9
+compress/lossy_quality=0.85
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

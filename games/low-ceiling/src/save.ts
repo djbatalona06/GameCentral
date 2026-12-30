@@ -4,11 +4,11 @@ import type { Checkpoint } from "./sim/sim";
 import { T, UPGRADES, type UpgradeId, type Upgrades } from "./sim/tuning";
 import { levelIds } from "./levels";
 
-export const VERSION = 1;
+export const VERSION = 2;
 export interface Challenge { unseen: boolean; gentle: boolean; quick: boolean; letters: string[]; best: number }
 export interface SaveGame {
   schemaVersion: number; slotId: number; createdAt: number; updatedAt: number; playtimeSec: number;
-  campaign: { currentMissionId: string; missionsCompleted: string[]; checkpoint: { missionId: string; state: Checkpoint } | null };
+  campaign: { currentMissionId: string; missionsCompleted: string[]; checkpoint: { missionId: string; state: Checkpoint } | null; city: Checkpoint | null };
   progression: { currency: number; upgrades: Upgrades };
   stats: { takedowns: number; detections: number };
   challenges: Record<string, Challenge>;
@@ -25,7 +25,7 @@ export const DEFAULTS: Settings = {
 const now = () => Math.floor(Date.now() / 1000);
 export const newSave = (slotId: number): SaveGame => ({
   schemaVersion: VERSION, slotId, createdAt: now(), updatedAt: now(), playtimeSec: 0,
-  campaign: { currentMissionId: levelIds[0], missionsCompleted: [], checkpoint: null },
+  campaign: { currentMissionId: levelIds[0], missionsCompleted: [], checkpoint: null, city: null },
   progression: { currency: 0, upgrades: {} }, stats: { takedowns: 0, detections: 0 }, challenges: {},
 });
 
@@ -35,7 +35,20 @@ const obj = (v: unknown) => (v && typeof v === "object" && !Array.isArray(v) ? v
 const words = (v: unknown) => (Array.isArray(v) ? [...new Set(v.filter((s): s is string => typeof s === "string" && s.length < 40))].slice(0, 40) : []);
 
 /** Steps that turn an old save into the next version. Index 0 turns version 1 into version 2, and so on. */
-const MIGRATIONS: ((s: Record<string, unknown>) => Record<string, unknown>)[] = [];
+const MIGRATIONS: ((s: Record<string, unknown>) => Record<string, unknown>)[] = [
+  (s) => ({ ...s, campaign: { ...obj(s.campaign), city: null } }), // version 2 added the open city
+];
+
+/** Where someone was, and what they had done. Null if the position makes no sense. */
+function checkpoint(raw: unknown): Checkpoint | null {
+  const q = obj(raw), qs = obj(q.stats), jobs = words(q.jobs);
+  if (![q.x, q.y, q.z].every((n) => typeof n === "number" && Number.isFinite(n) && n >= -1 && n <= 200)) return null;
+  return {
+    x: q.x as number, y: q.y as number, z: q.z as number, time: num(q.time, 0, 360000, 0), lures: Math.floor(num(q.lures, 0, T.hp + 1, 0)), done: words(q.done), letters: words(q.letters),
+    downed: Array.isArray(q.downed) ? q.downed.filter((n): n is number => Number.isInteger(n)).slice(0, 40) : [], ...(jobs.length ? { jobs } : {}),
+    stats: { detections: Math.floor(num(qs.detections, 0, 999, 0)), takedowns: Math.floor(num(qs.takedowns, 0, 999, 0)) },
+  };
+}
 
 export function checked(raw: unknown, slotId: number): SaveGame {
   let s = obj(raw);
@@ -43,23 +56,19 @@ export function checked(raw: unknown, slotId: number): SaveGame {
   if (typeof v !== "number" || !Number.isInteger(v) || v < 1) throw new Error("That is not a Low Ceiling save.");
   if (v > VERSION) throw new Error("That save is from a newer version of the game. Update first, then try again.");
   for (let i = v; i < VERSION; i++) s = MIGRATIONS[i - 1](s);
-  const c = obj(s.campaign), p = obj(s.progression), st = obj(s.stats), ch = obj(s.challenges), up = obj(p.upgrades), cp = obj(c.checkpoint), q = obj(cp.state), qs = obj(q.stats);
+  const c = obj(s.campaign), p = obj(s.progression), st = obj(s.stats), ch = obj(s.challenges), up = obj(p.upgrades), cp = obj(c.checkpoint), state = checkpoint(cp.state);
   const done = words(c.missionsCompleted).filter((id) => levelIds.includes(id));
   const open = (id: unknown): id is string => typeof id === "string" && levelIds.includes(id) && levelIds.slice(0, levelIds.indexOf(id)).every((k) => done.includes(k));
   const upgrades: Upgrades = {};
   for (const id of Object.keys(UPGRADES) as UpgradeId[]) { const n = Math.floor(num(up[id], 0, UPGRADES[id].max, 0)); if (n) upgrades[id] = n; }
   const challenges: SaveGame["challenges"] = {};
   for (const id of levelIds) if (ch[id]) { const k = obj(ch[id]); challenges[id] = { unseen: k.unseen === true, gentle: k.gentle === true, quick: k.quick === true, letters: words(k.letters), best: num(k.best, 0, 36000, 0) }; }
-  const good = open(cp.missionId) && [q.x, q.y, q.z].every((n) => typeof n === "number" && Number.isFinite(n) && n >= -1 && n <= 100);
   return {
     schemaVersion: VERSION, slotId, createdAt: num(s.createdAt, 0, 1e11, now()), updatedAt: num(s.updatedAt, 0, 1e11, now()), playtimeSec: num(s.playtimeSec, 0, 1e9, 0),
     campaign: {
       currentMissionId: open(c.currentMissionId) ? c.currentMissionId : levelIds.find((id) => !done.includes(id)) ?? levelIds[0], missionsCompleted: done,
-      checkpoint: good ? { missionId: cp.missionId as string, state: {
-        x: q.x as number, y: q.y as number, z: q.z as number, time: num(q.time, 0, 36000, 0), lures: Math.floor(num(q.lures, 0, T.hp + 1, 0)), done: words(q.done), letters: words(q.letters),
-        downed: Array.isArray(q.downed) ? q.downed.filter((n): n is number => Number.isInteger(n)).slice(0, 40) : [],
-        stats: { detections: Math.floor(num(qs.detections, 0, 999, 0)), takedowns: Math.floor(num(qs.takedowns, 0, 999, 0)) },
-      } } : null,
+      checkpoint: open(cp.missionId) && state ? { missionId: cp.missionId, state } : null,
+      city: done.length ? checkpoint(c.city) : null, // the city opens after the first mission
     },
     progression: { currency: Math.floor(num(p.currency, 0, 999, 0)), upgrades },
     stats: { takedowns: Math.floor(num(st.takedowns, 0, 1e6, 0)), detections: Math.floor(num(st.detections, 0, 1e6, 0)) },

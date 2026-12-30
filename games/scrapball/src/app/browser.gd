@@ -8,6 +8,7 @@ signal linked(host: bool, name_of: String)
 signal heard(message: Dictionary)
 signal dropped
 signal dialog_closed
+signal file_opened(text: String)
 signal asked_to_join ## the page was opened from a join link
 
 const LIVE_EVERY := 3 ## send one live picture in three: 20 a second
@@ -30,6 +31,7 @@ func start() -> void:
 	_on(_shell, "onhide", func(_a: Array) -> void: hidden_away.emit())
 	_on(_shell, "onturn", func(a: Array) -> void: turned.emit(bool(a[0])))
 	_on(_shell, "onedges", func(a: Array) -> void: edges_changed.emit(Vector4(a[0], a[1], a[2], a[3])))
+	_on(_shell, "onfile", func(a: Array) -> void: file_opened.emit(str(a[0])))
 	_on(_bush, "onopen", func(a: Array) -> void: linked.emit(bool(a[0]), str(a[1])))
 	_on(_bush, "onmessage", _hear)
 	_on(_bush, "onclose", func(_a: Array) -> void: dropped.emit())
@@ -46,6 +48,18 @@ func _on(thing: JavaScriptObject, event: String, what: Callable) -> void:
 func ready_to_play() -> void:
 	if there:
 		_shell.ready()
+
+
+## Hands the player a file to keep. It stays on this device.
+func save_file(name_of: String, text: String) -> void:
+	if there:
+		_shell.saveFile(name_of, text)
+
+
+## Lets the player choose a file. What is in it arrives through file_opened.
+func pick_file() -> void:
+	if there:
+		_shell.pickFile()
 
 
 func calm() -> bool:

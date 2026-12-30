@@ -235,7 +235,7 @@
     },
     { "id": 88, "name": "log", "type": "objective", "x": 1388.8, "y": 595.2, "width": 0, "height": 0, "rotation": 0, "visible": true, "properties": [ { "name": "kind", "type": "string", "value": "take" }, { "name": "z", "type": "int", "value": 2 }, { "name": "label", "type": "string", "value": "Copy the flood schedule from Control" }, { "name": "secs", "type": "float", "value": 1.6 }, { "name": "step", "type": "int", "value": 2 } ], "point": true
     },
-    { "id": 89, "name": "hint", "type": "hint", "x": 96, "y": 768, "width": 0, "height": 0, "rotation": 0, "visible": true, "properties": [ { "name": "z", "type": "int", "value": 0 }, { "name": "r", "type": "float", "value": 2.4 }, { "name": "text", "type": "string", "value": "Auditors in pale coats know every face in a crowd. Only a drop from above stops them." } ], "point": true
+    { "id": 89, "name": "hint", "type": "hint", "x": 96, "y": 768, "width": 0, "height": 0, "rotation": 0, "visible": true, "properties": [ { "name": "z", "type": "int", "value": 0 }, { "name": "r", "type": "float", "value": 2.4 }, { "name": "text", "type": "string", "value": "Auditors in pale coats know every face in a crowd. Drop on them from above, or block a blow and hit back." } ], "point": true
     },
     { "id": 90, "name": "a", "type": "letter", "x": 460.8, "y": 153.6, "width": 0, "height": 0, "rotation": 0, "visible": true, "properties": [ { "name": "z", "type": "int", "value": 3 }, { "name": "text", "type": "string", "value": "Pump 3 hums in B flat. We have formed a band. Come Thursday." } ], "point": true
     },

@@ -10,7 +10,7 @@
  "tilewidth": 32,
  "tileheight": 32,
  "nextlayerid": 7,
- "nextobjectid": 102,
+ "nextobjectid": 111,
  "tilesets": [],
  "properties": [
   {
@@ -237,11 +237,29 @@
    "x": 0,
    "y": 0,
    "objects": [
+    { "id": 102, "name": "gossip", "type": "job", "x": 153.6, "y": 729.6, "width": 0, "height": 0, "rotation": 0, "visible": true, "properties": [ { "name": "kind", "type": "string", "value": "listen" }, { "name": "z", "type": "int", "value": 0 }, { "name": "r", "type": "float", "value": 3.0 }, { "name": "secs", "type": "int", "value": 4 }, { "name": "clue", "type": "string", "value": "Two sweepers are grumbling about the Director. Stand close, but not too close." }, { "name": "end", "type": "string", "value": "Vane walks the same loop round the pond all night: up one side, along under the statue, and down the other." } ], "point": true
+    },
+    { "id": 103, "name": "rota", "type": "job", "x": 83.2, "y": 646.4, "width": 0, "height": 0, "rotation": 0, "visible": true, "properties": [ { "name": "kind", "type": "string", "value": "read" }, { "name": "z", "type": "int", "value": 2 }, { "name": "secs", "type": "float", "value": 1.4 }, { "name": "clue", "type": "string", "value": "Somebody left a clipboard on the radio station roof." }, { "name": "end", "type": "string", "value": "It is the guard rota. Vane passes the statue every loop, and nobody ever checks the wires above it." } ], "point": true
+    },
+    { "id": 104, "name": "scope", "type": "job", "x": 588.8, "y": 902.4, "width": 0, "height": 0, "rotation": 0, "visible": true, "properties": [ { "name": "kind", "type": "string", "value": "watch" }, { "name": "z", "type": "int", "value": 2 }, { "name": "secs", "type": "int", "value": 3 }, { "name": "clue", "type": "string", "value": "The cinema roof has an old telescope, and a good view of the square." }, { "name": "end", "type": "string", "value": "There. Red coat, white hair, by the pond, with an auditor two steps behind." } ], "point": true
+    },
+    { "id": 105, "name": "auditor", "type": "job", "x": 492.8, "y": 499.2, "width": 0, "height": 0, "rotation": 0, "visible": true, "properties": [ { "name": "kind", "type": "string", "value": "question" }, { "name": "z", "type": "int", "value": 0 }, { "name": "clue", "type": "string", "value": "That auditor never lets Vane out of sight." }, { "name": "end", "type": "string", "value": "The auditor gives up. \"By the pond. The Director is always by the pond.\"" } ], "point": true
+    },
+    { "id": 106, "name": "busker", "type": "helper", "x": 768, "y": 691.2, "width": 0, "height": 0, "rotation": 0, "visible": true, "properties": [ { "name": "z", "type": "int", "value": 0 } ], "point": true
+    },
+    { "id": 107, "name": "dockhand", "type": "helper", "x": 1171.2, "y": 652.8, "width": 0, "height": 0, "rotation": 0, "visible": true, "properties": [ { "name": "z", "type": "int", "value": 0 } ], "point": true
+    },
+    { "id": 108, "name": "runner", "type": "helper", "x": 275.2, "y": 768, "width": 0, "height": 0, "rotation": 0, "visible": true, "properties": [ { "name": "z", "type": "int", "value": 0 } ], "point": true
+    },
+    { "id": 109, "name": "west wire", "type": "zip", "x": 265.6, "y": 428.8, "width": 0, "height": 0, "rotation": 0, "visible": true, "properties": [ { "name": "z", "type": "int", "value": 2 }, { "name": "to", "type": "int", "value": 1 } ], "polyline": [ { "x": 0, "y": 0 }, { "x": 476.8, "y": -51.2 } ]
+    },
+    { "id": 110, "name": "east wire", "type": "zip", "x": 1270.4, "y": 428.8, "width": 0, "height": 0, "rotation": 0, "visible": true, "properties": [ { "name": "z", "type": "int", "value": 2 }, { "name": "to", "type": "int", "value": 1 } ], "polyline": [ { "x": 0, "y": 0 }, { "x": -476.8, "y": -51.2 } ]
+    },
     { "id": 94, "name": "vane", "type": "objective", "x": 768, "y": 409.6, "width": 0, "height": 0, "rotation": 0, "visible": true, "properties": [ { "name": "kind", "type": "string", "value": "target" }, { "name": "z", "type": "int", "value": 0 }, { "name": "label", "type": "string", "value": "Knock out Director Vane and take his pass" }, { "name": "secs", "type": "int", "value": 0 }, { "name": "step", "type": "int", "value": 1 } ], "point": true
     },
     { "id": 95, "name": "mast", "type": "objective", "x": 768, "y": 102.4, "width": 0, "height": 0, "rotation": 0, "visible": true, "properties": [ { "name": "kind", "type": "string", "value": "tamper" }, { "name": "z", "type": "int", "value": 3 }, { "name": "label", "type": "string", "value": "Broadcast the flood schedule from the roof mast" }, { "name": "secs", "type": "float", "value": 3.4 }, { "name": "step", "type": "int", "value": 2 } ], "point": true
     },
-    { "id": 96, "name": "hint", "type": "hint", "x": 96, "y": 736, "width": 0, "height": 0, "rotation": 0, "visible": true, "properties": [ { "name": "z", "type": "int", "value": 0 }, { "name": "r", "type": "float", "value": 2.4 }, { "name": "text", "type": "string", "value": "Vane never stops moving, and an auditor shadows him. Wait for the rain." } ], "point": true
+    { "id": 96, "name": "hint", "type": "hint", "x": 96, "y": 736, "width": 0, "height": 0, "rotation": 0, "visible": true, "properties": [ { "name": "z", "type": "int", "value": 0 }, { "name": "r", "type": "float", "value": 2.4 }, { "name": "text", "type": "string", "value": "Nobody knows where Vane is. Listen in, look around, or ask. Then choose: over the roofs, through the crowd, or straight at them." } ], "point": true
     },
     { "id": 97, "name": "a", "type": "letter", "x": 32, "y": 224, "width": 0, "height": 0, "rotation": 0, "visible": true, "properties": [ { "name": "z", "type": "int", "value": 2 }, { "name": "text", "type": "string", "value": "Editor: print it. All of it. They cannot flood every newsstand." } ], "point": true
     },

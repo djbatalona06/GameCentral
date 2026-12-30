@@ -1,5 +1,6 @@
-// Draws every ballplayer from joints and thick lines. Runs inside a browser page (see art.mjs).
-// One unit is 1/100 of a standing player. 0,0 is between the feet; up is negative.
+// Draws the pieces every ballplayer is built from: arms, legs, shirts, heads. Runs inside a browser page (see art.mjs).
+// The game joins the pieces up and moves them (src/stage/rig.gd), using the joints in src/data/poses.json.
+// One unit is 1/100 of a standing player; up is negative.
 // Jerseys are drawn in KEY, a pink nothing else uses; the game swaps it for the club's colour (src/stage/jersey.gdshader).
 const KEY = '#FF00FF';
 const INK = '#1B211C', PAPER = '#F5E6C4', MUSTARD = '#EFB63C', STAMP = '#B43C22', CLAY = '#B55A36';
@@ -54,41 +55,6 @@ function shape(g, draw, fill, width = OUT) {
   g.fill();
 }
 
-// The middle joint of a two-part limb. bend is +1 or -1: which way the elbow or knee points.
-function joint(a, b, l1, l2, bend) {
-  const dx = b[0] - a[0], dy = b[1] - a[1];
-  const d = Math.min(Math.hypot(dx, dy) || 0.01, l1 + l2 - 0.1);
-  const along = (l1 * l1 - l2 * l2 + d * d) / (2 * d);
-  const off = Math.sqrt(Math.max(0, l1 * l1 - along * along)) * bend;
-  const ux = dx / Math.hypot(dx, dy || 0.01), uy = dy / Math.hypot(dx || 0.01, dy);
-  return [a[0] + ux * along - uy * off, a[1] + uy * along + ux * off];
-}
-
-function arm(g, from, hand, bend, club, glove) {
-  const elbow = joint(from, hand, 16, 15, bend);
-  line(g, [from, elbow, hand], 9, PAPER);
-  line(g, [from, [(from[0] + elbow[0]) / 2, (from[1] + elbow[1]) / 2]], 10.5, club, false);
-  if (glove) {
-    g.save();
-    g.translate(...hand);
-    shape(g, (c) => { c.ellipse(0, -2, 9.5, 11, 0.2, 0, 7); }, LEATHER);
-    shape(g, (c) => { c.ellipse(1, -1, 4.5, 6, 0.2, 0, 7); }, shade(LEATHER, -0.35), 0);
-    g.restore();
-  } else {
-    shape(g, (c) => c.arc(...hand, 5.2, 0, 7), HAND);
-  }
-}
-
-function leg(g, hip, foot, bend, club, toe) {
-  const knee = joint(hip, foot, 20, 21, bend);
-  const at = 0.12;
-  const cuff = [knee[0] + (foot[0] - knee[0]) * at, knee[1] + (foot[1] - knee[1]) * at];
-  line(g, [knee, foot], 8.5, club);
-  line(g, [[cuff[0] * 0.5 + foot[0] * 0.5, cuff[1] * 0.5 + foot[1] * 0.5], [cuff[0] * 0.42 + foot[0] * 0.58, cuff[1] * 0.42 + foot[1] * 0.58]], 8.5, PAPER, false);
-  line(g, [hip, knee, cuff], 13, '#EBDDB9');
-  shape(g, (c) => c.ellipse(foot[0] + toe * 4, foot[1] + 1.5, 8.5, 4.2, 0, 0, 7), INK, 0.6);
-}
-
 function bat(g, grip, angle, length = 52) {
   g.save();
   g.translate(...grip);
@@ -129,76 +95,34 @@ function torso(g, hip, neck, club, view, number) {
   g.restore();
 }
 
-// Every pose: where the joints are. Front and back views face us; side views run to the right.
-const POSES = {
-  ready: { view: 'front', hip: [0, -34], neck: [0, -58], head: [0, -70], feet: [[-17, 0], [17, 0]], knees: [1, -1], hands: [[-15, -34], [17, -32]], elbows: [1, -1], glove: 1 },
-  stand: { view: 'front', hip: [0, -40], neck: [0, -66], head: [0, -79], feet: [[-9, 0], [10, 0]], knees: [1, -1], hands: [[-17, -40], [21, -38]], elbows: [1, -1] },
-  catch: { view: 'front', hip: [0, -39], neck: [2, -64], head: [0, -77], feet: [[-13, 0], [13, 0]], knees: [1, -1], hands: [[-19, -58], [16, -96]], elbows: [1, 1], glove: 1 },
-  scoop: { view: 'front', hip: [0, -30], neck: [1, -50], head: [1, -60], feet: [[-20, 0], [20, 0]], knees: [1, -1], hands: [[-7, -18], [7, -12]], elbows: [1, -1], glove: 1 },
-  throw: { view: 'side', hip: [0, -38], neck: [6, -62], head: [6, -76], feet: [[-20, 0], [24, 0]], knees: [-1, -1], hands: [[36, -66], [-10, -52]], elbows: [1, -1], glove: 1, shoulders: 5 },
-  set: { view: 'front', hip: [0, -40], neck: [0, -66], head: [0, -79], feet: [[-7, 0], [8, 0]], knees: [1, -1], hands: [[-4, -55], [3, -55]], elbows: [1, -1], glove: 1 },
-  kick: { view: 'front', hip: [-1, -41], neck: [-5, -67], head: [-5, -80], feet: [[-3, 0], [22, -34]], knees: [1, 1], hands: [[-7, -60], [1, -60]], elbows: [1, -1], glove: 1 },
-  release: { view: 'front', hip: [3, -32], neck: [6, -56], head: [6, -68], feet: [[-20, -5], [19, 0]], knees: [1, -1], hands: [[-23, -84], [26, -44]], elbows: [1, -1], glove: 1 },
-  stance: { view: 'side', hip: [-2, -36], neck: [0, -60], head: [5, -73], feet: [[-17, 0], [16, 0]], knees: [-1, -1], hands: [[-13, -62], [-9, -66]], elbows: [1, 1], bat: -2.0, shoulders: 7, flipKnee: true },
-  swing: { view: 'side', hip: [3, -36], neck: [-1, -60], head: [2, -74], feet: [[-18, -3], [20, 0]], knees: [-1, -1], hands: [[25, -52], [29, -50]], elbows: [-1, -1], bat: 0.12, shoulders: 7 },
-  follow: { view: 'side', hip: [3, -37], neck: [2, -62], head: [6, -75], feet: [[-16, -4], [18, 0]], knees: [-1, -1], hands: [[12, -78], [15, -82]], elbows: [1, 1], bat: -2.7, shoulders: 7 },
-  lean: { view: 'side', hip: [4, -37], neck: [13, -59], head: [14, -73], feet: [[-14, 0], [15, 0]], knees: [-1, -1], hands: [[8, -50], [12, -48]], elbows: [-1, -1], bat: 2.3, shoulders: 6, pad: true },
-  crouch: { view: 'back', hip: [0, -21], neck: [0, -42], head: [0, -55], feet: [[-19, 0], [19, 0]], knees: [1, -1], hands: [[-13, -26], [17, -36]], elbows: [1, -1], glove: 1, gear: true },
-  slide: { view: 'side', hip: [2, -9], neck: [-20, -23], head: [-28, -34], feet: [[33, -3], [22, -14]], knees: [-1, -1], hands: [[-32, -4], [-6, -34]], elbows: [1, 1], shoulders: 4 },
-  shove: { view: 'side', hip: [-6, -37], neck: [4, -60], head: [6, -74], feet: [[-24, 0], [10, 0]], knees: [-1, -1], hands: [[34, -60], [32, -52]], elbows: [-1, -1], shoulders: 4 },
-  cheer: { view: 'front', hip: [0, -41], neck: [0, -67], head: [0, -80], feet: [[-12, 0], [12, 0]], knees: [1, -1], hands: [[-25, -99], [25, -99]], elbows: [-1, 1] },
-};
-
-// A pose part of the way from one to another, for the frames in between.
-function between(a, b, k, more = {}) {
-  const mix = (p, q) => Array.isArray(p) ? p.map((v, i) => mix(v, q[i])) : p + (q - p) * k;
-  const from = POSES[a], to = POSES[b], out = { ...(k < 0.5 ? from : to) };
-  for (const part of ['hip', 'neck', 'head', 'feet', 'hands', 'bat']) if (from[part] !== undefined && to[part] !== undefined) out[part] = mix(from[part], to[part]);
-  return { ...out, ...more };
-}
-
-// Eight frames of running: each foot sweeps back along the ground, then lifts and swings through.
-for (let i = 0; i < 8; i++) {
-  const turn = i * Math.PI / 4;
-  const foot = (a) => [Math.cos(a) * 24 - 1, -Math.max(0, -Math.sin(a)) * 17];
-  const up = Math.abs(Math.sin(turn)) * 3.5;
-  const swing = Math.cos(turn);
-  POSES[`run${i}`] = { view: 'side', hip: [-1, -37.5 - up], neck: [8, -61.5 - up], head: [12, -74.5 - up], feet: [foot(turn), foot(turn + Math.PI)], knees: [-1, -1],
-    hands: [[3 - swing * 20, -47 - up - Math.abs(swing) * 3], [4 + swing * 20, -46 - up - Math.abs(swing) * 3]], elbows: [-1, -1], shoulders: 3 };
-}
-POSES.wind = between('set', 'kick', 0.5);
-POSES.stride = between('kick', 'release', 0.5, { hands: [[-24, -58], [16, -60]] });
-POSES.finish = { ...POSES.release, hip: [4, -30], neck: [9, -50], head: [10, -61], hands: [[14, -24], [27, -38]], elbows: [-1, -1] };
-POSES.cock = { ...POSES.throw, hip: [-3, -38], neck: [-1, -63], head: [1, -77], hands: [[-27, -72], [22, -60]], elbows: [-1, -1] };
-POSES.coil = { ...POSES.stance, hip: [-5, -35], neck: [-4, -59], head: [2, -72], feet: [[-17, 0], [12, -6]], hands: [[-18, -60], [-14, -64]], bat: -2.25 };
-POSES.cut = between('coil', 'swing', 0.6, { bat: -0.75 });
-POSES.sweep = between('swing', 'follow', 0.5, { bat: -1.2 });
-const BAT_BEHIND = ['stance', 'coil', 'follow', 'sweep'], BAT_IN_FRONT = ['cut', 'swing', 'lean'];
-
-function drawPose(g, name, club, number = '7') {
-  const p = POSES[name];
-  const spread = p.shoulders ?? 13;
-  const lean = Math.atan2(p.neck[0] - p.hip[0], p.hip[1] - p.neck[1]);
-  const shoulder = (side) => [p.neck[0] + Math.cos(lean) * spread * side, p.neck[1] + 5 + Math.sin(lean) * spread * side];
-  const hipOff = p.view === 'side' ? 3 : 7.5;
-  const toes = p.view === 'side' ? [1, 1] : [-0.6, 0.6];
-  const far = 0, near = 1;
-  const limbArm = (i) => arm(g, shoulder(i ? 1 : -1), p.hands[i], p.elbows[i], club, p.glove === i);
-  if (p.view === 'side') limbArm(far);
-  if (BAT_BEHIND.includes(name)) bat(g, p.hands[1], p.bat);
-  leg(g, [p.hip[0] - hipOff, p.hip[1]], p.feet[far], p.knees[far], club, toes[0]);
-  leg(g, [p.hip[0] + hipOff, p.hip[1]], p.feet[near], p.knees[near], club, toes[1]);
-  torso(g, p.hip, p.neck, club, p.view, number);
-  if (p.gear) {
-    line(g, [[-13, p.neck[1] + 6], [12, p.hip[1] - 2]], 4, INK, false);
-    line(g, [[13, p.neck[1] + 6], [-12, p.hip[1] - 2]], 4, INK, false);
+// Each piece is drawn lying along x, with the joint it turns about at 0,0. `o` is where that joint is in the picture.
+// Ink and colour are separate for arms, so a bent elbow has no line across it.
+function limbs(add) {
+  const piece = (name, left, right, up, down, draw, extra = {}) => add(`part/${name}`, Math.ceil((left + right) * SCALE) + 4, Math.ceil((up + down) * SCALE) + 4, (g) => {
+    g.translate(left * SCALE + 2, up * SCALE + 2);
+    g.scale(SCALE, SCALE);
+    draw(g);
+  }, { o: [left * SCALE + 2, up * SCALE + 2], ...extra });
+  const bone = (name, length, wide, draw) => piece(name, wide, length + wide, wide, wide, draw, { length: length * SCALE });
+  for (const [name, length] of [['upper', 16], ['fore', 15]]) {
+    bone(`${name}_ink`, length, 8, (g) => line(g, [[0, 0], [length, 0]], 9 + OUT * 2, INK, false));
+    bone(name, length, 6, (g) => { line(g, [[0, 0], [length, 0]], 9, PAPER, false); if (name === 'upper') line(g, [[0, 0], [8, 0]], 10.5, KEY, false); });
   }
-  if (p.view !== 'side') limbArm(far);
-  if (BAT_IN_FRONT.includes(name)) bat(g, p.hands[1], p.bat);
-  limbArm(near);
-  if (p.pad) {
-    const elbow = joint(shoulder(1), p.hands[1], 16, 15, p.elbows[1]);
-    shape(g, (c) => c.ellipse(elbow[0], elbow[1], 7.5, 9, 0.4, 0, 7), MUSTARD);
+  bone('shin', 21, 8, (g) => { line(g, [[0, 0], [21, 0]], 8.5, KEY); line(g, [[11.8, 0], [13.2, 0]], 8.5, PAPER, false); });
+  bone('thigh', 20, 10, (g) => line(g, [[0, 0], [20, 0]], 13, '#EBDDB9'));
+  piece('hand', 9, 9, 9, 9, (g) => shape(g, (c) => c.arc(0, 0, 5.2, 0, 7), HAND));
+  piece('glove', 14, 14, 16, 12, (g) => {
+    shape(g, (c) => c.ellipse(0, -2, 9.5, 11, 0.2, 0, 7), LEATHER);
+    shape(g, (c) => c.ellipse(1, -1, 4.5, 6, 0.2, 0, 7), shade(LEATHER, -0.35), 0);
+  });
+  piece('shoe', 10, 10, 6, 6, (g) => shape(g, (c) => c.ellipse(0, 0, 8.5, 4.2, 0, 0, 7), INK, 0.6));
+  piece('pad', 11, 11, 12, 12, (g) => shape(g, (c) => c.ellipse(0, 0, 7.5, 9, 0.4, 0, 7), MUSTARD));
+  for (const view of ['front', 'side', 'back']) for (const gear of view === 'side' ? [false] : [false, true]) {
+    const tall = gear ? 21 : 26;
+    piece(`torso_${view}${gear ? '_gear' : ''}`, 22, 22, tall + 10, 8, (g) => {
+      torso(g, [0, 0], [0, -tall], KEY, view, '7');
+      if (gear) for (const s of [-1, 1]) line(g, [[s * -13, 6 - tall], [s * 12, -2]], 4, INK, false);
+    }, { length: tall * SCALE });
   }
 }
 
@@ -212,7 +136,7 @@ const FACES = [
 ];
 
 // A head is its own cutout so nine players per club can look like nine people.
-function drawHead(g, face, club, view) {
+function drawHead(g, face, club, view, bare = false) {
   const f = FACES[face];
   const R = 13.5;
   if (f.mullet) shape(g, (c) => c.ellipse(view === 'side' ? -9 : 0, 7, view === 'side' ? 8 : 14, 10, 0, 0, 7), f.hair);
@@ -238,6 +162,11 @@ function drawHead(g, face, club, view) {
     shape(g, (c) => c.ellipse(-4.5, 2, 2.6, 3.8, 0, 0, 7), shade(f.skin, -0.14), 1);
     moustache(g, f, 9.5, 6.6, 0.62);
   }
+  if (bare) { // the cap is on the ground somewhere
+    shape(g, (c) => { c.moveTo(-R - 0.6, -1); c.quadraticCurveTo(-R - 2, -17, 0, -17); c.quadraticCurveTo(R + 2, -17, R + 0.6, -3); c.quadraticCurveTo(6, -10, 0, -6.5); c.quadraticCurveTo(-7, -10, -R - 0.6, -1); }, f.hair);
+    for (const s of [-1, 0, 1]) line(g, [[s * 6 - 1, -15], [s * 9, -22]], 2.4, f.hair);
+    return;
+  }
   // The cap: crown, brim, and a paper front panel.
   shape(g, (c) => { c.moveTo(-R - 0.8, -3.5); c.quadraticCurveTo(-R, -19, 0, -19.5); c.quadraticCurveTo(R, -19, R + 0.8, -3.5); c.quadraticCurveTo(0, -8.5, -R - 0.8, -3.5); }, club);
   if (view === 'front') {
@@ -247,6 +176,22 @@ function drawHead(g, face, club, view) {
     shape(g, (c) => { c.moveTo(8, -6.8); c.quadraticCurveTo(20, -9, 25, -3.4); c.quadraticCurveTo(16, -3.6, 9, -3.6); c.closePath(); }, shade(club, -0.25), 1.5);
   }
   shape(g, (c) => c.arc(view === 'side' ? -1 : 0, -19.6, 1.9, 0, 7), PAPER, 1);
+}
+
+// Things a career club can buy. Each is drawn over a head or a neck, so any player can wear any of them.
+function wear(g, what, view) {
+  if (view === 'back') return;
+  const x = view === 'side' ? 7 : 0;
+  if (what === 'shades') {
+    if (view === 'front') shape(g, (c) => { c.roundRect(-11.5, -5, 10, 7.4, 2.4); c.roundRect(1.5, -5, 10, 7.4, 2.4); c.rect(-3, -4, 6, 2); }, INK, 0.8);
+    else shape(g, (c) => { c.roundRect(3, -5, 10, 7.4, 2.4); c.rect(-7, -4, 12, 2); }, INK, 0.8);
+    for (const s of view === 'front' ? [-6.5, 6.5] : [8]) line(g, [[s - 2.6, -0.4], [s + 1, -3.6]], 1.5, '#8FC6CC', false);
+  }
+  if (what === 'eyeblack') for (const s of view === 'front' ? [-5, 5] : [8]) shape(g, (c) => c.roundRect(s - 3, 2, 6, 2.8, 1), INK, 0);
+  if (what === 'chain') {
+    line(g, [[x - 8, 13], [x - 5, 19], [x, 21.5], [x + 5, 19], [x + 8, 13]], 2.4, MUSTARD);
+    shape(g, (c) => c.arc(x, 23, 3.4, 0, 7), MUSTARD, 1.4);
+  }
 }
 
 function moustache(g, f, x, y, w) {
