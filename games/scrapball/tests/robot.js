@@ -5,13 +5,15 @@
   g.update = () => real(0.0001);
   let wake; line.port1.onmessage = () => wake();
   const breathe = () => new Promise((ok) => { wake = ok; line.port2.postMessage(0); });
+  // While this phone waits for the other one it rests, or its fast clock would run out long before a slow friend answers.
+  const waiting = () => g.link && (g.link.slow || (g.L && !g.L.over && !g.link.ready(g.L))), rest = () => new Promise((ok) => setTimeout(ok, 4));
   // Painting is slow without a graphics card, so only pictures get painted. The 2D drawing code still runs on every step, with a dry pen.
   const dry = (pen) => new Proxy(pen, { get: (o, k) => (typeof o[k] !== 'function' ? o[k] : /^(create|measure)/.test(k) ? o[k].bind(o) : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
   const pens = [g.hud.ctx, g.dugout.g], use = ([a, b]) => { g.hud.ctx = a; g.dugout.g = b; }, dryPens = pens.map(dry);
   g.view.render = () => {}; use(dryPens);
   window.paint = () => { use(pens); real(0.0001); draw(); use(dryPens); };
   const spent = window.spent = { steps: 0, game: 0, wait: 0 }; // where the time goes, for the report when a run is too slow
-  window.tick = async (sec) => { for (let t = 0; t < sec - 1e-9; t += 1 / 60) { const a = performance.now(); real((g.L && window.pace || 1) / 60); await null; await null; await null; const b = performance.now(); await breathe(); spent.steps++; spent.game += b - a; spent.wait += performance.now() - b; } };
+  window.tick = async (sec) => { for (let t = 0; t < sec - 1e-9; t += 1 / 60) { const a = performance.now(); real((g.L && window.pace || 1) / 60); await null; await null; await null; const b = performance.now(); await (waiting() ? rest() : breathe()); spent.steps++; spent.game += b - a; spent.wait += performance.now() - b; } };
   const play = g.sound.play.bind(g.sound); g.sound.play = (n, ...a) => { if (/^sign\d/.test(n) && $('.flash')) signs.push(+n[4]); return play(n, ...a); };
 
   let from = 0, pitch = null, asked = null, drills = 0; const any = Math.random;
@@ -45,6 +47,8 @@
     }
     return s.half === me ? 'bat' : '';
   };
+  // What this page is doing, for the report when something goes wrong.
+  window.where = () => ({ steps: spent.steps, game: spent.game | 0, wait: spent.wait | 0, k: g.link?.k, phase: g.s?.phase, half: g.s?.half, me: g.me, count: g.s && [g.s.outs, g.s.balls, g.s.strikes], step: g.L?.stepNo, over: g.L?.over, told: g.link?.live.n, inbox: g.link?.inbox.map((m) => m.t + m.k), paused: g.paused, slow: g.link?.slow, mode: !!g.mode?.press, says: $('#panel')?.textContent.slice(0, 80), time: g.time | 0 });
   // Plays until stop() says so. max is in seconds of game time.
-  window.playTo = async (stop, max) => { for (let n = 0; n < max * 60; n++) { await tick(1 / 60); const k = think(); seen[k] = (seen[k] ?? 0) + 1; if (stop(g, k)) return { ok: true, seen }; } return { ok: false, seen, phase: g.s?.phase, screen: document.body.dataset.screen, time: g.time, says: $('#panel')?.textContent.slice(0, 80) }; };
+  window.playTo = async (stop, max) => { for (let n = 0; n < max * 60; n++) { await tick(1 / 60); const k = think(); seen[k] = (seen[k] ?? 0) + 1; if (stop(g, k)) return { ok: true, seen }; } return { ok: false, seen }; };
 })();

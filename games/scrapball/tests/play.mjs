@@ -88,7 +88,7 @@ const plays = {
     await b.evaluate(() => { const l = window.scrapball.link, sync = l.sync.bind(l), flat = (o) => JSON.stringify(o, (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v)); window.pitches = 0; window.drift = []; l.sync = async (s) => { const was = flat(s); await sync(s); window.pitches++; if (was !== flat(s)) window.drift.push([was, flat(s)]); }; });
     await b.evaluate(() => { window.pace = 0.5; }); // the guest's phone is slow while the ball is in play
     await a.act('start'); await both((p) => p.waitForFunction(() => document.body.dataset.screen === 'play'));
-    await Promise.all([a.until('g.L?.time > 1.1'), b.until('g.L?.time > 0.8')]); await both((p) => p.shot('2-live'));
+    await Promise.all([a.until('g.L?.time > 1.1', 900), b.until('g.L?.time > 0.8', 900)]); await both((p) => p.shot('2-live'));
     await both((p) => p.until('g.s.phase === "break"', 900));
     await a.evaluate(() => { window.scrapball.wire.bush.hangUp(); window.scrapball.dropped(); }); await b.waitForSelector('text=Find them again'); await b.shot('3-lost');
     await a.act('relink'); await b.act('relink'); await both((p) => p.waitForFunction(() => !document.querySelector('#bush').open && !window.scrapball.paused, null, { timeout: 30000 }));
@@ -117,10 +117,8 @@ const plays = {
 const only = process.argv.slice(2), began = Date.now(), sec = () => Math.round((Date.now() - began) / 1000);
 // GitHub shows ::error:: lines next to the check, so a failure explains itself.
 const report = (text) => { console.log(process.env.CI ? `::error::${text.replaceAll('\n', '%0A')}` : text); process.exitCode = 1; };
-const late = setTimeout(async () => {
-  const spent = await Promise.all(Object.entries(pages).map(([n, p]) => Promise.race([p.evaluate(() => window.spent).catch(String), p.waitForTimeout(5000)]).then((v) => [n, v])));
-  report(`Not finished after ${sec()}s on Chromium ${browser.version()}. ${JSON.stringify(doing)} ${JSON.stringify(spent)} ${errors.join('; ')}`); process.exit();
-}, (Number(process.env.LIMIT) || 300) * 1000);
-await Promise.all(Object.entries(plays).filter(([n]) => !only.length || only.includes(n)).map(async ([n, play]) => { try { const said = await play(); console.log(`${n} (${sec()}s): ${said}`); } catch (e) { report(`${n}: ${e.stack}`); } }));
+const where = async () => JSON.stringify(Object.fromEntries(await Promise.all(Object.entries(pages).map(async ([n, p]) => [n, await Promise.race([p.evaluate(() => where()).catch(String), new Promise((ok) => setTimeout(ok, 5000, 'busy'))])]))));
+const late = setTimeout(async () => { report(`Not finished after ${sec()}s. ${JSON.stringify(doing)} ${await where()} ${errors.join('; ')}`); process.exit(); }, (Number(process.env.LIMIT) || 300) * 1000);
+await Promise.all(Object.entries(plays).filter(([n]) => !only.length || only.includes(n)).map(async ([n, play]) => { try { const said = await play(); console.log(`${n} (${sec()}s): ${said}`); } catch (e) { report(`${n}: ${e.stack}\n${await where()}`); } }));
 if (errors.length) report(errors.join('\n'));
 clearTimeout(late); await browser.close(); server.close();
