@@ -1,5 +1,7 @@
 # Scrapball: the "big show" update
 
+> **Version 3:** Scrapball is now one 3D game made with JavaScript. The player rules here still hold; for how it is built and saved, read [08 One Game](08-One-Game.md) first.
+
 **Goal in one line:** make Scrapball play and look more like a TV ball game (the feel of MLB The Show) while staying our own game: our clubs, players, art and dirty tricks.
 
 **Status: all built.** What each phase made and how it is checked is in [06](06-Implementation-Plan.md). Still open: frame rate on a real mid-range phone, and one cut that stays on purpose: from "behind the pitcher" to the play, because the camera has to turn round.

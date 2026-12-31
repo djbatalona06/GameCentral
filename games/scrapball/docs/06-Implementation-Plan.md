@@ -1,5 +1,7 @@
 # 06 · Implementation Plan
 
+> **Version 3:** Scrapball is now one 3D game made with JavaScript. The player rules here still hold; for how it is built and saved, read [08 One Game](08-One-Game.md) first.
+
 **Status:** version 1 (phases 1 to 7) and version 2 (phases 9 to 14) are done. Phase 8, real phones, is open.
 
 Each phase ends with a check that has to pass before the next one starts.

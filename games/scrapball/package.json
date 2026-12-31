@@ -1,26 +1,24 @@
 {
   "name": "scrapball",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
-  "description": "Bush-league baseball for one phone, or two phones side by side.",
+  "description": "Bush-league baseball after dark, for one phone or two phones side by side.",
   "scripts": {
-    "build": "node scripts/build.mjs",
-    "dev": "node scripts/serve.mjs",
-    "test": "node scripts/test.mjs",
-    "test:e2e": "node tests/e2e/run.mjs",
-    "art": "node tools/art.mjs"
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "node scripts/serve.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:play": "node tests/play.mjs"
   },
-  "engines": {
-    "node": ">=20"
-  },
+  "engines": { "node": ">=22" },
   "dependencies": {
+    "@fontsource/bowlby-one": "^5.0.0",
+    "@fontsource/saira-condensed": "^5.0.0",
     "@vercel/functions": "^4.0.8",
     "jsqr": "^1.4.0",
-    "qrcode-generator": "^2.0.4"
+    "qrcode-generator": "^2.0.4",
+    "three": "^0.188.0"
   },
-  "devDependencies": {
-    "@fontsource/alfa-slab-one": "^6.0.0",
-    "@fontsource/barlow-condensed": "^6.0.0"
-  }
+  "devDependencies": { "vite": "^8.0.0" }
 }

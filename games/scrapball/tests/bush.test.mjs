@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { GET, POST } from '../api/bush.js';
-import { pack, unpack } from '../web/note.js';
+import { pack, unpack } from '../src/note.js';
 
 const PRINT = Array.from({ length: 32 }, (_, i) => (i * 7 % 256).toString(16).padStart(2, '0').toUpperCase()).join(':');
 const sdp = (setup) => `v=0\r\na=ice-ufrag:aB3+\r\na=ice-pwd:abcdefghijklmnopqrstuv12\r\na=fingerprint:sha-256 ${PRINT}\r\na=setup:${setup}\r\n`

@@ -1,6 +1,6 @@
 # Scrapball
 
-Bush-league baseball. Major-league grudges. A three-inning baseball game for a phone held sideways, where the dirty tricks are real buttons. Take one of eight clubs through a career, play a quick game with no internet, or link two phones with **Bush Connect** and start a scrap with a friend.
+Bush-league baseball. Major-league grudges. A three-inning 3D baseball game under stadium lights, for a phone held sideways, where the dirty tricks are real buttons. Take one of eight clubs through a career, play a quick game with no internet, or link two phones with **Bush Connect** and start a scrap with a friend.
 
 ## The eight clubs
 Every club gets 20 points to spend and one special trick. Five is ordinary.
@@ -19,47 +19,55 @@ Every club gets 20 points to spend and one special trick. Five is ordinary.
 Beat the computer in a scrap and you also win **Toughness**: +1 hitting and +1 throwing for the rest of the game, up to +3.
 
 ## What is in a game
-- **Bowey and Dolly**, every club's bat dogs, sit by the field all game in their club's colours. Bowey fetches the bat after a hit.
-- **PERFECT swings.** A meter shows how well you hit the ball. Nobody is out on a perfect one, unless you send a runner too far.
-- **BENCH** swaps in one of three spare players. **SWITCH** makes you the nearest fielder. **SPECTATE** lets the computer play while you play dugout games.
-- **Players bend, the camera glides.** Arms, legs and bats swing through every step between two poses, and from the hit to the end of the play the camera follows the ball without a cut. **Reduce motion** turns both off.
-- **Ten tantrums** for striking out swinging, and **six skylines** behind the park.
+- **A 3D night game.** Stadium lights, a full crowd, slow-motion replays of home runs, fireworks when you win.
+- **A career.** Fourteen games, playoffs, level-ups, upgrades, jersey colours, clothes and a trophy shelf.
+- **Bowey and Dolly**, every club's bat dogs, sit by the dugout in their club's colours. Bowey fetches the bat after a hit.
+- **A swing report.** Early or late, and how well the bat met the ball.
+- **Bench** swaps in one of three spare players. **Dugout** lets the computer play while you win stars in four little games.
+- **Sign Lift.** Copy the catcher's signs and you know the first pitch.
+- **Ten tantrums** for striking out swinging, and **six skylines** behind the fence.
+- **Practice** for pitching, hitting, the dugout games and the signs.
+- **Calm camera** in Settings turns off shaking, flashing and the tantrums.
 
 ## Run it
 ```bash
 npm install
-npm run build      # gets the right Godot by itself, finished game in dist/ (needs Linux)
-npm run dev        # play dist/ at http://localhost:4180
-npm test           # every rule, plus hundreds of computer games (under a minute)
-npm run test:e2e   # plays the built game with real touches, one and two phones
-npm run art        # draws all the pictures again
+npm run dev        # play while you change things
+npm test           # every rule, plus hundreds of computer games (a few seconds)
+npm run build      # the finished game, in dist/
+npm run preview    # play dist/ at http://localhost:4180, with two-phone linking
+npm run test:play  # robots play the finished game in a real browser, pictures land in shots/
 ```
-To open it in the editor, use Godot **4.8** and pick `project.godot`.
 
 ## Where things are
-```
-src/core/          the rules, with no graphics: rules.gd, live_play.gd, match_state.gd, season.gd (career)
-src/data/          tuning.json (all the numbers), career.json, clubs.json, field.json (and cameras)
-src/app/           who plays, turns, saving, sound, and the bridge to the web page
-src/stage/         the ballpark, players and ball
-src/ui/            screens, thumb controls, career pages, and dugout/ (the mini games)
-web/               the web page: index.html, shell.css, shell.js, sw.js (offline), bush.js (linking)
-api/bush.js        introduces two phones, forgets them after ten minutes
-tools/             code that draws the art and makes the sound
-tests/             rule tests, and tests/e2e for the browser
-docs/              00 Brief, 01 PRD, 02 TRD, 03 App Flow, 04 UI/UX, 05 Data Schema, 06 Plan
-```
+The rules never draw anything, and the pictures never decide anything. That is why two phones can play the same game.
+
+| File | Job |
+|---|---|
+| `src/rules.js` | The rulebook: one pitch in, one result out |
+| `src/live.js` | One ball in play: who runs, who catches, who is out |
+| `src/season.js` | The career rules: schedule, points, levels, trophies |
+| `src/data/` | All the numbers: clubs, field, tuning, career |
+| `src/game.js` | Runs the show from first pitch to last |
+| `src/career.js`, `src/dugout.js`, `src/tantrums.js`, `src/dogs.js` | The career pages, the four little games, the meltdowns, the bat dogs |
+| `src/bush.js`, `src/note.js`, `src/link.js`, `api/bush.js` | Find the other phone, then keep both games the same |
+| `src/save.js` | Everything the game remembers |
+| `src/people.js`, `src/poses.js` | Builds each player, and how they stand and move |
+| `src/park.js`, `src/skyline.js` | The stadium, the crowd and the cities |
+| `src/view.js`, `src/fx.js`, `src/sound.js` | Camera and lights, sparks and dust, noise |
+| `index.html`, `src/style.css`, `src/hud.js`, `src/controls.js` | The page, its looks, the buttons, the fingers |
+| `public/sw.js` | Lets the game open with no internet |
 
 ## Common changes
-- **Easier or harder:** change a number in `src/data/tuning.json`, then `npm test`. The season test says if games stop feeling like baseball.
+- **Easier or harder:** change a number in `src/data/tuning.json`, then `npm test`. The tests say if games stop feeling like baseball.
 - **Faster or slower levels:** change `level` in `src/data/career.json`.
-- **Move a camera:** change its numbers under `views` in `src/data/field.json`. The park draws itself to match, so there are no pictures to remake.
-- **Rename a player or club, or change its stats:** `src/data/clubs.json`. Keep each club at 20 points; `npm test` checks.
-- **Change how a player stands or swings:** edit a pose in `src/data/poses.json`. Each one is a list of where the hands, feet and head go. No pictures to remake.
-- **Change a picture:** edit `tools/people.js` or `tools/things.js`, then `npm run art`.
-- **Change a city or a club's home city:** edit `tools/cities.js`, then `npm run art -- cities`; the club's `city` is in `clubs.json`.
-- **Change a tantrum:** `src/stage/tantrum.gd`. Each one is a short list of times and poses.
+- **Rename a player or club, or change its stats:** `src/data/clubs.json`. Keep each club at 20 points.
+- **Change how a player stands or swings:** edit a pose in `src/poses.js`.
+- **Change a city:** `src/skyline.js`. A club's home city is `city` in `clubs.json`.
+- **Change a tantrum:** `src/tantrums.js`. Each one is a short list of poses and waits.
 - **Publishing:** a Vercel project with Root Directory `games/scrapball` publishes every merge to `main`. `.github/workflows/scrapball.yml` tests every pull request.
+
+The six planning documents are in `docs/`. [08 One Game](docs/08-One-Game.md) says what changed in version 3.
 
 ## Bush Connect in one minute
 Both phones need the same Wi-Fi or hotspot. One taps **Host a game**, the other taps **Join a game** and picks it from the list, types the code or scans the square. With no internet at all, use **Link by camera**: each phone reads one square off the other. Browsers do not let web pages link phones by Bluetooth, so this is the closest thing that works on both iPhone and Android.

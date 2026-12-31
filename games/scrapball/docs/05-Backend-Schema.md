@@ -1,5 +1,7 @@
 # 05 · Backend Schema
 
+> **Version 3:** Scrapball is now one 3D game made with JavaScript. The player rules here still hold; for how it is built and saved, read [08 One Game](08-One-Game.md) first.
+
 **Status:** built as version 2.0.  
 **Product rules:** [PRD](01-PRD.md) · **Implementation:** [TRD](02-TRD.md) · **Player journey:** [App flow](03-App-Flow.md)
 

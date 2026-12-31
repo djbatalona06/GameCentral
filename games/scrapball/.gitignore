@@ -1,8 +1,5 @@
-.godot/
-.godot-tools/
-.vercel/
 node_modules/
-build/
 dist/
-tests/e2e/screenshots/
+shots/
+.vercel/
 *.log
