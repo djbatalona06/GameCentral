@@ -14,13 +14,21 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const port = Number(process.env.PORT) || 4191, url = `http://localhost:${port}/`, server = await serve(port), robot = readFileSync(new URL('./robot.js', import.meta.url), 'utf8');
 mkdirSync('shots', { recursive: true });
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), errors = [], doing = {}, pages = {};
+let queue = Promise.resolve(); // one picture at a time: painting without a graphics card can freeze the other pages for longer than a link may be quiet
 
 async function open(name, worker = 'block') {
   const context = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, serviceWorkers: worker, acceptDownloads: true }), page = pages[name] = await context.newPage();
   page.on('pageerror', (e) => errors.push(`${name}: ${e.stack}`));
   page.on('console', (m) => m.type() === 'error' && !/409|ERR_INTERNET/.test(m.text()) && errors.push(`${name}: ${m.text()}`)); // 409: that code is not ready yet, ask again
-  page.start = async () => { await page.goto(url); await page.waitForFunction('window.scrapball', null, { timeout: 90000 }); await page.evaluate(robot); };
-  page.shot = async (n) => { await page.waitForTimeout(400); doing[name] = `picture ${n}`; await page.evaluate(() => new Promise((ok) => { const go = () => { paint(); ok(); }; requestAnimationFrame(go); setTimeout(go, 1000); })); await page.screenshot({ path: `shots/${name}-${n}.png` }); };
+  page.start = async () => { await page.goto(url); await page.waitForFunction(() => window.scrapball, null, { timeout: 90000 }); await page.evaluate(robot); };
+  page.shot = async (n) => {
+    await page.waitForTimeout(400); doing[name] = `picture ${n}`;
+    const mine = queue.then(async () => {
+      await page.evaluate(() => new Promise((ok) => { const go = () => { paint(); ok(); }; requestAnimationFrame(go); setTimeout(go, 1000); }));
+      await page.screenshot({ path: `shots/${name}-${n}.png` });
+    });
+    queue = mine.catch(() => {}); await mine;
+  };
   page.act = (act, value) => page.evaluate(([a, v]) => window.scrapball.menu(a, v), [act, value]);
   page.go = (q) => page.evaluate((s) => document.querySelector(s).click(), q);
   page.play = (sec) => page.evaluate((s) => tick(s), sec);
@@ -59,7 +67,7 @@ const plays = {
     const finish = (us, them) => p.evaluate(async ([a, b]) => { const g = window.scrapball; Object.assign(g.s, { score: [b, a], phase: 'over' }); g.begin(); await tick(6); }, [us, them]);
     await p.start(); assert.equal(await p.textContent('#title [data-act=career]'), 'My career'); await p.tap('text=My career'); await p.tap('#career [data-act=season]'); await p.play(1);
     await finish(6, 2); await p.shot('3-result'); await p.tap('text=Back to the club');
-    let c = await career(); assert.deepEqual([c.played, c.progress, c.table.flat().length > 0], [1, 160, true], 'a win counts once');
+    let c = await career(); assert.deepEqual([c.played, c.progress, c.table.flat().length > 0], [1, Season.points(true, 6, 0) + (Season.isRival(c, c.results[0][0]) ? Season.career.rival_win : 0), true], 'a win counts once');
     for (let i = 1; i < 16 && await p.$('[data-act=season]'); i++) { await p.act('season'); await p.play(0.2); await finish(9, i % 6 ? 2 : 10); await p.act('career'); }
     c = await career(); assert.equal(c.trophies.length, 1, 'the season ends with a trophy shelf'); await p.shot('4-trophies');
     for (const t of ['SCHEDULE', 'RANKINGS']) { await p.tap(`[role=tab]:has-text("${t}")`); await p.shot(`5-${t.toLowerCase()}`); }

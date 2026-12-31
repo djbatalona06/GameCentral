@@ -82,10 +82,14 @@ function useLine(p, l) {
     stopCamera();
     box.close();
     bush.onopen(host);
+    let last = lastHeard;
     const beat = setInterval(() => {
       if (p !== peer) return clearInterval(beat);
+      const now = performance.now();
+      if (now - last > 3000) lastHeard = now; // this phone froze, so the other one's messages are still waiting to be read
+      last = now;
       if (l.readyState === 'open') l.send(document.hidden ? '~away' : '~');
-      if (!away && !document.hidden && performance.now() - lastHeard > 7000) lost(p);
+      if (!away && !document.hidden && now - lastHeard > 7000) lost(p);
     }, 1000);
   };
   l.onmessage = ({ data }) => {

@@ -5,7 +5,11 @@
   g.update = () => real(0.0001);
   let wake; line.port1.onmessage = () => wake();
   const breathe = () => new Promise((ok) => { wake = ok; line.port2.postMessage(0); });
-  g.view.render = () => {}; window.paint = draw; // painting is slow without a graphics card, so only pictures get painted
+  // Painting is slow without a graphics card, so only pictures get painted. The 2D drawing code still runs on every step, with a dry pen.
+  const dry = (pen) => new Proxy(pen, { get: (o, k) => (typeof o[k] !== 'function' ? o[k] : /^(create|measure)/.test(k) ? o[k].bind(o) : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
+  const pens = [g.hud.ctx, g.dugout.g], use = ([a, b]) => { g.hud.ctx = a; g.dugout.g = b; }, dryPens = pens.map(dry);
+  g.view.render = () => {}; use(dryPens);
+  window.paint = () => { use(pens); real(0.0001); draw(); use(dryPens); };
   const spent = window.spent = { steps: 0, game: 0, wait: 0 }; // where the time goes, for the report when a run is too slow
   window.tick = async (sec) => { for (let t = 0; t < sec - 1e-9; t += 1 / 60) { const a = performance.now(); real((g.L && window.pace || 1) / 60); await null; await null; await null; const b = performance.now(); await breathe(); spent.steps++; spent.game += b - a; spent.wait += performance.now() - b; } };
   const play = g.sound.play.bind(g.sound); g.sound.play = (n, ...a) => { if (/^sign\d/.test(n) && $('.flash')) signs.push(+n[4]); return play(n, ...a); };
@@ -42,5 +46,5 @@
     return s.half === me ? 'bat' : '';
   };
   // Plays until stop() says so. max is in seconds of game time.
-  window.playTo = async (stop, max) => { for (let n = 0; n < max * 60; n++) { await tick(1 / 60); const k = think(); seen[k] = (seen[k] ?? 0) + 1; if (stop(g, k)) return { ok: true, seen }; } return { ok: false, seen, phase: g.s?.phase, screen: document.body.dataset.screen, time: g.time }; };
+  window.playTo = async (stop, max) => { for (let n = 0; n < max * 60; n++) { await tick(1 / 60); const k = think(); seen[k] = (seen[k] ?? 0) + 1; if (stop(g, k)) return { ok: true, seen }; } return { ok: false, seen, phase: g.s?.phase, screen: document.body.dataset.screen, time: g.time, says: $('#panel')?.textContent.slice(0, 80) }; };
 })();
