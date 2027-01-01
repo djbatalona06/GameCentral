@@ -28,12 +28,13 @@ One entry, `scrapball-3`, in the browser's own storage on this device. Nothing i
 
 | Part | Holds |
 |---|---|
-| `settings` | Music, sounds, replays, calm camera, buzz, ball marker, city |
+| `settings` | Music, sounds, replays, calm camera, buzz, ball marker, city, both cameras, and the last Pre-Game choices |
 | `match` | A quick game left half way |
-| `career` | The club, year, table, levels, upgrades, clothes and trophies |
+| `career` | The club, year, table, XP, what each player learned, signed players, batting spots, starter and trophies |
+| `account` | Coins, waiting XP, today's and this week's quests, and the clothes you own and wear. A new career does not touch it |
 | `careerMatch` | The career game being played |
 
-Every part is checked when the game opens. A damaged part is set aside under `scrapball-3-damaged`, never thrown away. A career from the first Scrapball is brought over the first time you open this one. **Save a copy** makes the same kind of file as before, and old files still open.
+Every part is checked when the game opens. A damaged part is set aside under `scrapball-3-damaged`, never thrown away. Older careers and half-played games are brought up to date as they open: `adopt()` in `season.js`, `fill()` in `rules.js` and `inherit()` in `account.js`. A career from the first Scrapball is brought over the first time you open this one. **Save a copy** makes the same kind of file as before, and old files still open. A copy holds the career, not the account.
 
 ## What two linked phones say to each other
 
@@ -44,7 +45,7 @@ Every part is checked when the game opens. A damaged part is set aside under `sc
 | `load`, `relief`, `sub`, `windup`, `pitch` | the pitching phone | Loaded ball, new arm, new player, here it comes |
 | `sub?`, `bat` | the batting phone | May I change the hitter? Here is my swing |
 | `do`, `live` | guest, host | A tap while the ball is rolling, and the step on which both phones obey it |
-| `signs`, `tap`, `drill`, `ready`, `time` | both | Sign Lift, a scrap punch, stars won, ready, time out |
+| `signs`, `tap`, `drill`, `up`, `ready`, `time` | both | Sign Lift, a scrap punch, stars won, a hitter called up, ready, time out |
 
 Anything that arrives is checked before it is believed.
 
@@ -56,4 +57,5 @@ Anything that arrives is checked before it is believed.
 | 2 | Career, bench, stars, signs and practice in the rules | Old games replay pitch for pitch; 30 careers of 3 years |
 | 3 | Dogs, cities, clothes, tantrums, dugout games, career pages | Robots use each one and take pictures |
 | 4 | Two phones in 3D | Two browsers play a whole game, lose the link, find it again and agree on every pitch |
-| 5 | Real phones | **Open.** Needs hands: frame rate, sound and linking on an iPhone and an Android |
+| 5 | Cameras, Pre-Game, player XP, quests, shop, the dugout in 3D, fans | Rules, account and camera tests; `tools/balance.mjs`; robots use every screen, close the page and open it again without internet |
+| 6 | Real phones | **Open.** Needs hands: frame rate, sound and linking on an iPhone and an Android |

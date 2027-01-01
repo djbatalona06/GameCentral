@@ -1,0 +1,20 @@
+{
+  "daily": 3,
+  "weekly": 2,
+  "quests": [
+    { "id": "d-homers",  "every": "day",  "text": "Hit 2 home runs",                    "what": "home_run",  "goal": 2, "xp": 40, "coins": 40 },
+    { "id": "d-full",    "every": "day",  "text": "Win a game in Full Scrap",           "what": "win",       "goal": 1, "rules": "full", "xp": 50, "coins": 50 },
+    { "id": "d-signs",   "every": "day",  "text": "Read the signs in a Sign Lift",      "what": "sign",      "goal": 1, "xp": 30, "coins": 30 },
+    { "id": "d-ks",      "every": "day",  "text": "Strike out 3 batters in one game",   "what": "strikeout", "goal": 3, "one_game": true, "modes": ["career", "quick", "link"], "xp": 40, "coins": 40 },
+    { "id": "d-runs",    "every": "day",  "text": "Score 4 runs",                       "what": "run",       "goal": 4, "modes": ["career", "quick", "link"], "xp": 40, "coins": 40 },
+    { "id": "d-hits",    "every": "day",  "text": "Get 6 hits",                         "what": "hit",       "goal": 6, "xp": 40, "coins": 30 },
+    { "id": "d-steal",   "every": "day",  "text": "Steal a base",                       "what": "steal",     "goal": 1, "xp": 30, "coins": 40 },
+    { "id": "d-stars",   "every": "day",  "text": "Win 5 stars in the dugout",          "what": "star",      "goal": 5, "modes": ["career", "quick", "link"], "xp": 30, "coins": 30 },
+    { "id": "d-career",  "every": "day",  "text": "Win a career game",                  "what": "win",       "goal": 1, "modes": ["career"], "xp": 50, "coins": 40 },
+    { "id": "w-career",  "every": "week", "text": "Win 5 career games",                 "what": "win",       "goal": 5, "modes": ["career"], "xp": 250, "coins": 200 },
+    { "id": "w-runs",    "every": "week", "text": "Score 10 runs",                      "what": "run",       "goal": 10, "modes": ["career", "quick", "link"], "xp": 150, "coins": 120 },
+    { "id": "w-scraps",  "every": "week", "text": "Win 3 scraps",                       "what": "scrap",     "goal": 3, "rules": "full", "xp": 180, "coins": 150 },
+    { "id": "w-homers",  "every": "week", "text": "Hit 6 home runs",                    "what": "home_run",  "goal": 6, "xp": 180, "coins": 150 },
+    { "id": "w-ks",      "every": "week", "text": "Strike out 15 batters",              "what": "strikeout", "goal": 15, "modes": ["career", "quick", "link"], "xp": 180, "coins": 150 }
+  ]
+}

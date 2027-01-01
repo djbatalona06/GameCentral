@@ -1,0 +1,40 @@
+{
+  "point": 0.06,
+  "regular": { "power": 0.6, "contact": 0.55, "speed": 0.5, "glove": 0.55, "arm": 0.6 },
+  "level_coins": 50,
+  "players": [
+    { "id": "dynamo",  "name": "DYNAMO",  "bats": "R", "number": 71, "price": 400, "gives": { "power": 3, "speed": -1 } },
+    { "id": "flicker", "name": "FLICKER", "bats": "L", "number": 11, "price": 350, "gives": { "speed": 3, "power": -1 } },
+    { "id": "needle",  "name": "NEEDLE",  "bats": "L", "number": 16, "price": 400, "gives": { "contact": 3, "power": -2 } },
+    { "id": "hoover",  "name": "HOOVER",  "bats": "R", "number": 50, "price": 300, "gives": { "glove": 3, "contact": -1 } },
+    { "id": "howitzer","name": "HOWITZER","bats": "R", "number": 88, "price": 300, "gives": { "arm": 3, "speed": -1 } },
+    { "id": "twoton",  "name": "TWO TON", "bats": "L", "number": 90, "price": 500, "gives": { "power": 2, "contact": 2, "glove": -3 } },
+    { "id": "whippet", "name": "WHIPPET", "bats": "R", "number": 3,  "price": 450, "gives": { "speed": 2, "glove": 2, "power": -3 } },
+    { "id": "oldsalt", "name": "OLD SALT","bats": "R", "number": 64, "price": 450, "gives": { "contact": 2, "arm": 2, "speed": -3 } }
+  ],
+  "kinds": { "color": "JERSEY", "wear": "EXTRAS", "bat": "BATS", "glove": "GLOVES", "frame": "NAMEPLATE" },
+  "looks": [
+    { "id": "midnight", "kind": "color", "name": "MIDNIGHT", "value": "#26304f", "price": 60, "level": 1 },
+    { "id": "brick",    "kind": "color", "name": "BRICK",    "value": "#a8442e", "price": 80, "level": 2 },
+    { "id": "pine",     "kind": "color", "name": "PINE",     "value": "#2f5d46", "price": 100, "level": 3 },
+    { "id": "plum",     "kind": "color", "name": "PLUM",     "value": "#6c3d63", "price": 120, "level": 4 },
+    { "id": "gold",     "kind": "color", "name": "GOLD",     "value": "#c8952f", "price": 160, "level": 6 },
+    { "id": "slate",    "kind": "color", "name": "SLATE",    "value": "#55616b", "price": 180, "level": 8 },
+    { "id": "soot",     "kind": "color", "name": "SOOT",     "value": "#2f3331", "price": 220, "level": 10 },
+    { "id": "eyeblack", "kind": "wear",  "name": "EYE BLACK",  "value": "", "price": 60, "level": 1 },
+    { "id": "shades",   "kind": "wear",  "name": "SHADES",     "value": "", "price": 120, "level": 3 },
+    { "id": "chain",    "kind": "wear",  "name": "GOLD CHAIN", "value": "", "price": 200, "level": 5 },
+    { "id": "charred",  "kind": "bat",   "name": "CHARRED",  "value": "#1d1815", "price": 100 },
+    { "id": "cherry",   "kind": "bat",   "name": "CHERRY",   "value": "#a3262a", "price": 120 },
+    { "id": "copper",   "kind": "bat",   "name": "COPPER",   "value": "#c4713a", "price": 180 },
+    { "id": "gilded",   "kind": "bat",   "name": "GILDED",   "value": "#f0b429", "price": 260 },
+    { "id": "oxblood",  "kind": "glove", "name": "OXBLOOD",  "value": "#6b1f24", "price": 80 },
+    { "id": "ink",      "kind": "glove", "name": "INK",      "value": "#20242c", "price": 100 },
+    { "id": "sky",      "kind": "glove", "name": "SKY",      "value": "#3b8294", "price": 120 },
+    { "id": "mustard",  "kind": "glove", "name": "MUSTARD",  "value": "#d79a1e", "price": 140 },
+    { "id": "rivets",   "kind": "frame", "name": "RIVETS",   "value": "#9fb0b3", "price": 80 },
+    { "id": "rust",     "kind": "frame", "name": "RUST",     "value": "#b4562c", "price": 80 },
+    { "id": "neon",     "kind": "frame", "name": "NEON",     "value": "#5fd3e0", "price": 150 },
+    { "id": "brass",    "kind": "frame", "name": "BRASS",    "value": "#f0b429", "price": 200 }
+  ]
+}

@@ -110,7 +110,7 @@ function buildBody(who, kit, look, role) {
     add(lathe([[0.28, -0.56], [0.285, -0.62], [0.28, -0.66]]), kit.trim, ua);
     add(lathe([[0.21, -0.6], [0.2, -0.85], [0.19, -1.05], [0.2, -1.35], [0.15, -1.75], [0.13, -1.86]]), look.skin, ua, { joint: { y: -ARM, bone: fa } });
     if (s === 1 && role !== 'bat' && role !== 'ump') {
-      const leather = role === 'catch' ? '#6b3a1c' : look.leather;
+      const leather = kit.leather || (role === 'catch' ? '#6b3a1c' : look.leather);
       add(ball(0.42, 14, 10), leather, fa, { at: [0, -1.18, 0.05], scale: [1, 1.12, 0.55] });
       for (let i = 0; i < 4; i++) add(ball(0.13, 8, 6), leather, fa, { at: [-0.27 + i * 0.18, -1.56 + Math.abs(i - 1.5) * 0.06, 0.05], scale: [1, 1.5, 0.9] });
       add(ball(0.14, 8, 6), leather, fa, { at: [0.42, -1.08, 0.12], scale: [1, 1.5, 0.9] });
@@ -159,11 +159,11 @@ function buildBody(who, kit, look, role) {
 }
 
 // Home wears cream with club colours, the visitors wear their colour.
-export function kitFor(club, home, wear = []) {
+export function kitFor(club, home, { wear = [], bat = '', glove = '' } = {}) {
   const c = new THREE.Color(club.color), hsl = c.getHSL({});
   const vivid = `#${new THREE.Color().setHSL(hsl.h, Math.min(1, hsl.s * 1.18 + 0.03), Math.max(0.3, hsl.l * 1.04)).getHexString()}`;
   const dark = `#${new THREE.Color().setHSL(hsl.h, hsl.s, hsl.l * 0.5).getHexString()}`;
-  const common = { cap: vivid, brim: dark, glove: '#f0e4cc', gear: dark, word: club.short, vivid, wear };
+  const common = { cap: vivid, brim: dark, glove: glove || '#f0e4cc', leather: glove, bat, gear: dark, word: club.short, vivid, wear };
   return home
     ? { ...common, shirt: '#f3e7cf', pin: `${vivid}55`, pants: '#efe2c8', sleeve: vivid, sock: vivid, trim: '#f0b429', ink: dark, letters: vivid }
     : { ...common, shirt: vivid, pants: '#b9b4a8', sleeve: '#efe2c8', sock: dark, trim: '#efe2c8', ink: dark, letters: '#fdf0d5' };
@@ -216,7 +216,7 @@ export class Person {
     this.root.add(this.mesh);
     this.bones = bones;
     if (role === 'bat') {
-      this.bat = new THREE.Mesh(batShape(), new THREE.MeshStandardMaterial({ color: pick(['#d9a65a', '#b9793a', '#2a2320', '#c98d49'], 9), roughness: 0.35 }));
+      this.bat = new THREE.Mesh(batShape(), new THREE.MeshStandardMaterial({ color: this.kit.bat || pick(['#d9a65a', '#b9793a', '#2a2320', '#c98d49'], 9), roughness: 0.35 }));
       this.bat.castShadow = true;
       this.root.add(this.bat);
     }
@@ -227,6 +227,7 @@ export class Person {
     this.stride = 0; this.speed = 0; this.turn = 0; this.face = 0; this.lift = 0;
     this.seed = (h % 1000) / 100;
     this.look3 = null; // something to watch
+    this.grab = {}; // places in the world for the hands to be: r, l
     this.hands = { r: V(), l: V() };
   }
   get at() { return this.root.position; }
@@ -318,6 +319,8 @@ export class Person {
       const right = side < 0, [ua, fa, ul, ll, ft] = right ? [UAR, FAR, ULR, LLR, FTR] : [UAL, FAL, ULL, LLL, FTL];
       tmpA.set(side * SHOULDER.x, SHOULDER.y, 0).applyQuaternion(b[CHEST].quaternion).add(b[CHEST].position);
       if (holding) { tmpB.copy(grip); if (right === (this.hand === 'R')) tmpB.addScaledVector(aim, 0.34); } else { get(right ? 'rh' : 'lh', tmpB); tmpB.y += this.lift; }
+      const grab = this.grab[right ? 'r' : 'l'];
+      if (grab) tmpB.copy(grab).sub(this.at).divideScalar(TALL).applyAxisAngle(DOWN, this.turn);
       pole.set(side * 0.75, -0.75, -0.55).applyQuaternion(b[CHEST].quaternion);
       this.limb(b[ua], b[fa], tmpA, tmpB, ARM, ARM * 0.97, pole);
       this.hands[right ? 'r' : 'l'].copy(tmpB);

@@ -32,6 +32,8 @@
       <button data-act="phones" class="plate">Two phones</button>
       <button data-act="practice" class="plate">Practice</button>
       <i></i>
+      <button data-act="quests" class="plate small">Quests</button>
+      <button data-act="shop" class="plate small">Shop</button>
       <button data-act="help" class="plate small">How to play</button>
       <button data-act="settings" class="plate small">Settings</button>
     </nav>
@@ -55,6 +57,7 @@
   </section>
 
   <section id="career" class="screen"></section>
+  <section id="pregame" class="screen" aria-label="Pre-game"></section>
 
   <section id="play" class="screen">
     <div id="bug">
@@ -79,12 +82,11 @@
     <div id="signs" hidden></div>
   </section>
 
-  <section id="dugout" aria-label="Dugout games" hidden>
-    <header><h2>The dugout</h2><button data-act="field" id="dug-leave" class="plate small red">Grab a bat</button></header>
-    <p id="dug-how"></p>
+  <section id="dugout" aria-label="Dugout" hidden>
+    <header><div><h2>The dugout</h2><p id="dug-how"></p></div><div id="dug-score" class="pips"></div><button data-act="field" id="dug-leave" class="plate small red">Grab a bat</button></header>
     <div id="drills"></div>
-    <canvas id="drill" width="1280" height="840" hidden></canvas>
-    <p id="dug-news" aria-live="polite"></p>
+    <p id="dug-word" aria-live="polite"></p>
+    <div id="dug-nine" role="group" aria-label="Batting order"></div>
   </section>
 
   <div id="call" aria-live="assertive"></div>

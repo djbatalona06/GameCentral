@@ -30,12 +30,13 @@ export class Hud {
     const c = $('card'), pitching = s.half !== this.me, side = s.half, who = batter(s), bar = (label, v) => `${label}<span class="bar"><i style="width:${Math.min(100, v * 100)}%"></i></span>`;
     const p = pitcher(s), gas = s.stamina[1 - side] / 100;
     c.style.setProperty('--c', club(s, side).color);
-    c.innerHTML = `<img src="${crest(club(s, side).id)}" alt=""><div><h2>${who.name}</h2><p>${bar('POW', who.power)}${bar('CON', who.contact)}${bar('SPD', who.speed)}</p></div>
-      <div><h2>${p.name}</h2><p>GAS<span class="bar ${gas < 0.4 ? 'low' : ''}" style="width:60px"><i style="width:${gas * 100}%"></i></span></p></div>`;
+    c.innerHTML = `<img src="${crest(club(s, side).id)}" alt=""><div class="${pitching ? '' : 'mine'}"><h2>${who.name}</h2><p>${bar('POW', who.power)}${bar('CON', who.contact)}${bar('SPD', who.speed)}</p></div>
+      <div class="${pitching ? 'mine' : ''}"><h2>${p.name}</h2><p>GAS<span class="bar ${gas < 0.4 ? 'low' : ''}" style="width:60px"><i style="width:${gas * 100}%"></i></span></p></div>`;
+    c.dataset.frame = this.frame ?? '';
     c.classList.remove('off');
   }
-  // Bench and Dugout, next to the pause button. While the ball is rolling only the dugout makes sense.
-  tools(on, rolling = false) { $('tools').classList.toggle('on', on); $('tools').classList.toggle('rolling', rolling); }
+  // Bench and Dugout, next to the pause button. The dugout is only open while you bat.
+  tools(on, dugout = false) { $('tools').classList.toggle('on', on); $('tools').classList.toggle('batting', dugout); }
   hush() { $('call').classList.remove('on'); $('swing').classList.remove('on'); }
   toast(text) { const t = $('toast'); t.textContent = text; t.classList.add('on'); clearTimeout(this.toastTimer); this.toastTimer = setTimeout(() => t.classList.remove('on'), 4200); }
   ask(title, text, act, yes) { this.panel(`<h2>${title}</h2><p>${text}</p><div class="row"><button data-act="${act}" class="plate red">${yes}</button><button data-act="close" class="plate">Not now</button></div>`); }
@@ -84,7 +85,8 @@ export class Hud {
     [['you', you], ['them', them]].forEach(([id, c]) => { $(id).innerHTML = `<img src="${crest(c)}" alt=""><h2>${clubs[c].short}</h2><p>${clubs[c].style}</p><p class="perk">${clubs[c].perk.text}</p>`; });
     $('clubs').innerHTML = Object.keys(clubs).map((c) => `<button data-act="club" data-value="${c}" aria-label="${clubs[c].name}" aria-pressed="${c === you}"><img src="${crest(c)}" alt=""></button>`).join('');
   }
-  guest(on) { $('setup').classList.toggle('guest', !!on); document.querySelector('#setup [data-act=start]').textContent = on ? 'Waiting for the host' : 'Take the field'; document.querySelector('#setup [data-act=start]').disabled = !!on; }
+  // Alone, the rules and the level are picked on the next screen.
+  guest(on, alone) { $('setup').classList.toggle('guest', !!on); $('setup').classList.toggle('alone', alone); document.querySelector('#setup [data-act=start]').textContent = on ? 'Waiting for the host' : alone ? 'Next' : 'Take the field'; document.querySelector('#setup [data-act=start]').disabled = !!on; }
   picks(level, full) {
     $('level').innerHTML = tuning.difficulty.map((d, i) => `<button data-act="level" data-value="${i}" aria-pressed="${i === level}">${d.label}</button>`).join('');
     $('rules').innerHTML = [['1', 'FULL SCRAP'], ['', 'CLEAN']].map(([v, t]) => `<button data-act="rules" data-value="${v}" aria-pressed="${!!v === full}">${t}</button>`).join('');

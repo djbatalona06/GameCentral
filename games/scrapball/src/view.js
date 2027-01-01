@@ -96,9 +96,6 @@ export class View {
     const fov = 2 * Math.atan(Math.tan((this.fov * Math.PI) / 360) * Math.max(1, 1.6 / c.aspect)) * 180 / Math.PI;
     if (Math.abs(c.fov - fov) > 0.01) { c.fov = fov; c.updateProjectionMatrix(); }
     c.lookAt(this.look);
-    // aside slides the picture to the right, to make room for the dugout.
-    this.slid = (this.slid ?? 0) + ((this.aside ?? 0) - (this.slid ?? 0)) * Math.min(1, dt * 7);
-    if (this.slid > 0.002) c.setViewOffset(innerWidth, innerHeight, -innerWidth * this.slid, 0, innerWidth, innerHeight); else if (c.view?.enabled) c.clearViewOffset();
     this.grade.uniforms.uTime.value = t; this.grade.uniforms.uHit.value *= Math.exp(-dt * 6);
   }
   render() { this.composer.render(); }

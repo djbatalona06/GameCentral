@@ -20,10 +20,13 @@ Beat the computer in a scrap and you also win **Toughness**: +1 hitting and +1 t
 
 ## What is in a game
 - **A 3D night game.** Stadium lights, a full crowd, slow-motion replays of home runs, fireworks when you win.
-- **A career.** Fourteen games, playoffs, level-ups, upgrades, jersey colours, clothes and a trophy shelf.
+- **A career.** Fourteen games, playoffs and a trophy shelf. Spend XP on the players you choose.
+- **Quests and a shop.** Three quests a day and two a week pay XP and coins. Coins buy new players and clothes. No real money anywhere.
+- **Pre-Game.** Pick your starter, the rules, the level and your cameras, then one tap to play.
+- **Nine cameras**, chosen separately for batting and pitching.
 - **Bowey and Dolly**, every club's bat dogs, sit by the dugout in their club's colours. Bowey fetches the bat after a hit.
 - **A swing report.** Early or late, and how well the bat met the ball.
-- **Bench** swaps in one of three spare players. **Dugout** lets the computer play while you win stars in four little games.
+- **Bench** swaps in one of three spare players. **Dugout**, while you bat, sends up any hitter you tap and has four little games for stars. **Fans**, between pitches in the field, is only for showing off.
 - **Sign Lift.** Copy the catcher's signs and you know the first pitch.
 - **Ten tantrums** for striking out swinging, and **six skylines** behind the fence.
 - **Practice** for pitching, hitting, the dugout games and the signs.
@@ -46,9 +49,12 @@ The rules never draw anything, and the pictures never decide anything. That is w
 |---|---|
 | `src/rules.js` | The rulebook: one pitch in, one result out |
 | `src/live.js` | One ball in play: who runs, who catches, who is out |
-| `src/season.js` | The career rules: schedule, points, levels, trophies |
+| `src/season.js` | The career rules: schedule, points, player XP, trophies |
+| `src/account.js` | Coins, quests and clothes, which outlive a career |
+| `src/cameras.js` | Every seat you can bat or pitch from |
 | `src/data/` | All the numbers: clubs, field, tuning, career |
 | `src/game.js` | Runs the show from first pitch to last |
+| `src/pregame.js` | The screen before every game |
 | `src/career.js`, `src/dugout.js`, `src/tantrums.js`, `src/dogs.js` | The career pages, the four little games, the meltdowns, the bat dogs |
 | `src/bush.js`, `src/note.js`, `src/link.js`, `api/bush.js` | Find the other phone, then keep both games the same |
 | `src/save.js` | Everything the game remembers |
@@ -60,7 +66,9 @@ The rules never draw anything, and the pictures never decide anything. That is w
 
 ## Common changes
 - **Easier or harder:** change a number in `src/data/tuning.json`, then `npm test`. The tests say if games stop feeling like baseball.
-- **Faster or slower levels:** change `level` in `src/data/career.json`.
+- **Faster or slower levels, cheaper skills:** change `level`, `skill_cost` and `skill_more` in `src/data/career.json`.
+- **A new quest:** one line in `src/data/quests.json`. **A new player or colour:** one line in `src/data/shop.json`, added at the end, then `node tools/balance.mjs` (about a minute) to see that it is fair.
+- **A new camera:** one line in `src/cameras.js`. `npm test` says if the zone cannot be read from there.
 - **Rename a player or club, or change its stats:** `src/data/clubs.json`. Keep each club at 20 points.
 - **Change how a player stands or swings:** edit a pose in `src/poses.js`.
 - **Change a city:** `src/skyline.js`. A club's home city is `city` in `clubs.json`.
