@@ -141,11 +141,6 @@ export class LivePlay {
     return [Math.max(this.rest + this.pathFrom - this.stepNo, wait + Math.ceil(dist(f.at, last) / perStep)), [last[0], last[1]]];
   }
   nearest() { let n = 0; this.best.forEach((b, i) => { if (b[0] < this.best[n][0]) n = i; }); return n; }
-  // Somebody got up from the dugout, or sat down in it, while the ball was rolling.
-  handOver(toPerson) {
-    Object.assign(this, { humanField: toPerson, autoPick: toPerson, queued: 0, steer: [0, 0] });
-    this.selected = !toPerson ? -1 : this.mode === LOOSE ? this.nearest() : Math.max(this.holder, 0);
-  }
   // Who SWITCH jumps to: the soonest fielder, or the next one if you already are them.
   nextBest() {
     if (this.mode !== LOOSE) return -1;

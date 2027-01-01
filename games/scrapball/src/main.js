@@ -32,6 +32,6 @@ if (new URLSearchParams(location.search).has('join')) game.menu('phones');
 window.scrapball = game; // the play test drives the game through this
 if (import.meta.env.PROD && 'serviceWorker' in navigator && window === window.top) {
   // What this first visit already loaded is saved too, so the second one needs no internet.
-  const loaded = () => [location.pathname, ...performance.getEntriesByType('resource').map((r) => r.name).filter((n) => n.startsWith(location.origin))];
-  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => caches.open('scrapball-3-1')).then((c) => Promise.allSettled([...new Set(loaded())].map((n) => c.add(n)))).catch(() => {});
+  const loaded = () => [location.pathname, ...Object.keys(clubs).map((id) => `./crests/${id}.webp`), ...performance.getEntriesByType('resource').map((r) => r.name).filter((n) => n.startsWith(location.origin))];
+  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => caches.open('scrapball-3-2')).then((c) => Promise.allSettled([...new Set(loaded())].map((n) => c.add(n)))).catch(() => {});
 }

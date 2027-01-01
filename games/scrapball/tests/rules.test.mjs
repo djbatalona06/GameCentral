@@ -4,41 +4,11 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import test from 'node:test';
 import * as R from '../src/rules.js';
 import { LivePlay } from '../src/live.js';
+import { playGame } from './cpu.js';
 
 const STRIKE = { type: 'heat', x: 0, y: 0, time: 0.8, breakX: 0, breakY: 0, loaded: false, wild: false };
 const BALL = { ...STRIKE, x: 1.4 };
 const take = (s, f) => { const r = R.plate(s, f, { do: 'take' }); R.afterPlay(s, r.events); return r; };
-
-// Computer against computer until somebody wins.
-function playGame(seed, away, home, log) {
-  const s = R.newMatch({ seed, away, home, humans: [false, false] });
-  const stats = { pitches: 0, scraps: 0, homers: 0, dirty: 0, longest: 0 };
-  for (let guard = 0; s.phase !== R.OVER; guard++) {
-    assert.ok(guard < 3000, 'the game ends');
-    if (s.phase === R.BREAK) { R.leaveBreak(s); continue; }
-    if (s.phase === R.SCRAP) { stats.scraps++; R.finishScrap(s, R.scrapScore([0, 0, 0], R.scrapCpu(s)).winner === 0 ? 0 : 1); continue; }
-    const p = R.cpuPitch(s);
-    if (p.load) R.loadUp(s);
-    const from = R.cpuSteal(s), f = R.deliver(s, p.type, [p.x, p.y], p.error, p.power), out = R.plate(s, f, R.cpuBat(s, f), from);
-    let events = out.events;
-    if (out.call === 'in_play') {
-      const live = new LivePlay(s, out.contact, from);
-      while (!live.over) live.step();
-      live.close();
-      stats.longest = Math.max(stats.longest, live.time);
-      events = R.finishLive(s, live);
-    }
-    stats.pitches++;
-    stats.homers += events.some((e) => e.e === 'home_run');
-    stats.dirty += events.some((e) => e.e === 'lean' || e.e === 'takeout');
-    R.afterPlay(s, events);
-    assert.ok(s.outs <= 3 && s.balls < 4 && s.strikes < 3, 'the count is legal');
-    log?.push(`${s.rng} ${out.call} ${events.map((e) => e.e).join(',')} ${s.score.join('-')} ${s.bases.join(',')} ${s.outs}`);
-  }
-  for (const side of [0, 1]) assert.equal(s.line[side].reduce((a, b) => a + b, 0), s.score[side], 'the line score adds up');
-  assert.notEqual(s.score[0], s.score[1], 'no ties');
-  return { s, ...stats };
-}
 
 test('three strikes, four balls', () => {
   const s = R.newMatch({});
@@ -111,13 +81,47 @@ test('the bench: anyone who comes out stays out', () => {
   assert.ok(R.sub(s, 1, ss, 11) && R.fielder(s, 1, 5).name === R.clubs.grifters.bench[2].name && s.selected === 5);
 });
 test('dugout stars lift the bats once, until that side has batted', () => {
-  const s = R.newMatch({}), who = R.player('grifters', 0);
-  assert.ok(!R.finishDrill(s, 1, 0, 3), 'not while playing');
-  s.benched[1] = true;
-  assert.ok(R.finishDrill(s, 1, 0, 3) && !R.finishDrill(s, 1, 0, 3));
-  assert.equal(R.rating(s, 1, who, 'power'), who.power, 'not while fielding');
+  const s = R.newMatch({}), who = R.player('haymakers', 0);
+  assert.ok(!R.finishDrill(s, 1, 0, 3), 'only the batting side is in the dugout');
+  assert.ok(R.finishDrill(s, 0, 0, 3) && !R.finishDrill(s, 0, 0, 3));
+  assert.ok(R.rating(s, 0, who, 'power') > who.power + 0.2);
   for (let i = 0; i < 9; i++) take(s, STRIKE);
-  assert.ok(R.rating(s, 1, who, 'power') > who.power + 0.2 && !s.benched[1]);
+  assert.ok(s.phase === R.BREAK && s.half === 1 && R.rating(s, 0, who, 'power') === who.power);
+  assert.ok(R.finishDrill(s, 1, 2, 2), 'open again at the break, for the other side');
+});
+test('calling up a hitter changes the order and nothing else', () => {
+  const s = R.newMatch({}), team = s.lineup[0].slice();
+  assert.ok(!R.callUp(s, 0, 0) && !R.callUp(s, 1, 4) && !R.callUp(s, 0, 9), 'not whoever is up, not the fielding side');
+  assert.ok(R.callUp(s, 0, 4));
+  assert.deepEqual(R.upcoming(s, 0), [4, 0, 1, 2, 3, 5, 6, 7, 8]);
+  assert.equal(R.batter(s).name, R.clubs.haymakers.lineup[4].name);
+  assert.deepEqual([s.lineup[0], s.used[0]], [team, []]);
+  take(s, STRIKE); assert.ok(!R.canCallUp(s, 0, 7), 'not in the middle of a count');
+  take(s, STRIKE); take(s, STRIKE);
+  assert.deepEqual([s.batIndex[0], s.outs], [0, 1]);
+  assert.ok(!R.canCallUp(s, 0, 4), 'nobody bats twice in a half that way');
+  for (let i = 0; i < 4; i++) take(s, BALL);
+  assert.ok(s.bases[0] === 0 && !R.canCallUp(s, 0, 0) && R.canCallUp(s, 0, 8) && R.legal(s), 'not while they are on base');
+  while (s.phase !== R.BREAK) take(s, STRIKE);
+  R.leaveBreak(s); if (s.phase === R.SIGNS) R.leaveSigns(s, []); while (s.phase !== R.BREAK) take(s, STRIKE);
+  assert.ok(R.canCallUp(s, 0, 4) || s.batIndex[0] === 4, 'a new half, a clean slate');
+});
+test('a chosen starter, shop players and what each player learned all reach the field', () => {
+  const skills = Array.from({ length: 15 }, () => [0, 0, 0, 0, 0]); skills[2][0] = 3; skills[13][4] = 5;
+  const s = R.newMatch({ starter: 1, nine: [12, 1, 2, 3, 4, 5, 6, 7, 8], skills }), c = R.clubs.grifters;
+  assert.equal(R.pitcher(s).name, c.staff[1].name);
+  assert.ok(R.rating(s, 1, R.pitcher(s), 'control') > c.staff[1].control + 0.1);
+  assert.equal(R.batterAt(s, 1, 0).name, R.shop.players[0].name);
+  assert.ok(R.rating(s, 1, R.batterAt(s, 1, 2), 'power') > c.lineup[2].power && R.rating(s, 1, R.batterAt(s, 1, 3), 'power') === c.lineup[3].power);
+  assert.equal(R.rating(s, 0, R.batterAt(s, 0, 2), 'power'), R.player('haymakers', 2).power, 'the other side learns nothing');
+  assert.ok(R.legal(s) && R.legal(JSON.parse(JSON.stringify(s))));
+  const bad = structuredClone(s); bad.order[1] = [0, 0, 1, 2, 3, 4, 5, 6, 7]; assert.ok(!R.legal(bad));
+});
+test('a match saved by the version before still opens', () => {
+  const s = R.newMatch({ seed: 9 }), old = structuredClone(s);
+  for (const k of ['skills', 'order', 'batted', 'staff']) delete old[k];
+  Object.assign(old, { benched: [false, false], slugs: s.slugs.map((r) => r.slice(0, 9)) });
+  assert.ok(!R.legal(old)); assert.deepEqual(R.fill(old), s); assert.ok(R.legal(R.fill(old)));
 });
 test('sign lift: the right signs give away the first pitch', () => {
   const s = R.newMatch({}); s.phase = R.BREAK; s.half = 1;

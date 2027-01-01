@@ -31,17 +31,31 @@ test('points go in the meter, and a game never counts twice', () => {
   assert.equal(c.played, 1);
   assert.equal(c.table.reduce((n, row) => n + row[C.WON], 0), 4);
 });
-test('upgrades and clothes are earned, and upgrades make the bats better', () => {
-  const c = begin(4, 'jackrabbits');
-  assert.ok(!C.upgrade(c, 0) && !C.paint(c, 2) && !C.dress(c, 'shades'));
-  c.progress = 250 * 6;
-  for (let i = 0; i < 5; i++) assert.ok(C.upgrade(c, 0));
-  assert.ok(!C.upgrade(c, 0) && C.tokens(c) === 1 && C.upgrade(c, 4) && !C.upgrade(c, 1));
-  assert.ok(C.paint(c, 5) && C.dress(c, 'chain') && C.dress(c, 'shades') && C.dress(c, 'shades'));
-  assert.deepEqual(c.wear, ['chain']);
-  const m = C.nextMatch(c, 9), who = R.player('jackrabbits', 6);
-  assert.deepEqual(m.mods[1], [5, 0, 0, 0, 1]);
-  assert.ok(R.rating(m, 1, who, 'power') > who.power + 0.15 && C.legal(c));
+test('XP is spent on one person at a time, on what they do, and shows up in the next game', () => {
+  const c = begin(4, 'jackrabbits'), dh = R.clubs.jackrabbits.lineup.findIndex((p) => p.pos === 'DH');
+  assert.ok(!C.train(c, 6, 0), 'no XP yet');
+  c.progress = 1000;
+  assert.deepEqual([C.tracks(c, 12), C.tracks(c, dh), C.tracks(c, dh ? 0 : 1)], [[4], [0, 1], [0, 1, 2, 3]]);
+  assert.ok(!C.train(c, 12, 0) && !C.train(c, dh, 3) && !C.train(c, 0, 4) && !C.train(c, 15, 0) && !C.train(c, 'x', 0));
+  for (const price of [20, 30, 40, 50, 60]) { const was = C.bank(c); assert.ok(C.train(c, 6, 0)); assert.equal(was - C.bank(c), price); }
+  assert.ok(!C.train(c, 6, 0) && C.bank(c) === 800 && C.train(c, 12, 4));
+  const m = C.nextMatch(c, 9), who = R.player('jackrabbits', 6), other = R.player('jackrabbits', 5);
+  assert.ok(R.rating(m, 1, who, 'power') > who.power + 0.15 && R.rating(m, 1, other, 'power') === other.power && C.legal(c) && R.legal(m));
+  C.train(c, 5, 1); assert.equal(m.skills[1][5][1], 0, 'a game under way keeps what it started with');
+});
+test('signed players take a spot in the team, and give it back', () => {
+  const c = begin(4, 'owls');
+  assert.ok(!C.place(c, 2, 14)); c.signed = [2];
+  assert.ok(C.place(c, 2, 14) && !C.place(c, 3, 14) && C.legal(c));
+  assert.equal(R.batterAt(C.nextMatch(c, 1), 1, 2).name, R.shop.players[2].name);
+  assert.ok(C.place(c, 2, 2)); c.signed = []; assert.ok(C.legal(c));
+});
+test('a career from the version before opens with its XP back in the bank', async () => {
+  const c = begin(4, 'owls'); playYear(c, new R.Rng(3));
+  const { skills, signed, nine, starter, form, ...rest } = c, old = { ...rest, schema: 1, upgrades: [1, 0, 0, 0, 0], color: 2, wear: ['eyeblack'], slugs: c.slugs.slice(0, 9) };
+  assert.ok(!C.legal(old));
+  const now = await C.fromText(await C.toText(old));
+  assert.ok(C.legal(now) && C.bank(now) === c.progress && now.year === c.year && !('upgrades' in now));
 });
 test('rivals start angry, and beating them is worth more', () => {
   const c = begin(4, 'strays');
@@ -79,7 +93,7 @@ test('bad backups are turned away', async () => {
   playYear(c, new R.Rng(2));
   const text = await C.toText(c);
   for (const bad of ['', 'hello', '[]', '{}', text.slice(0, 200), text.replaceAll('snappers', 'yankees')]) assert.equal(await C.fromText(bad), null);
-  for (const change of [(d) => { d.upgrades = [5, 5, 5, 5, 5]; }, (d) => { d.wear = ['cape']; }, (d) => { d.table[0][0] = 99; }, (d) => { d.club = 7; }, (d) => { d.trophies = [3]; }, (d) => { delete d.year; }, (d) => { d.bracket = ['strays']; }]) {
+  for (const change of [(d) => { d.skills[0] = [5, 5, 5, 5, 5]; }, (d) => { d.progress = 0; d.skills[0][0] = 1; }, (d) => { d.nine[0] = 13; }, (d) => { d.form[0] = '<b>'; }, (d) => { d.table[0][0] = 99; }, (d) => { d.club = 7; }, (d) => { d.trophies = [3]; }, (d) => { delete d.year; }, (d) => { d.bracket = ['strays']; }]) {
     const d = structuredClone(c); change(d); assert.equal(C.legal(d), false, change.toString());
   }
 });

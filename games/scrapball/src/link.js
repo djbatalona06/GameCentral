@@ -29,6 +29,7 @@ export class Link {
     else if (m.t === 'do' && this.host && game.L && m.k === this.k && Array.isArray(m.a)) this.order(them, m.a);
     else if (m.t === 'live' && !this.host && m.k === this.k && Array.isArray(m.q)) { this.live.n = Math.max(this.live.n, num(m.n, 0, 1e5)); this.live.q.push(...m.q.filter(Array.isArray)); }
     else if (m.t === 'drill' && game.s) R.finishDrill(game.s, them, m.which, num(m.stars, 0, 3));
+    else if (m.t === 'up' && game.s?.phase === R.BREAK) R.callUp(game.s, them, m.slot);
     else if (this.inbox.length < 60) this.inbox.push(m);
   }
   take(...types) {

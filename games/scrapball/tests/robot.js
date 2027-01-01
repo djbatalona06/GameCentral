@@ -9,9 +9,9 @@
   const waiting = () => g.link && (g.link.slow || (g.L && !g.L.over && !g.link.ready(g.L))), rest = () => new Promise((ok) => setTimeout(ok, 4));
   // Painting is slow without a graphics card, so only pictures get painted. The 2D drawing code still runs on every step, with a dry pen.
   const dry = (pen) => new Proxy(pen, { get: (o, k) => (typeof o[k] !== 'function' ? o[k] : /^(create|measure)/.test(k) ? o[k].bind(o) : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
-  const pens = [g.hud.ctx, g.dugout.g], use = ([a, b]) => { g.hud.ctx = a; g.dugout.g = b; }, dryPens = pens.map(dry);
-  g.view.render = () => {}; use(dryPens);
-  window.paint = () => { use(pens); real(0.0001); draw(); use(dryPens); };
+  const pen = g.hud.ctx, dryPen = dry(pen);
+  g.view.render = () => {}; g.hud.ctx = dryPen;
+  window.paint = () => { g.hud.ctx = pen; real(0.0001); draw(); g.hud.ctx = dryPen; };
   const spent = window.spent = { steps: 0, game: 0, wait: 0 }; // where the time goes, for the report when a run is too slow
   window.tick = async (sec) => { for (let t = 0; t < sec - 1e-9; t += 1 / 60) { const a = performance.now(); real((g.L && window.pace || 1) / 60); await null; await null; await null; const b = performance.now(); await (waiting() ? rest() : breathe()); spent.steps++; spent.game += b - a; spent.wait += performance.now() - b; } };
   const play = g.sound.play.bind(g.sound); g.sound.play = (n, ...a) => { if (/^sign\d/.test(n) && $('.flash')) signs.push(+n[4]); return play(n, ...a); };

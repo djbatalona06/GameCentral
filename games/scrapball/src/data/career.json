@@ -2,7 +2,6 @@
   "games": 14,
   "level": 250, "win": 100, "loss": 25, "run": 10, "max_runs": 10, "homer": 25, "rival_win": 50,
   "upgrade_max": 5, "rival_grudge": 50, "slugger": 5, "ace": 20, "sim_runs": 3.4,
-  "upgrades": ["POWER", "CONTACT", "SPEED", "FIELDING", "PITCHING"],
-  "colors": [["HOME", "", 0], ["MIDNIGHT", "#26304f", 1], ["BRICK", "#a8442e", 2], ["PINE", "#2f5d46", 3], ["PLUM", "#6c3d63", 4], ["GOLD", "#c8952f", 6], ["SLATE", "#55616b", 8], ["SOOT", "#2f3331", 10]],
-  "wear": [["eyeblack", "EYE BLACK", 1], ["shades", "SHADES", 3], ["chain", "GOLD CHAIN", 5]]
+  "skill_cost": 20, "skill_more": 10,
+  "skills": ["POWER", "CONTACT", "SPEED", "FIELDING", "PITCHING"]
 }

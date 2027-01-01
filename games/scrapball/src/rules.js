@@ -3,11 +3,12 @@
 import tuning from './data/tuning.json' with { type: 'json' };
 import clubFile from './data/clubs.json' with { type: 'json' };
 import field from './data/field.json' with { type: 'json' };
+import shop from './data/shop.json' with { type: 'json' };
 
-export { tuning, field };
+export { tuning, field, shop };
 export const PITCHES = ['heat', 'hook', 'change'];
 export const PITCHING = 'pitching', BATTING = 'batting', BREAK = 'break', SIGNS = 'signs', SCRAP = 'scrap', OVER = 'over';
-// Which career upgrade and which dugout star lifts each stat.
+// Which skill (power, contact, speed, fielding, pitching) and which dugout star lifts each stat.
 const MOD = { power: 0, contact: 1, speed: 2, glove: 3, arm: 3, control: 4, stuff: 4 }, BUFF = { power: 0, contact: 1, speed: 3 };
 export const DRILLS = [['TEE TOSS', 'POWER'], ['PINE TAR', 'CONTACT'], ['SEED SPIT', 'VISION'], ['CAP SHUFFLE', 'SPEED']];
 const RAISES = { hit: ['power', 'contact'], throw: ['control', 'stuff', 'arm'], field: ['glove'], run: ['speed'] };
@@ -16,16 +17,19 @@ export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
 
 // Club stats run 1 to 10 and 5 is ordinary. Each point either side moves every player on the club.
+// Everybody at a club has a number: 0 to 8 start, 9 to 11 are the bench, 12 up came from the shop. The three pitchers count 0 to 2 on their own.
+export const BENCH = 9, SIGNED = 12, WHO = SIGNED + shop.players.length;
+const forSale = shop.players.map((p) => ({ ...p, pos: 'PH', ...Object.fromEntries(Object.entries(shop.regular).map(([k, v]) => [k, v + shop.point * (p.gives[k] ?? 0)])) }));
 export const clubs = Object.fromEntries(Object.entries(clubFile).map(([id, club]) => {
-  const coach = (who) => {
-    const out = { ...who };
+  const coach = (who, skill) => {
+    const out = { ...who, skill };
     for (const [stat, names] of Object.entries(RAISES)) {
       const points = club.stats[stat] - 5;
       for (const n of names) if (points && n in out) out[n] = clamp(out[n] + points * tuning.stat_point, 0.05, 1.2);
     }
     return out;
   };
-  return [id, { ...club, id, staff: [club.pitcher, ...club.bullpen].map(coach), lineup: club.lineup.map(coach), bench: club.bench.map(coach) }];
+  return [id, { ...club, id, staff: [club.pitcher, ...club.bullpen].map((p, i) => coach(p, SIGNED + i)), lineup: club.lineup.map((p, i) => coach(p, i)), bench: club.bench.map((p, i) => coach(p, BENCH + i)), signed: forSale.map((p) => coach(p, -1)) }];
 }));
 // A career can repaint a club's shirts. Call with nothing to put every colour back.
 export function repaint(id, color) { for (const c in clubs) clubs[c].color = clubFile[c].color; if (id && color) clubs[id].color = color; }
@@ -52,7 +56,8 @@ export class Rng {
 export const same = (v) => Math.round(v * 1e9) / 1e9;
 const roll = (s, fn) => { const r = new Rng(s.rng); const out = fn(r); s.rng = r.state; return out; };
 
-export function newMatch({ seed = 1, fullScrap = true, home = 'grifters', away = 'haymakers', humans = [false, true], difficulty = 1 }) {
+// starter, nine and skills are the home side's: which pitcher begins, who plays in each slot, and what a career has taught them.
+export function newMatch({ seed = 1, fullScrap = true, home = 'grifters', away = 'haymakers', humans = [false, true], difficulty = 1, starter = 0, nine = [0, 1, 2, 3, 4, 5, 6, 7, 8], skills = [] }) {
   return {
     v: 2, phase: PITCHING, rng: seed >>> 0, fullScrap, clubs: [away, home], humans, difficulty,
     inning: 1, half: 0, outs: 0, balls: 0, strikes: 0, score: [0, 0], line: [[0], []], hits: [0, 0], errors: [0, 0],
@@ -60,14 +65,20 @@ export function newMatch({ seed = 1, fullScrap = true, home = 'grifters', away =
     grudge: fullScrap ? Math.max(perk(home, 'grudge_start', 0), perk(away, 'grudge_start', 0)) : 0,
     loaded: 0, firedSide: -1, firedUntil: -1, tough: [0, 0], afterScrap: false, scrapSeed: 0,
     pitcherIndex: [0, 0], stamina: [100, 100], highlights: [], signReward: false, lastPlay: '',
-    mods: [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]], // career upgrades: power, contact, speed, fielding, pitching
+    mods: [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]], skills: [[], skills], // steps of power, contact, speed, fielding, pitching: for a whole side, and for each of its own fifteen
     buffs: [[0, 0, 0, 0], [0, 0, 0, 0]], drills: [[0, 0, 0, 0], [0, 0, 0, 0]], // dugout stars won, and dugout games already played
-    benched: [false, false], // that side's person is in the dugout, so the computer plays for them
-    lineup: [[0, 1, 2, 3, 4, 5, 6, 7, 8], [0, 1, 2, 3, 4, 5, 6, 7, 8]], used: [[], []], // 9 to 11 are the bench; used players cannot come back
-    slugs: [[0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0]], ks: [[0, 0, 0], [0, 0, 0]], career: -1, practice: false,
+    order: [[0, 1, 2, 3, 4, 5, 6, 7, 8], [0, 1, 2, 3, 4, 5, 6, 7, 8]], batted: [], // the batting order as slots, and which slots have batted this half
+    lineup: [[0, 1, 2, 3, 4, 5, 6, 7, 8], nine.slice()], used: [[], []], // who is in each slot; used players cannot come back
+    staff: [[0, 1, 2], [starter, ...[0, 1, 2].filter((n) => n !== starter)]], // the order the pitchers come in
+    slugs: [Array(WHO).fill(0), Array(WHO).fill(0)], ks: [[0, 0, 0], [0, 0, 0]], career: -1, practice: false,
   };
 }
 
+// A match saved by an older Scrapball gets the parts it never knew about.
+export function fill(s) {
+  const { benched, ...old } = s;
+  return { ...newMatch({}), ...old, slugs: old.slugs.map((r) => [...r, ...Array(Math.max(0, WHO - r.length)).fill(0)]) };
+}
 // Nobody has to trust a save or the other phone: anything that is not a possible game is turned away.
 export function legal(s) {
   try {
@@ -76,22 +87,24 @@ export function legal(s) {
     if (Object.keys(like).some((k) => typeof s[k] !== typeof like[k] || Array.isArray(s[k]) !== Array.isArray(like[k]))) return false;
     return s.v === 2 && [PITCHING, BATTING, BREAK, SIGNS, SCRAP, OVER].includes(s.phase) && whole(s.rng, 0, 2 ** 32) && whole(s.scrapSeed, 0, 2 ** 32) && whole(s.inning, 1, 999) && whole(s.half, 0, 1)
       && whole(s.outs, 0, 3) && whole(s.balls, 0, 3) && whole(s.strikes, 0, 2) && whole(s.selected, -1, 8) && whole(s.grudge, 0, tuning.grudge.max) && whole(s.loaded, 0, 9) && whole(s.difficulty, 0, 2) && whole(s.career, -1, 1e6)
-      && whole(s.firedSide, -1, 1) && whole(s.firedUntil, -1, 9999) && row(s.bases, 3, -1, 8) && pair(s.clubs, (c) => Object.hasOwn(clubs, c)) && s.clubs[0] !== s.clubs[1] && [s.humans, s.benched].every((p) => pair(p, (b) => typeof b === 'boolean'))
+      && whole(s.firedSide, -1, 1) && whole(s.firedUntil, -1, 9999) && row(s.bases, 3, -1, 8) && pair(s.clubs, (c) => Object.hasOwn(clubs, c)) && s.clubs[0] !== s.clubs[1] && pair(s.humans, (b) => typeof b === 'boolean')
       && row(s.score, 2, 0, 999) && row(s.hits, 2, 0, 999) && row(s.errors, 2, 0, 999) && row(s.batIndex, 2, 0, 8) && row(s.tough, 2, 0, 3) && row(s.pitcherIndex, 2, 0, 2) && row(s.stamina, 2, 0, 100)
-      && pair(s.mods, (r) => row(r, 5, 0, 5)) && pair(s.buffs, (r) => row(r, 4, 0, 3)) && pair(s.drills, (r) => row(r, 4, 0, 1)) && pair(s.slugs, (r) => row(r, 9, 0, 99)) && pair(s.ks, (r) => row(r, 3, 0, 99))
+      && pair(s.mods, (r) => row(r, 5, 0, 5)) && pair(s.buffs, (r) => row(r, 4, 0, 3)) && pair(s.drills, (r) => row(r, 4, 0, 1)) && pair(s.slugs, (r) => row(r, WHO, 0, 99)) && pair(s.ks, (r) => row(r, 3, 0, 99))
+      && pair(s.order, (r) => row(r, 9, 0, 8) && new Set(r).size === 9) && pair(s.staff, (r) => row(r, 3, 0, 2) && new Set(r).size === 3)
+      && Array.isArray(s.batted) && s.batted.length < 9 && s.batted.every((n, i) => whole(n, 0, 8) && s.batted.indexOf(n) === i)
+      && pair(s.skills, (r) => Array.isArray(r) && (!r.length || r.length === 15) && r.every((k) => row(k, 5, 0, 5)))
       && pair(s.line, (r) => Array.isArray(r) && r.every((n) => whole(n, 0, 99))) && [0, 1].every((i) => s.line[i].reduce((a, b) => a + b, 0) === s.score[i])
-      && [0, 1].every((i) => { const all = [...s.lineup[i], ...s.used[i]]; return s.lineup[i].length === 9 && all.every((n, k) => whole(n, 0, 11) && all.indexOf(n) === k && (k > 8 || n > 8 || n === k)); })
+      && [0, 1].every((i) => { const all = [...s.lineup[i], ...s.used[i]]; return s.lineup[i].length === 9 && all.every((n, k) => whole(n, 0, WHO - 1) && all.indexOf(n) === k && (k > 8 || n > 8 || n === k)); })
       && s.highlights.length <= 3 && [...s.highlights, s.lastPlay].every((h) => typeof h === 'string' && h.length < 120 && !/[<>&]/.test(h));
   } catch { return false; }
 }
 
-// Who that is: 0 to 8 start the game, 9 to 11 wait on the bench.
-export const player = (id, n) => (n < 9 ? clubs[id].lineup[n] : clubs[id].bench[n - 9]);
-// Is a person playing this side right now?
-export const person = (s, side) => s.humans[side] && !s.benched[side];
+export const player = (id, n) => { const c = clubs[id]; return n < BENCH ? c.lineup[n] : n < SIGNED ? c.bench[n - BENCH] : c.signed[n - SIGNED]; };
+export const person = (s, side) => s.humans[side];
 export const batterAt = (s, side, slot) => player(s.clubs[side], s.lineup[side][slot]);
 export const batter = (s) => batterAt(s, s.half, s.batIndex[s.half]);
-export const pitcher = (s) => clubs[s.clubs[1 - s.half]].staff[s.pitcherIndex[1 - s.half]];
+export const onMound = (s, side) => s.staff[side][s.pitcherIndex[side]];
+export const pitcher = (s) => clubs[s.clubs[1 - s.half]].staff[onMound(s, 1 - s.half)];
 export const halfKey = (s) => (s.inning - 1) * 2 + s.half;
 export const firedUp = (s) => s.firedSide === s.half && halfKey(s) <= s.firedUntil;
 export const sideSign = (s) => (batter(s).bats === 'R' ? 1 : -1);
@@ -99,14 +112,14 @@ export const club = (s, side) => clubs[s.clubs[side]];
 export const slotAt = (s, side, spot) => clubs[s.clubs[side]].lineup.findIndex((p) => p.pos === field.spots[spot].pos);
 export function fielder(s, side, spot) {
   const c = clubs[s.clubs[side]];
-  if (spot === 0) { const p = c.staff[s.pitcherIndex[side]]; return { speed: 0.4, glove: 0.5, arm: 0.7, ...p }; }
+  if (spot === 0) { const p = c.staff[onMound(s, side)]; return { speed: 0.4, glove: 0.5, arm: 0.7, ...p }; }
   return batterAt(s, side, slotAt(s, side, spot));
 }
 const level = (s) => tuning.difficulty[s.difficulty];
 const cpuSkill = (s) => (s.humans[0] || s.humans[1] ? level(s).cpu : 1);
 
 export function rating(s, side, who, stat) {
-  let n = who[stat] + tuning.ratings.upgrade * s.mods[side][MOD[stat]];
+  let n = who[stat] + tuning.ratings.upgrade * (s.mods[side][MOD[stat]] + (s.skills[side][who.skill]?.[MOD[stat]] ?? 0));
   if (RAISES.hit.includes(stat) || RAISES.throw.includes(stat)) n += tuning.stat_point * s.tough[side];
   if (side === s.half && stat in BUFF) n += tuning.ratings.star * s.buffs[side][BUFF[stat]];
   return clamp(n, 0, tuning.ratings.top);
@@ -126,7 +139,20 @@ export function sub(s, side, slot, who) {
   if (side !== s.half) s.selected = field.spots.findIndex((x) => x.pos === clubs[s.clubs[side]].lineup[slot].pos); // you play as whoever you sent in
   return true;
 }
-export const canDrill = (s, side, which) => [0, 1, 2, 3].includes(which) && !s.drills[side][which] && (s.benched[side] || (s.phase === BREAK && side === s.half));
+// The next nine to bat, starting with whoever is up.
+export const upcoming = (s, side) => { const o = s.order[side], at = o.indexOf(s.batIndex[side]); return [...o.slice(at), ...o.slice(0, at)]; };
+// Calling a hitter up changes the order, not the team: they bat now and whoever was due waits on deck.
+// Nobody bats twice in a half until everybody has, or one slugger would hit all night.
+export const canCallUp = (s, side, slot) => side === s.half && [PITCHING, BATTING, BREAK, SIGNS].includes(s.phase) && !s.balls && !s.strikes && [0, 1, 2, 3, 4, 5, 6, 7, 8].includes(slot) && slot !== s.batIndex[side] && !s.bases.includes(slot) && !s.batted.includes(slot);
+export function callUp(s, side, slot) {
+  if (!canCallUp(s, side, slot)) return false;
+  const o = s.order[side].filter((n) => n !== slot);
+  o.splice(o.indexOf(s.batIndex[side]), 0, slot);
+  s.order[side] = o; s.batIndex[side] = slot;
+  return true;
+}
+// The dugout is only open to the side that is batting.
+export const canDrill = (s, side, which) => [0, 1, 2, 3].includes(which) && !s.drills[side][which] && side === s.half && s.phase !== OVER && s.phase !== SCRAP;
 export function finishDrill(s, side, which, stars) {
   if (!canDrill(s, side, which)) return false;
   s.drills[side][which] = 1;
@@ -136,6 +162,7 @@ export function finishDrill(s, side, which, stars) {
 // A practice half never ends: after every play the runs, outs, runners and tired arm are wiped away.
 export function practice(from, half) {
   const s = newMatch({ seed: from.rng, fullScrap: false, home: from.clubs[1], away: from.clubs[0], humans: from.humans, difficulty: from.difficulty });
+  for (const k of ['lineup', 'order', 'staff', 'skills']) s[k] = from[k];
   Object.assign(s, { half, line: half ? [[0], [0]] : [[0], []], phase: half ? BATTING : PITCHING, selected: from.selected, batIndex: from.batIndex, practice: true });
   if (from.half === half && from.practice) Object.assign(s, { balls: from.balls, strikes: from.strikes });
   return s;
@@ -183,7 +210,7 @@ export function deliver(s, type, target, error, power = 0.5) {
     const bend = (0.85 + 0.3 * rating(s, side, pitcher(s), 'stuff')) * (loaded ? t.loaded_break : 1);
     let time = kind.time * lerp(t.soft_time, t.hard_time, power) * lerp(tuning.stamina.slow, 1, fresh);
     if (type === 'heat') time *= perk(s.clubs[side], 'heat', 1);
-    const tiring = tuning.stamina.per_pitch * lerp(0.7, 1.3, power) * (s.pitcherIndex[side] === 0 ? 1 : tuning.stamina.relief);
+    const tiring = tuning.stamina.per_pitch * lerp(0.7, 1.3, power) * (onMound(s, side) === 0 ? 1 : tuning.stamina.relief);
     s.stamina[side] = Math.max(0, s.stamina[side] - Math.round(tiring));
     return { type, x, y, time, loaded, wild, breakX: -kind.break_x * bend, breakY: kind.break_y * bend };
   });
@@ -311,7 +338,12 @@ function takeFirst(s, events) {
   nextBatter(s);
   if (carry >= 0) scoreRuns(s, 1, events);
 }
-function nextBatter(s) { s.batIndex[s.half] = (s.batIndex[s.half] + 1) % 9; s.balls = 0; s.strikes = 0; }
+function nextBatter(s) {
+  const o = s.order[s.half], was = s.batIndex[s.half];
+  if (!s.batted.includes(was)) s.batted.push(was);
+  if (s.batted.length === 9) s.batted = [];
+  s.batIndex[s.half] = o[(o.indexOf(was) + 1) % 9]; s.balls = 0; s.strikes = 0;
+}
 function scoreRuns(s, n, events) {
   if (n <= 0) return;
   s.score[s.half] += n;
@@ -327,8 +359,7 @@ export function finishLive(s, live) {
   s.outs = Math.min(s.outs + live.outs, 3);
   s.errors[1 - side] += live.errors;
   if (live.isHit()) s.hits[side]++;
-  // ponytail: a pinch hitter's homer counts for their batting slot. Widen to 12 if careers ever list the bench.
-  if (events.some((e) => e.e === 'home_run')) s.slugs[side][s.batIndex[side]]++;
+  if (events.some((e) => e.e === 'home_run')) s.slugs[side][s.lineup[side][s.batIndex[side]]]++;
   s.bases = live.finalBases();
   for (const ok of live.dirty) addGrudge(s, tuning.grudge.attempt + (ok ? tuning.grudge.success : 0));
   nextBatter(s);
@@ -368,7 +399,7 @@ export const prePitch = (s) => (s.half === 0 ? PITCHING : BATTING);
 function closeHalf(s) {
   if (s.firedSide >= 0 && halfKey(s) >= s.firedUntil) { s.firedSide = -1; s.firedUntil = -1; }
   s.buffs[s.half] = [0, 0, 0, 0]; s.drills[s.half] = [0, 0, 0, 0];
-  s.benched = [false, false];
+  s.batted = [];
   s.inning += s.half;
   s.half = 1 - s.half;
   s.line[s.half].push(0);

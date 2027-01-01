@@ -1,5 +1,5 @@
 // Keeps a copy of everything the game has loaded, so it still opens on a train.
-const CACHE = 'scrapball-3-1';
+const CACHE = 'scrapball-3-2';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => /^(nightshift|scrapball)-/.test(k) && k !== CACHE).map((k) => caches.delete(k)))).then(() => clients.claim())));
 self.addEventListener('fetch', (e) => {

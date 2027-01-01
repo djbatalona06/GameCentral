@@ -1,8 +1,8 @@
 // A career: one club, season after season. Only rules and numbers here; career.js draws it.
-// Everything that can be worked out (the schedule, the level, the tokens left) is worked out, not saved.
-// The saved fields keep the names the first Scrapball used, so a backup made back then still opens.
+// Everything that can be worked out (the schedule, the level, the XP left) is worked out, not saved.
+// A backup from an older Scrapball still opens: adopt() brings it up to date.
 import career from './data/career.json' with { type: 'json' };
-import { OVER, Rng, clubs, newMatch, player } from './rules.js';
+import { OVER, Rng, SIGNED, WHO, clubs, newMatch, player } from './rules.js';
 
 export { career };
 export const WON = 0, LOST = 1, RUNS = 2, AGAINST = 3, HOMERS = 4, POINTS = 5; // the columns of a table row
@@ -10,8 +10,16 @@ const IDS = Object.keys(clubs), GAMES = career.games, sum = (list) => list.reduc
 export const rowOf = (id) => IDS.indexOf(id);
 export const isRival = (c, id) => clubs[c.club].rival === id;
 
-const cleanYear = () => ({ played: 0, bracket: [], results: [], slugs: Array(9).fill(0), ks: Array(3).fill(0), table: IDS.map(() => [0, 0, 0, 0, 0, 0]) });
-export const start = ({ seed, club, full, level }) => ({ schema: 1, seed_value: seed >>> 0, club, year: 1, full_scrap: full, difficulty: level, progress: 0, upgrades: [0, 0, 0, 0, 0], color: 0, wear: [], trophies: [], ...cleanYear() });
+const cleanYear = () => ({ played: 0, bracket: [], results: [], slugs: Array(WHO).fill(0), ks: Array(3).fill(0), table: IDS.map(() => [0, 0, 0, 0, 0, 0]) });
+export const start = ({ seed, club, full, level }) => ({ schema: 2, seed_value: seed >>> 0, club, year: 1, full_scrap: full, difficulty: level, progress: 0, ...cleanTeam(), trophies: [], ...cleanYear() });
+// skills: fifteen people (nine starters, three on the bench, three pitchers) by five skills. signed: shop players. nine: who plays in each slot. form: each club's last five games.
+const cleanTeam = () => ({ skills: Array.from({ length: 15 }, () => [0, 0, 0, 0, 0]), signed: [], nine: [0, 1, 2, 3, 4, 5, 6, 7, 8], starter: 0, form: IDS.map(() => '') });
+// Careers used to upgrade the whole club. Those points were always XP, so all of it goes back in the bank to spend on people.
+export function adopt(c) {
+  if (c?.schema !== 1) return c;
+  const { upgrades, ...rest } = c;
+  return { ...rest, schema: 2, ...cleanTeam(), slugs: [...c.slugs, ...Array(WHO - 9).fill(0)] };
+}
 
 // ---------------------------------------------------------------- the calendar
 
@@ -42,9 +50,9 @@ export function opponent(c) {
 export const gameId = (c) => (c.year - 1) * 16 + c.played;
 // The next match, ready to play. We are always the home side, and the league gets better every year.
 export function nextMatch(c, seed) {
-  const away = opponent(c), s = newMatch({ seed, fullScrap: c.full_scrap, home: c.club, away, difficulty: c.difficulty }), rise = Math.min(c.year - 1 + (c.played >= GAMES), career.upgrade_max);
+  const away = opponent(c), s = newMatch({ seed, fullScrap: c.full_scrap, home: c.club, away, difficulty: c.difficulty, starter: c.starter, nine: c.nine, skills: structuredClone(c.skills) }), rise = Math.min(c.year - 1 + (c.played >= GAMES), career.upgrade_max);
   s.career = gameId(c);
-  s.mods = [Array(5).fill(rise), c.upgrades.slice()];
+  s.mods[0] = Array(5).fill(rise);
   if (c.full_scrap && isRival(c, away)) s.grudge = Math.max(s.grudge, career.rival_grudge);
   return s;
 }
@@ -60,9 +68,11 @@ export function record(c, s) {
   const homers = s.slugs.map(sum), won = s.score[1] > s.score[0], before = level(c), rival = won && isRival(c, foe) ? career.rival_win : 0, gained = points(won, s.score[1], homers[1]) + rival;
   const dice = new Rng(c.seed_value * 31 + gameId(c) * 2654435), at = stage(c);
   c.progress += gained;
+  if (at !== 'season') form(c, foe, !won); // league games are noted in tally
+  if (at !== 'season') form(c, c.club, won);
   c.results.push([foe, s.score[1], s.score[0], homers[1]]);
   c.slugs = c.slugs.map((n, i) => n + s.slugs[1][i]);
-  c.ks = c.ks.map((n, i) => n + s.ks[1][i]);
+  s.ks[1].forEach((n, i) => { c.ks[s.staff[1][i]] += n; });
   if (at === 'season') {
     tally(c, c.club, s.score[1], s.score[0], homers[1]);
     tally(c, foe, s.score[0], s.score[1], homers[0]);
@@ -77,7 +87,9 @@ export function record(c, s) {
   if (over(c)) { const row = c.table[rowOf(c.club)]; c.trophies.push({ year: c.year, won: row[WON], lost: row[LOST], place: ranking(c).indexOf(c.club) + 1, champion: c.bracket[6], awards: awards(c) }); }
   return { won, gained, rival, base: won ? career.win : career.loss, runs: Math.min(s.score[1], career.max_runs) * career.run, homers: homers[1] * career.homer, levels: level(c) - before, over: over(c) };
 }
+function form(c, id, won) { const i = rowOf(id); c.form[i] = (c.form[i] + (won ? 'W' : 'L')).slice(-5); }
 function tally(c, id, us, them, homers) {
+  form(c, id, us > them);
   const row = c.table[rowOf(id)];
   row[us > them ? WON : LOST]++;
   row[RUNS] += us; row[AGAINST] += them; row[HOMERS] += homers; row[POINTS] += points(us > them, us, homers);
@@ -107,21 +119,21 @@ function guess(a, b, dice) {
 // Clubs from best to worst: most wins, then most points.
 export const ranking = (c) => IDS.toSorted((a, b) => { const x = c.table[rowOf(a)], y = c.table[rowOf(b)]; return y[WON] - x[WON] || y[POINTS] - x[POINTS] || rowOf(a) - rowOf(b); });
 export const level = (c) => Math.floor(c.progress / career.level);
-export const tokens = (c) => level(c) - sum(c.upgrades); // one for each level, less the ones already spent
-export function upgrade(c, stat) {
-  if (![0, 1, 2, 3, 4].includes(stat) || tokens(c) < 1 || c.upgrades[stat] >= career.upgrade_max) return false;
-  c.upgrades[stat]++;
+// Which skills a person can work on: pitchers pitch, the designated hitter hits, everybody else hits, runs and fields.
+export const tracks = (c, who) => (who >= 12 ? [4] : clubs[c.club].lineup[who]?.pos === 'DH' ? [0, 1] : [0, 1, 2, 3]);
+export const cost = (step) => career.skill_cost + career.skill_more * step;
+const spent = (n) => career.skill_cost * n + (career.skill_more * n * (n - 1)) / 2;
+export const bank = (c) => c.progress - sum(c.skills.flat().map(spent)); // XP earned, less what was already spent on people
+export function train(c, who, stat) {
+  const now = c.skills[who]?.[stat];
+  if (now === undefined || !tracks(c, who).includes(stat) || now >= career.upgrade_max || bank(c) < cost(now)) return false;
+  c.skills[who][stat]++;
   return true;
 }
-export function paint(c, to) {
-  if (!career.colors[to] || level(c) < career.colors[to][2]) return false;
-  c.color = to;
-  return true;
-}
-// Puts something on, or takes it off again.
-export function dress(c, what) {
-  if (!career.wear.some(([id, , need]) => id === what && level(c) >= need)) return false;
-  c.wear = c.wear.includes(what) ? c.wear.filter((w) => w !== what) : [...c.wear, what];
+// Puts a player from the shop in a slot, or gives the slot back to whoever started there.
+export function place(c, slot, who) {
+  if (!(slot in c.nine) || !(who === slot || c.signed.includes(who - SIGNED)) || c.nine.some((n, i) => n === who && i !== slot)) return false;
+  c.nine[slot] = who;
   return true;
 }
 export function awards(c) {
@@ -143,14 +155,15 @@ export function nextYear(c) { if (over(c)) Object.assign(c, { year: c.year + 1 }
 export function legal(c) {
   try {
     const known = (id) => typeof id === 'string' && Object.hasOwn(clubs, id), whole = (n, a, b) => Number.isInteger(n) && n >= a && n <= b, row = (r, size, top = 9999) => Array.isArray(r) && r.length === size && r.every((n) => whole(n, 0, top));
-    return c.schema === 1 && whole(c.seed_value, 0, 2 ** 32) && known(c.club) && whole(c.year, 1, 999) && whole(c.difficulty, 0, 2) && whole(c.progress, 0, 9999999) && typeof c.full_scrap === 'boolean'
+    return c.schema === 2 && whole(c.seed_value, 0, 2 ** 32) && known(c.club) && whole(c.year, 1, 999) && whole(c.difficulty, 0, 2) && whole(c.progress, 0, 9999999) && typeof c.full_scrap === 'boolean'
       && whole(c.played, 0, 16) && c.results.length === c.played && [0, 4, 6, 7].includes(c.bracket.length) && c.bracket.every(known)
       && (c.played < GAMES) === (c.bracket.length === 0) && !(c.played === 15 && c.bracket.length === 4) && !(c.played === 16 && c.bracket.length !== 7)
       && (over(c) || !c.bracket.length || c.bracket.slice(c.bracket.length === 4 ? 0 : 4).includes(c.club))
       && c.table.length === IDS.length && c.table.every((r) => row(r, 6) && r[WON] + r[LOST] === Math.min(c.played, GAMES))
-      && row(c.upgrades, 5, career.upgrade_max) && tokens(c) >= 0 && row(c.slugs, 9) && row(c.ks, 3)
-      && whole(c.color, 0, career.colors.length - 1) && level(c) >= career.colors[c.color][2]
-      && Array.isArray(c.wear) && c.wear.every((w, i) => c.wear.indexOf(w) === i && career.wear.some(([id, , need]) => id === w && level(c) >= need))
+      && c.skills.length === 15 && c.skills.every((r, who) => row(r, 5, career.upgrade_max) && r.every((n, k) => !n || tracks(c, who).includes(k))) && bank(c) >= 0 && row(c.slugs, WHO) && row(c.ks, 3)
+      && Array.isArray(c.signed) && c.signed.every((n, i) => whole(n, 0, WHO - SIGNED - 1) && c.signed.indexOf(n) === i) && whole(c.starter, 0, 2)
+      && row(c.nine, 9) && c.nine.every((n, i) => (n === i || c.signed.includes(n - SIGNED)) && c.nine.indexOf(n) === i)
+      && c.form.length === IDS.length && c.form.every((f) => /^[WL]{0,5}$/.test(f))
       && c.results.every((r) => r.length === 4 && known(r[0]) && row(r.slice(1), 3))
       && c.trophies.length === c.year - 1 + over(c)
       && c.trophies.every((t) => Object.keys(t).length === 6 && known(t.champion) && ['year', 'won', 'lost', 'place'].every((k) => whole(t[k], 0, 999)) && t.awards.length <= 9 && t.awards.every((a) => typeof a === 'string' && a.length < 40 && !/[<>&]/.test(a)));
@@ -161,7 +174,7 @@ const sha = async (text) => [...new Uint8Array(await crypto.subtle.digest('SHA-2
 export async function toText(c) { const state = JSON.stringify(c); return JSON.stringify({ game: 'scrapball career', checksum: await sha(state), state }); }
 export async function fromText(text) {
   try {
-    const d = JSON.parse(text.length < 200000 ? text : ''), c = JSON.parse(d.state);
+    const d = JSON.parse(text.length < 200000 ? text : ''), c = adopt(JSON.parse(d.state));
     return (await sha(d.state)) === d.checksum && legal(c) ? c : null;
   } catch { return null; }
 }
